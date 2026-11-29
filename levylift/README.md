@@ -1,0 +1,99 @@
+# Levy Lift
+
+levylift.com. A homeowner enters a Collin County, Texas address, sees how their appraised value per
+square foot compares with similar homes in their neighborhood, and can buy a $49 evidence packet (PDF)
+for an unequal appraisal protest they file themselves.
+
+## What's in here
+
+| File | What it does |
+|---|---|
+| `config.py` | Price, county facts, thresholds, keys. **Start here.** |
+| `data.py` | Loads a county CSV (or fake sample data) into SQLite |
+| `engine.py` | Address search and the comparison |
+| `chart.py` | The dot chart on the site |
+| `packet.py` | The paid PDF |
+| `app.py` | The website: pages, Stripe checkout, downloads, email capture |
+| `templates/`, `static/` | Page design |
+
+## Try it on your computer (10 minutes)
+
+You need Python 3.10 or newer.
+
+    cd levylift
+    pip install -r requirements.txt
+    python data.py sample
+    DEMO_MODE=1 python app.py
+
+Open http://127.0.0.1:5000 and type `79` to see address suggestions. Demo mode skips payment so you
+can download a packet. The sample addresses are fake.
+
+On Windows, run `set DEMO_MODE=1` and then `python app.py`.
+
+## Load real Collin County data
+
+1. Get the residential appraisal export from the Collin Central Appraisal District's open-data page
+   (it points to the Texas Open Data Portal). Download it as CSV.
+2. Run `python data.py load collin.csv`. It prints which column it used for each field. If one says
+   `None`, add your file's header name to `CANDS` in `data.py` and run it again.
+3. **Spot-check 10 homes** against the district's property search: address, square feet, year built,
+   appraised value. If the numbers don't match, don't launch.
+4. Update `VALUE_YEAR` in `config.py` to the year of the values you loaded.
+
+The export may split one property across several files (accounts, improvements, values). If so, join
+them into one CSV first, or send me the column headers and I'll write the join.
+
+## Payments (Stripe)
+
+1. Create a Stripe account and a product "Evidence packet" with a one-time $49 price.
+2. Set these environment variables on your host:
+   - `STRIPE_SECRET_KEY` (starts with `sk_live_`, or `sk_test_` while testing)
+   - `STRIPE_PRICE_ID` (starts with `price_`)
+   - `BASE_URL` = `https://levylift.com`
+   - `SECRET_KEY` = a long random string (signs download links; never change it after launch)
+3. Optional but recommended: add a webhook in Stripe for `checkout.session.completed` pointing to
+   `https://levylift.com/stripe/webhook`, and set `STRIPE_WEBHOOK_SECRET`. This records orders even if
+   the buyer closes the tab before the success page loads.
+4. Test with Stripe's test card 4242 4242 4242 4242 before switching to live keys.
+
+Never set `DEMO_MODE` on the live site.
+
+## Meta ads tracking
+
+Set `META_PIXEL_ID`. The site sends:
+
+| Event | When |
+|---|---|
+| `PageView` | every page |
+| `ViewContent` | someone entered an address and saw a result (optimize for this first) |
+| `Lead` | reminder or waitlist signup |
+| `InitiateCheckout` | clicked the buy button |
+| `Purchase` | payment confirmed, with value |
+
+## Deploy
+
+Render or Railway both work: connect the folder (via GitHub), set the environment variables above,
+and the `Procfile` starts the app. **Attach a persistent disk or volume** and set `DB_PATH` to a file on
+it (for example `/data/levylift.db`), or your orders and emails disappear on every redeploy. Run
+`python data.py load ...` once on the server. Then point levylift.com's DNS at the host.
+
+## Before taking real money
+
+- [ ] Real data loaded and 10 homes spot-checked
+- [ ] `tax_rate` in `config.py` replaced (better: each home's real rate)
+- [ ] Deadline, form name and steps in `config.py` verified with the district for this year
+- [ ] Lawyer review of `templates/terms.html`, `templates/privacy.html`, the packet wording and the
+      refund guarantee
+- [ ] `COMPANY_NAME` set to your LLC, `CONTACT_EMAIL` working
+- [ ] Decide on the refund guarantee (`GUARANTEE` in `config.py`). It helps conversions; budget for it.
+- [ ] Stripe tested end to end in test mode, including a refund
+
+## Known limits
+
+- Comparisons match on neighborhood, size and age only. No adjustments for condition, lot or updates.
+- Savings use one flat tax rate and ignore homestead caps, so some estimates will be too high. The site
+  and packet say so.
+- Values checked before spring are last year's. Load new values as soon as the district publishes them.
+- No email sending yet. Reminder signups land in the `leads` table; export them to an email tool.
+- Purchases are recovered by Stripe receipt plus the 120-day download link; there's no account login.
+- Basic protections only: no rate limiting or CSRF tokens yet.

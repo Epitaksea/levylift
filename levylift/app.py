@@ -1,0 +1,220 @@
+"""Levy Lift web app."""
+import re
+import secrets
+from datetime import datetime
+
+from flask import (Flask, abort, flash, jsonify, redirect, render_template, request, send_file,
+                   url_for, Response)
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+
+import chart
+import config as C
+from data import connect
+from engine import analyze, find, suggest
+from packet import build
+
+app = Flask(__name__)
+app.secret_key = C.SECRET_KEY
+signer = URLSafeTimedSerializer(C.SECRET_KEY, salt="packet")
+TOKEN_DAYS = 120
+EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+app.jinja_env.filters["usd"] = lambda x: f"${x:,.0f}"
+
+
+@app.context_processor
+def globals_():
+    return {"C": C, "now": datetime.now()}
+
+
+def stripe_client():
+    if not (C.STRIPE_SECRET_KEY and C.STRIPE_PRICE_ID):
+        abort(503)
+    import stripe
+    stripe.api_key = C.STRIPE_SECRET_KEY
+    return stripe
+
+
+def record_order(sid, pid, email, amount):
+    c = connect()
+    c.execute("insert or ignore into orders(session_id, pid, email, amount) values(?,?,?,?)",
+              (sid, pid, email, amount))
+    c.commit()
+
+
+def get_order(sid):
+    r = connect().execute("select * from orders where session_id=?", (sid,)).fetchone()
+    return dict(r) if r else None
+
+
+# Pages
+
+@app.get("/")
+def home():
+    return render_template("index.html", example=chart.example(), street=chart.street_svg())
+
+
+@app.get("/api/suggest")
+def api_suggest():
+    return jsonify(suggest(request.args.get("q", "")))
+
+
+@app.get("/check")
+def check():
+    q = request.args.get("q", "").strip()
+    matches = find(q)
+    if len(matches) == 1:
+        return redirect(url_for("result", pid=matches[0]["id"]))
+    return render_template("choose.html", q=q, matches=matches), (200 if matches else 404)
+
+
+@app.get("/home/<pid>")
+def result(pid):
+    a = analyze(pid)
+    if not a:
+        abort(404)
+    svg = chart.for_analysis(a) if a["comps"] else None
+    return render_template("result.html", a=a, s=a["subject"], svg=svg)
+
+
+@app.post("/checkout/<pid>")
+def checkout(pid):
+    a = analyze(pid)
+    if not a or a["status"] != "flag":
+        abort(404)
+    if C.DEMO_MODE:
+        sid = "demo_" + secrets.token_hex(6)
+        record_order(sid, pid, None, C.PRICE * 100)
+        return redirect(url_for("success", session_id=sid))
+    stripe = stripe_client()
+    session = stripe.checkout.Session.create(
+        mode="payment",
+        line_items=[{"price": C.STRIPE_PRICE_ID, "quantity": 1}],
+        client_reference_id=pid,
+        metadata={"pid": pid},
+        success_url=f"{C.BASE_URL}/success?session_id={{CHECKOUT_SESSION_ID}}",
+        cancel_url=f"{C.BASE_URL}/home/{pid}",
+    )
+    return redirect(session.url, code=303)
+
+
+@app.get("/success")
+def success():
+    sid = request.args.get("session_id", "")
+    order = get_order(sid)
+    if not order and sid.startswith("cs_") and C.STRIPE_SECRET_KEY:
+        stripe = stripe_client()
+        try:
+            s = stripe.checkout.Session.retrieve(sid)
+        except Exception:
+            s = None
+        if s is not None and s.payment_status == "paid":
+            email = s.customer_details.email if s.customer_details else None
+            record_order(sid, s.client_reference_id, email, s.amount_total)
+            order = get_order(sid)
+    if not order:
+        return render_template("message.html", title="We couldn't confirm that payment",
+                               body="If you were charged, reply to your Stripe receipt or email us and we'll "
+                                    "send your packet."), 402
+    a = analyze(order["pid"])
+    token = signer.dumps({"sid": sid})
+    return render_template("success.html", a=a, token=token, order=order)
+
+
+@app.get("/packet/<token>")
+def packet(token):
+    try:
+        data = signer.loads(token, max_age=TOKEN_DAYS * 86400)
+    except (BadSignature, SignatureExpired):
+        abort(404)
+    order = get_order(data.get("sid", ""))
+    a = analyze(order["pid"]) if order else None
+    if not a or a["status"] == "few":
+        abort(404)
+    name = re.sub(r"[^a-z0-9]+", "-", a["subject"]["address"].lower()).strip("-")
+    return send_file(build(a, order_ref=order["session_id"][-8:]), mimetype="application/pdf",
+                     as_attachment=True, download_name=f"levy-lift-{name}.pdf")
+
+
+@app.post("/stripe/webhook")
+def stripe_webhook():
+    if not C.STRIPE_WEBHOOK_SECRET:
+        abort(404)
+    import stripe
+    try:
+        event = stripe.Webhook.construct_event(request.data, request.headers.get("Stripe-Signature", ""),
+                                               C.STRIPE_WEBHOOK_SECRET)
+    except Exception:
+        abort(400)
+    if event["type"] == "checkout.session.completed":
+        s = event["data"]["object"]
+        if s["payment_status"] == "paid":
+            details = s["customer_details"]
+            record_order(s["id"], s["client_reference_id"], details["email"] if details else None,
+                         s["amount_total"])
+    return "", 200
+
+
+@app.post("/remind")
+def remind():
+    email = request.form.get("email", "").strip()
+    back = request.form.get("next") or url_for("home")
+    if not back.startswith("/"):
+        back = url_for("home")
+    if not EMAIL.match(email):
+        flash("That email address doesn't look right. Check it and try again.", "error")
+        return redirect(back)
+    c = connect()
+    c.execute("insert into leads(email, pid, area, kind) values(?,?,?,?)",
+              (email, request.form.get("pid"), request.form.get("area", "").strip()[:80],
+               request.form.get("kind", "reminder")))
+    c.commit()
+    flash("You're on the list. We'll email you when new appraisal values come out.", "ok")
+    return redirect(back + ("#signed-up" if "#" not in back else ""))
+
+
+@app.get(f"/{C.COUNTY['slug']}")
+def guide():
+    return render_template("guide.html")
+
+
+@app.get("/terms")
+def terms():
+    return render_template("terms.html")
+
+
+@app.get("/privacy")
+def privacy():
+    return render_template("privacy.html")
+
+
+@app.get("/robots.txt")
+def robots():
+    return Response(f"User-agent: *\nDisallow: /home/\nDisallow: /packet/\nDisallow: /success\n"
+                    f"Sitemap: {C.BASE_URL}/sitemap.xml\n", mimetype="text/plain")
+
+
+@app.get("/sitemap.xml")
+def sitemap():
+    urls = ["/", f"/{C.COUNTY['slug']}", "/terms", "/privacy"]
+    body = "".join(f"<url><loc>{C.BASE_URL}{u}</loc></url>" for u in urls)
+    return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset '
+                    f'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
+                    mimetype="application/xml")
+
+
+@app.errorhandler(404)
+def not_found(_):
+    return render_template("message.html", title="We couldn't find that page",
+                           body="Check the link, or start over with your address."), 404
+
+
+@app.errorhandler(503)
+def unavailable(_):
+    return render_template("message.html", title="Checkout isn't open yet",
+                           body="Payments aren't set up on this site yet. Leave your email below the result "
+                                "and we'll let you know when packets are available."), 503
+
+
+if __name__ == "__main__":
+    app.run(debug=True)

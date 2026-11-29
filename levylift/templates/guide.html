@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}How to protest your {{ C.COUNTY.name }} property appraisal | Levy Lift{% endblock %}
+{% block desc %}A plain-English guide to protesting your {{ C.COUNTY.name }}, Texas home appraisal yourself: the deadline, how to file, what evidence to bring and what happens at the review.{% endblock %}
+{% block main %}
+<article class="prose">
+  <h1 style="font-size:clamp(32px,5vw,50px);max-width:18ch">How to protest your {{ C.COUNTY.name }} appraisal yourself</h1>
+  <p class="lede">Every year the {{ C.COUNTY.district }} sets a value for your home, and your property tax is based on it. If you think it's too high, Texas law lets you protest. You don't need an agent or a lawyer.</p>
+
+  <h2>When to file</h2>
+  <p>For most homes, the deadline is <b>{{ C.COUNTY.deadline }}</b>. Your appraisal notice, usually mailed in spring, shows your deadline. If you miss it, you generally can't protest that year's value.</p>
+
+  <h2>Reasons you can give</h2>
+  <ul>
+    <li><b>Value is over market value.</b> Your home would sell for less than the appraised value.</li>
+    <li><b>Value is unequal compared with other properties.</b> Similar homes near you are appraised for less. This is the comparison Levy Lift builds.</li>
+    <li><b>Errors in your property record</b>, like the wrong square footage, a pool you don't have or a missing exemption.</li>
+  </ul>
+  <p>You can check more than one reason on the protest form.</p>
+
+  <h2>How to file</h2>
+  <ol>
+    {% for step in C.COUNTY.steps %}<li>{{ step }}</li>{% endfor %}
+  </ol>
+
+  <h2>What evidence helps</h2>
+  <ul>
+    <li>A list of similar homes in your neighborhood appraised lower per square foot.</li>
+    <li>Photos and repair estimates for damage or problems the district doesn't know about.</li>
+    <li>A recent appraisal or closing statement if you bought the home recently.</li>
+  </ul>
+
+  <h2>What happens next</h2>
+  <p>Many protests are settled at an informal review with a district appraiser, who may offer a lower value. If you don't agree, you can go to a hearing in front of the Appraisal Review Board, a panel of local residents. Bring your evidence, keep it short and ask for a specific value.</p>
+
+  <h2>About homestead exemptions</h2>
+  <p>If your home has a homestead exemption, Texas caps how much its taxable value can rise each year. When your capped value is already below the appraised value, lowering the appraised value may save less than you'd expect, or nothing that year. It can still matter for future years.</p>
+
+  <div class="card strong" style="margin-top:40px">
+    <h2 style="margin-top:0;font-size:24px">See where your home sits</h2>
+    <p class="fine">Compare your appraised value with similar homes in your neighborhood. Free, no signup.</p>
+    <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off" style="margin-bottom:0">
+      <label for="q">Your {{ C.COUNTY.name }} address</label>
+      <div class="search-row">
+        <input id="q" name="q" type="text" placeholder="4821 Ridgeview Dr" required minlength="3" role="combobox"
+               aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+        <button class="btn" type="submit">Check my home</button>
+      </div>
+      <ul id="suggest" class="suggest" role="listbox" aria-label="Matching addresses" hidden></ul>
+    </form>
+  </div>
+
+  <p class="fine" style="margin-top:28px">This guide is general information, not legal or tax advice. Rules and deadlines can change, so confirm them with the {{ C.COUNTY.district }}.</p>
+</article>
+{% endblock %}

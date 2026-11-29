@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Find your home | Levy Lift{% endblock %}
+{% block main %}
+<div class="narrow">
+  {% if matches %}
+    <h1 style="font-size:clamp(30px,4.6vw,44px)">Which one is yours?</h1>
+    <ul class="matches">
+      {% for m in matches %}<li><a href="{{ url_for('result', pid=m.id) }}">{{ m.address }}{% if m.city %}, {{ m.city }}{% endif %}</a></li>{% endfor %}
+    </ul>
+  {% else %}
+    <h1 style="font-size:clamp(30px,4.6vw,44px)">We couldn't find that address</h1>
+    <p>Try just the street number and street name, like "4821 Ridgeview". Levy Lift covers homes in {{ C.COUNTY.name }}, {{ C.COUNTY.state }} for now.</p>
+  {% endif %}
+  <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off">
+    <label for="q">Search again</label>
+    <div class="search-row">
+      <input id="q" name="q" type="text" value="{{ q }}" required minlength="3" role="combobox"
+             aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+      <button class="btn" type="submit">Check my home</button>
+    </div>
+    <ul id="suggest" class="suggest" role="listbox" aria-label="Matching addresses" hidden></ul>
+  </form>
+</div>
+{% endblock %}

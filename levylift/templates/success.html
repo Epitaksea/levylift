@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Your evidence packet | Levy Lift{% endblock %}
+{% block pixel %}fbq('track', 'Purchase', {value: {{ (order.amount or C.PRICE * 100) / 100 }}, currency: 'USD'});{% endblock %}
+{% block main %}
+<div class="narrow">
+  <h1 style="font-size:clamp(30px,4.6vw,46px)">Your packet is ready.</h1>
+  <p class="lede">{{ a.label }}</p>
+  <p><a class="btn" href="{{ url_for('packet', token=token) }}">Download my evidence packet (PDF)</a></p>
+  <p class="fine">Bookmark this page. The download link works for 120 days.{% if order.email %} Your receipt went to {{ order.email }}.{% endif %}</p>
+
+  <div class="prose">
+    <h2>What to do next</h2>
+    <ol>
+      <li>Check the values in the packet against your appraisal notice when it arrives.</li>
+      <li>File your protest by the deadline: {{ C.COUNTY.deadline }}.</li>
+      <li>Choose unequal appraisal as a reason, and upload or bring the packet.</li>
+      <li>At your review, read the statement in the packet and ask for the requested value.</li>
+    </ol>
+    <p>The full walkthrough is in our <a href="{{ url_for('guide') }}">{{ C.COUNTY.name }} protest guide</a>.</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+(function () {
+  // Address suggestions
+  var q = document.getElementById("q"), box = document.getElementById("suggest");
+  if (q && box) {
+    var timer, items = [], active = -1;
+    function render() {
+      box.innerHTML = "";
+      items.forEach(function (it, i) {
+        var li = document.createElement("li");
+        li.textContent = it.label;
+        li.id = "s-" + i;
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", i === active ? "true" : "false");
+        li.addEventListener("mousedown", function (e) { e.preventDefault(); go(i); });
+        box.appendChild(li);
+      });
+      box.hidden = items.length === 0;
+      q.setAttribute("aria-expanded", items.length ? "true" : "false");
+      if (active >= 0) q.setAttribute("aria-activedescendant", "s-" + active);
+      else q.removeAttribute("aria-activedescendant");
+    }
+    function go(i) { window.location = "/home/" + encodeURIComponent(items[i].id); }
+    q.addEventListener("input", function () {
+      clearTimeout(timer);
+      var v = q.value.trim();
+      if (v.length < 3) { items = []; render(); return; }
+      timer = setTimeout(function () {
+        fetch("/api/suggest?q=" + encodeURIComponent(v))
+          .then(function (r) { return r.json(); })
+          .then(function (d) { items = d; active = -1; render(); })
+          .catch(function () {});
+      }, 150);
+    });
+    q.addEventListener("keydown", function (e) {
+      if (!items.length) return;
+      if (e.key === "ArrowDown") { active = Math.min(active + 1, items.length - 1); render(); e.preventDefault(); }
+      else if (e.key === "ArrowUp") { active = Math.max(active - 1, -1); render(); e.preventDefault(); }
+      else if (e.key === "Enter" && active >= 0) { go(active); e.preventDefault(); }
+      else if (e.key === "Escape") { items = []; render(); }
+    });
+    q.addEventListener("blur", function () { setTimeout(function () { items = []; render(); }, 120); });
+  }
+
+  // Meta Pixel events on clicks, if the pixel is installed
+  document.querySelectorAll("[data-track]").forEach(function (el) {
+    el.addEventListener("click", function () {
+      if (!window.fbq) return;
+      var p = el.dataset.value ? { value: +el.dataset.value, currency: "USD" } : {};
+      window.fbq("track", el.dataset.track, p);
+    });
+  });
+})();

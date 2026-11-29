@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{# DRAFT: have a lawyer review before you take payments. #}
+{% block title %}Terms of service | Levy Lift{% endblock %}
+{% block main %}
+<article class="prose">
+  <h1 style="font-size:clamp(30px,4.6vw,44px)">Terms of service</h1>
+  <p class="fine">Last updated {{ now.strftime('%B %-d, %Y') }}</p>
+
+  <h2>What Levy Lift does</h2>
+  <p>Levy Lift, operated by {{ C.COMPANY }}, compares a home's appraised value with similar homes using public appraisal-district records, and sells an evidence packet you can use in your own property tax protest. We don't file protests, represent you, or contact the appraisal district for you.</p>
+
+  <h2>Not advice, no guaranteed result</h2>
+  <p>Our results are estimates, not appraisals, legal advice or tax advice. Public records can contain errors, and our comparison doesn't account for every difference between homes. The appraisal district decides your value. You're responsible for checking the information, meeting deadlines and deciding whether to protest.</p>
+
+  <h2>Payment and refunds</h2>
+  <p>The evidence packet costs ${{ C.PRICE }} per property, charged once through Stripe. {% if C.GUARANTEE %}If the appraisal district or review board doesn't lower your appraised value after you protest using the packet, email the written decision to {{ C.CONTACT_EMAIL }} within 60 days of the decision and we'll refund your payment. {% endif %}If your packet is unusable because of an error on our side, contact us and we'll fix it or refund you.</p>
+
+  <h2>Your use</h2>
+  <p>Packets are for your own property, or a property you're authorized to protest. Don't resell packets or scrape the site.</p>
+
+  <h2>Limits</h2>
+  <p>To the extent the law allows, our total liability to you is limited to the amount you paid us. We aren't liable for missed deadlines, protest outcomes, or indirect losses.</p>
+
+  <h2>Contact</h2>
+  <p><a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a></p>
+</article>
+{% endblock %}

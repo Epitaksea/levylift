@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% from "_art.html" import icon, packet_thumb, season_calendar %}
+{% block page %}
+
+<section class="hero band-ink" aria-labelledby="hero-title">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="pill">{{ C.COUNTY.name }}, {{ C.COUNTY.state }}</p>
+      <h1 id="hero-title">Is your home appraised higher than your neighbors'?</h1>
+      <p class="lede">Check free in 10 seconds. If it is, get the evidence to protest it for a flat ${{ C.PRICE }}.</p>
+      <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off">
+        <label for="q" class="sr-only">Your {{ C.COUNTY.name }} address</label>
+        <div class="search-row">
+          <input id="q" name="q" type="text" placeholder="Enter your home address" required minlength="3"
+                 role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+          <button class="btn" type="submit">Check my home</button>
+        </div>
+        <ul id="suggest" class="suggest" role="listbox" aria-label="Matching addresses" hidden></ul>
+      </form>
+      <ul class="hero-points">
+        <li>Free check</li><li>No signup</li><li>No share of your savings</li>
+      </ul>
+    </div>
+
+    <div class="mock" aria-label="Example result">
+      <div class="mock-bar"><span></span><span></span><span></span><em>levylift.com</em></div>
+      <div class="mock-body">
+        <p class="mock-tag">Example result</p>
+        <p class="mock-addr">7955 Lone Star Cir, Plano</p>
+        <p class="mock-label">Estimated savings</p>
+        <p class="mock-save">$450 to $910<small> / yr</small></p>
+        {{ example|safe }}
+        <div class="mock-btn" aria-hidden="true">Get my packet for ${{ C.PRICE }}</div>
+      </div>
+    </div>
+  </div>
+  {{ street|safe }}
+</section>
+
+<section id="how" class="band-paper" aria-labelledby="how-title">
+  <div class="container">
+    <h2 id="how-title" class="center">Three steps. About 15 minutes of your time.</h2>
+    <ol class="steps">
+      <li>{{ icon('search') }}<h3>Check your address</h3><p>See where your value sits against similar homes nearby.</p></li>
+      <li>{{ icon('doc') }}<h3>Get your packet</h3><p>Comparable homes, your requested value and a ready-to-read statement.</p></li>
+      <li>{{ icon('file') }}<h3>File your protest</h3><p>Submit it with the appraisal district. We show you exactly how.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="pricing" class="band-green" aria-labelledby="price-title">
+  <div class="container price-grid">
+    <div class="packet-art">{{ packet_thumb() }}</div>
+    <div>
+      <h2 id="price-title">One flat price. Keep every dollar you save.</h2>
+      <div class="price-row">
+        <p class="price">${{ C.PRICE }}</p>
+        <p class="fine">one time, per property<br>no contract</p>
+      </div>
+      <ul class="ticks">
+        <li>Up to 12 comparable homes</li>
+        <li>Your requested value, calculated</li>
+        <li>A statement to read at your review</li>
+        <li>{{ C.COUNTY.name }} filing steps and deadline</li>
+      </ul>
+      <div class="keep" aria-label="Example: on $800 a year in savings, you keep $751 with Levy Lift and $600 with a 25% fee">
+        <p class="keep-title">Example: $800 a year in savings</p>
+        <div class="keep-row"><span>Levy Lift</span><div class="bar"><i style="width:93.9%"></i></div><b>you keep $751</b></div>
+        <div class="keep-row"><span>25% fee</span><div class="bar muted"><i style="width:75%"></i></div><b>you keep $600</b></div>
+      </div>
+      {% if C.GUARANTEE %}<p class="fine guarantee">Value not lowered? Send us the decision and get your ${{ C.PRICE }} back.</p>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="band-ink season" aria-labelledby="season-title">
+  <div class="container season-grid">
+    <div>
+      <h2 id="season-title">Protest season is short. Don't miss it.</h2>
+      <p>We'll email you when {{ C.COUNTY.name }}'s new values are out, so you can check and file in time.</p>
+      <form method="post" action="{{ url_for('remind') }}" class="inline-form">
+        <input type="hidden" name="kind" value="season">
+        <input type="hidden" name="area" value="{{ C.COUNTY.slug }}">
+        <input type="hidden" name="next" value="/">
+        <input type="email" name="email" placeholder="you@email.com" aria-label="Email" required>
+        <button class="btn amber" type="submit" data-track="Lead">Remind me</button>
+      </form>
+    </div>
+    {{ season_calendar() }}
+  </div>
+</section>
+
+<section class="band-paper" aria-labelledby="faq-title">
+  <div class="container faq-grid">
+    <h2 id="faq-title">Questions</h2>
+    <div class="faq">
+      <details>
+        <summary>Do I need a lawyer or an agent?</summary>
+        <p>No. Texas homeowners can file their own protest and attend the review themselves.</p>
+      </details>
+      <details>
+        <summary>How much could I save?</summary>
+        <p>Your result shows an estimated yearly range. Real savings depend on your tax rate, exemptions and the district's decision. A homestead exemption can make savings smaller.</p>
+      </details>
+      <details>
+        <summary>What if my home isn't appraised high?</summary>
+        <p>We'll tell you, and we won't sell you a packet.</p>
+      </details>
+      <details>
+        <summary>Where does the data come from?</summary>
+        <p>The {{ C.COUNTY.district }}'s public records. We compare homes in your appraisal neighborhood within 20% of your size and 10 years of your home's age.</p>
+      </details>
+      <details>
+        <summary>Is this tax or legal advice?</summary>
+        <p>No. It's an estimate and organized public data. You decide whether to protest and file it yourself.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="band-white cta-end" aria-labelledby="end-title">
+  <div class="container center">
+    <h2 id="end-title">See where your home stands.</h2>
+    <p><a class="btn" href="#hero-title" onclick="document.getElementById('q').focus();return false;">Check my home free</a></p>
+    <p class="fine">Not in {{ C.COUNTY.name }}? <a href="#waitlist" onclick="document.getElementById('waitlist').hidden=false;this.parentNode.hidden=true;return false;">Join the waitlist</a></p>
+    <form id="waitlist" method="post" action="{{ url_for('remind') }}" class="inline-form waitlist" hidden>
+      <input type="hidden" name="kind" value="waitlist">
+      <input type="hidden" name="next" value="/">
+      <input type="text" name="area" placeholder="County and state" aria-label="County and state" required>
+      <input type="email" name="email" placeholder="you@email.com" aria-label="Email" required>
+      <button class="btn secondary" type="submit" data-track="Lead">Join</button>
+    </form>
+  </div>
+</section>
+{% endblock %}
