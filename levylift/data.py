@@ -108,9 +108,22 @@ def covered():
     return [r[0] for r in connect().execute("select distinct county from homes")]
 
 
+def nice(s):
+    """Title-case an address or city: 17TH ST -> 17th St, MCKINNEY -> McKinney, CR 123 -> Cr 123."""
+    words = []
+    for w in (s or "").strip().split():
+        w = w.capitalize()
+        if re.match(r"^\d+(St|Nd|Rd|Th)$", w):
+            w = w.lower()
+        elif w.startswith("Mc") and len(w) > 3:
+            w = "Mc" + w[2:].capitalize()
+        words.append(w)
+    return " ".join(words)
+
+
 def home_row(acct, address, city, nbhd, sqft, year, value, cls="", pool=0, lot=0.0, assessed=None,
              hs=0, exempt="", entities=""):
-    return {"acct": str(acct).strip(), "address": address.strip().title(), "city": (city or "").strip().title(),
+    return {"acct": str(acct).strip(), "address": nice(address), "city": nice(city),
             "addr_n": norm(address), "nbhd": (nbhd or "").strip(), "sqft": sqft, "year": year, "value": value,
             "cls": (cls or "").strip(), "pool": pool, "lot": lot, "assessed": assessed if assessed else value,
             "hs": hs, "exempt": (exempt or "").strip(), "entities": (entities or "").strip()}
