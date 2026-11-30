@@ -1,0 +1,5 @@
+<p class="fine">{% if a.rate_source == 'actual' -%}
+Uses your home's {{ a.county.source.year if a.county.source else C.VALUE_YEAR }} tax rates ({{ '%.2f'|format(a.rate * 100) }}% after your exemptions){% if a.capped %} and your homestead cap, which keeps your taxable value at {{ s.assessed|usd }}{% endif %}.
+{%- else -%}
+Assumes a {{ '%.1f'|format(a.rate * 100) }}% tax rate. Exemptions, including a homestead cap, can make savings smaller.
+{%- endif %} The low end assumes the district meets you halfway.</p>

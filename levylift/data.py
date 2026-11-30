@@ -1,34 +1,50 @@
 """Load property data into SQLite.
 
+  python data.py fetch collin             download a county's real data from the Texas Open Data Portal
+                                          (counties with a "source" in config.py; run during the build)
+  python data.py load county.csv dallas   load an appraisal-district CSV export for one county
   python data.py sample                   fake Collin and Dallas homes, for testing only
-  python data.py load county.csv collin   load a real appraisal-district export for one county
-                                          (county keys are listed in COUNTIES in config.py)
 """
 import csv
+import io
 import os
 import random
 import re
 import sqlite3
 import sys
+import time
+import urllib.parse
+import urllib.request
 
 DB = os.getenv("DB_PATH", "levylift.db")
 
-# Candidate header names for each field (lowercase). If the loader can't map a column,
-# add your file's header name to the right list.
+HOME_COLS = ["acct", "address", "city", "addr_n", "nbhd", "sqft", "year", "value",
+             "cls", "pool", "lot", "assessed", "hs", "exempt", "entities"]
+
+# Candidate header names for CSV exports (lowercase). Add your file's header to the right list.
 CANDS = {
     "id": ["prop_id", "propid", "account", "account_number", "geo_id", "parcel_id", "pid"],
-    "address": ["situs", "situs_address", "situs_addr", "site_address", "address",
+    "address": ["situs", "situsconcatshort", "situs_address", "situs_addr", "site_address", "address",
                 "property_address", "full_address", "situs_display"],
-    "city": ["situs_city", "city", "site_city", "prop_city"],
-    "nbhd": ["nbhd_cd", "neighborhood", "nbhd", "nbhd_code", "neighborhood_code", "market_area"],
-    "sqft": ["living_area", "imprv_living_area", "sqft", "square_feet", "bldg_sqft",
+    "city": ["situs_city", "situscity", "city", "site_city", "prop_city"],
+    "nbhd": ["nbhd_cd", "nbhdcode", "neighborhood", "nbhd", "nbhd_code", "neighborhood_code", "market_area"],
+    "sqft": ["living_area", "imprvmainarea", "imprv_living_area", "sqft", "square_feet", "bldg_sqft",
              "building_area", "total_living_area", "living_sqft"],
-    "year": ["year_built", "yr_built", "actual_year_built", "imprv_year_built", "effective_year_built"],
-    "value": ["appraised_val", "appraised_value", "total_appraised", "market_value", "market_val",
-              "total_value", "tot_appr_val", "curr_appraised_val"],
-    "type": ["state_cd", "state_code", "ptd_code", "prop_type_cd", "property_type", "use_code"],
+    "year": ["year_built", "imprvyearbuilt", "yr_built", "actual_year_built", "imprv_year_built",
+             "effective_year_built"],
+    "value": ["appraised_val", "currvalappraised", "appraised_value", "total_appraised", "market_value",
+              "market_val", "total_value", "tot_appr_val", "curr_appraised_val"],
+    "type": ["state_cd", "propcategorycode", "state_code", "ptd_code", "prop_type_cd", "property_type",
+             "use_code"],
+    "cls": ["imprvclasscd", "class_cd", "imprv_class", "quality_class"],
+    "pool": ["imprvpoolflag", "pool", "pool_flag"],
+    "lot": ["landsizesqft", "land_sqft", "lot_sqft", "land_size_sqft"],
+    "assessed": ["currvalassessed", "assessed_val", "assessed_value"],
+    "hs": ["exempthmstdflag", "homestead", "hs_flag"],
+    "exempt": ["exemptcodes", "exemptions", "exempt_codes"],
+    "entities": ["entitycodes", "entities", "entity_codes"],
 }
-OPTIONAL = {"city", "type"}
+OPTIONAL = {"city", "type", "cls", "pool", "lot", "assessed", "hs", "exempt", "entities"}
 
 SUFFIX = {"STREET": "ST", "DRIVE": "DR", "AVENUE": "AVE", "LANE": "LN", "ROAD": "RD", "COURT": "CT",
           "CIRCLE": "CIR", "BOULEVARD": "BLVD", "PARKWAY": "PKWY", "TRAIL": "TRL", "PLACE": "PL",
@@ -47,31 +63,42 @@ def num(x):
         return 0.0
 
 
+def flag(x):
+    return 1 if str(x).strip().lower() in {"true", "t", "1", "y", "yes"} else 0
+
+
 def connect():
     c = sqlite3.connect(DB)
     c.row_factory = sqlite3.Row
     cols = [r[1] for r in c.execute("pragma table_info(homes)")]
-    if cols and "county" not in cols:  # older single-county database: rebuild the homes table
+    if cols and "entities" not in cols:  # older database layout: rebuild the homes table
         c.execute("drop table homes")
     c.executescript("""
         create table if not exists homes(id text primary key, county text, acct text, address text,
-                                         city text, addr_n text, nbhd text, sqft real, year real, value real);
+            city text, addr_n text, nbhd text, sqft real, year real, value real, cls text, pool integer,
+            lot real, assessed real, hs integer, exempt text, entities text);
         create index if not exists homes_addr on homes(addr_n);
         create index if not exists homes_nbhd on homes(county, nbhd);
+        create table if not exists rates(county text, code text, name text, rate real, hspct real,
+            freeze integer, primary key(county, code));
+        create table if not exists nbhd_stats(county text, nbhd text, protests integer, reduced integer,
+            primary key(county, nbhd));
+        create table if not exists county_stats(county text, kind text, protests integer, reduced integer,
+            avgcut real, year integer, primary key(county, kind));
         create table if not exists orders(session_id text primary key, pid text, email text,
-                                          amount integer, created text default current_timestamp);
+            amount integer, created text default current_timestamp);
         create table if not exists leads(email text, pid text, area text, kind text,
-                                         created text default current_timestamp);
+            created text default current_timestamp);
     """)
     return c
 
 
 def save_homes(county, rows):
-    """Replace one county's homes. rows: (acct, address, city, addr_n, nbhd, sqft, year, value)."""
+    """Replace one county's homes. rows: dicts with the HOME_COLS keys."""
     c = connect()
     c.execute("delete from homes where county=?", (county,))
-    c.executemany("insert or replace into homes values(?,?,?,?,?,?,?,?,?,?)",
-                  [(f"{county}-{r[0]}", county) + tuple(r) for r in rows])
+    c.executemany(f"insert or replace into homes values({','.join('?' * (len(HOME_COLS) + 2))})",
+                  [(f"{county}-{r['acct']}", county) + tuple(r.get(k) for k in HOME_COLS) for r in rows])
     c.commit()
     print(f"{len(rows):,} {county} homes saved to {DB}")
 
@@ -80,6 +107,130 @@ def covered():
     """Slugs of counties that have data loaded."""
     return [r[0] for r in connect().execute("select distinct county from homes")]
 
+
+def home_row(acct, address, city, nbhd, sqft, year, value, cls="", pool=0, lot=0.0, assessed=None,
+             hs=0, exempt="", entities=""):
+    return {"acct": str(acct).strip(), "address": address.strip().title(), "city": (city or "").strip().title(),
+            "addr_n": norm(address), "nbhd": (nbhd or "").strip(), "sqft": sqft, "year": year, "value": value,
+            "cls": (cls or "").strip(), "pool": pool, "lot": lot, "assessed": assessed if assessed else value,
+            "hs": hs, "exempt": (exempt or "").strip(), "entities": (entities or "").strip()}
+
+
+# Texas Open Data Portal (Socrata) download
+
+def _get(url, tries=4):
+    req = urllib.request.Request(url, headers={"User-Agent": "LevyLift/1.0"})
+    token = os.getenv("SOCRATA_APP_TOKEN")
+    if token:
+        req.add_header("X-App-Token", token)
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                return r.read().decode("utf-8")
+        except Exception as e:  # network hiccups or throttling: back off and retry
+            if i == tries - 1:
+                raise
+            print(f"  retrying after error: {e}")
+            time.sleep(5 * (i + 1))
+
+
+def soql_url(domain, dataset, params, fmt="csv"):
+    return f"https://{domain}/resource/{dataset}.{fmt}?" + urllib.parse.urlencode(params)
+
+
+def soql_rows(domain, dataset, params, page=50000):
+    """All rows of a SoQL query, paged. Yields dicts of strings."""
+    offset = 0
+    while True:
+        text = _get(soql_url(domain, dataset, dict(params, **{"$limit": page, "$offset": offset})))
+        rows = list(csv.DictReader(io.StringIO(text)))
+        del text
+        yield from rows
+        print(f"  {offset + len(rows):,} rows")
+        if len(rows) < page:
+            return
+        offset += page
+
+
+HOME_FIELDS = ["propid", "situsconcatshort", "situscity", "nbhdcode", "imprvmainarea", "imprvyearbuilt",
+               "imprvclasscd", "imprvpoolflag", "landsizesqft", "currvalappraised", "currvalassessed",
+               "exempthmstdflag", "exemptcodes", "entitycodes"]
+
+
+def fetch(county):
+    from config import COUNTIES
+    src = COUNTIES.get(county, {}).get("source")
+    if not src:
+        sys.exit(f"No download source for '{county}'. Use `python data.py load FILE.csv {county}` instead.")
+    d = src["domain"]
+
+    print(f"Downloading {county} {src['year']} homes")
+    c = connect()
+    c.execute("delete from homes where county=?", (county,))  # rolled back if the download fails
+    ins = f"insert or replace into homes values({','.join('?' * (len(HOME_COLS) + 2))})"
+    batch, saved, skipped = [], 0, 0
+    for r in soql_rows(d, src["homes"], {
+            "$select": ",".join(HOME_FIELDS),
+            "$where": "propcategorycode='A' AND udipropflag=false AND imprvmainarea>=500 AND currvalappraised>0",
+            "$order": "propid"}):
+        addr = (r.get("situsconcatshort") or "").strip()
+        if not addr or not re.match(r"^\d", addr):
+            skipped += 1
+            continue
+        h = home_row(r["propid"], addr, r.get("situscity"), r.get("nbhdcode"),
+                     num(r["imprvmainarea"]), num(r.get("imprvyearbuilt")), num(r["currvalappraised"]),
+                     r.get("imprvclasscd"), flag(r.get("imprvpoolflag")), num(r.get("landsizesqft")),
+                     num(r.get("currvalassessed")), flag(r.get("exempthmstdflag")),
+                     r.get("exemptcodes"), r.get("entitycodes"))
+        batch.append((f"{county}-{h['acct']}", county) + tuple(h[k] for k in HOME_COLS))
+        if len(batch) >= 5000:
+            c.executemany(ins, batch)
+            saved += len(batch)
+            batch = []
+    c.executemany(ins, batch)
+    saved += len(batch)
+    if saved < 1000:
+        c.rollback()
+        sys.exit(f"Only {saved} homes downloaded for {county}; kept the old data.")
+    c.commit()
+    print(f"{saved:,} {county} homes saved to {DB}. Skipped {skipped:,} rows without a street address.")
+
+    print("Downloading tax rates")
+    rates = [(county, r["entitycode"], r.get("entityname", ""), num(r["tottaxrate"]) / 100,
+              num(r.get("hslocalpct")), flag(r.get("ov65freeze")))
+             for r in soql_rows(d, src["entities"], {
+                 "$select": "entitycode,entityname,tottaxrate,hslocalpct,ov65freeze",
+                 "$where": f"year={src['year']}"})]
+    c.execute("delete from rates where county=?", (county,))
+    c.executemany("insert or replace into rates values(?,?,?,?,?,?)", rates)
+    c.commit()
+    print(f"{len(rates)} taxing entities saved")
+
+    if src.get("protests"):
+        print("Downloading protest results")
+        base = f"year={src['year']} AND propcategorycode='A' AND finalappraisedval IS NOT NULL"
+        sel = "count(*) as n, sum(case(finalappraisedval < noticeappraisedval, 1, true, 0)) as reduced"
+        nb = [(county, r["nbhdcode"], int(num(r["n"])), int(num(r["reduced"])))
+              for r in soql_rows(d, src["protests"], {"$select": "nbhdcode, " + sel, "$where": base,
+                                                      "$group": "nbhdcode", "$order": "nbhdcode"})
+              if r.get("nbhdcode")]
+        cut = ("avg(case(finalappraisedval < noticeappraisedval, "
+               "(noticeappraisedval - finalappraisedval) / noticeappraisedval, true, 0)) as avgcut")
+        kinds = {r["protbytype"]: r for r in soql_rows(d, src["protests"], {
+            "$select": f"protbytype, {sel}, {cut}", "$where": base, "$group": "protbytype"})}
+        c.execute("delete from nbhd_stats where county=?", (county,))
+        c.executemany("insert or replace into nbhd_stats values(?,?,?,?)", nb)
+        c.execute("delete from county_stats where county=?", (county,))
+        for kind, label in (("OW", "owner"), ("AG", "agent")):
+            if kind in kinds:
+                k = kinds[kind]
+                c.execute("insert into county_stats values(?,?,?,?,?,?)",
+                          (county, label, int(num(k["n"])), int(num(k["reduced"])), num(k["avgcut"]), src["year"]))
+        c.commit()
+        print(f"Protest results saved for {len(nb):,} neighborhoods")
+
+
+# CSV exports
 
 def is_residential(code):
     code = (code or "").strip().upper()
@@ -107,6 +258,10 @@ def load(path, county):
         if missing:
             sys.exit(f"\nCan't find columns for: {', '.join(missing)}. Add your header names to CANDS "
                      f"in data.py. Your file's headers start with: {list(heads)[:40]}")
+
+        def get(d, k, conv=str):
+            return conv(d.get(m[k]) or "") if m[k] else conv("")
+
         rows, skipped, non_res = [], 0, 0
         for d in r:
             if m["type"] and not is_residential(d.get(m["type"])):
@@ -117,13 +272,16 @@ def load(path, county):
             if sqft < 500 or value <= 0 or not addr:
                 skipped += 1
                 continue
-            city = (d.get(m["city"]) or "").strip().title() if m["city"] else ""
-            rows.append((str(d[m["id"]]).strip(), addr.title(), city, norm(addr),
-                         str(d.get(m["nbhd"]) or "").strip(), sqft, num(d.get(m["year"])), value))
+            rows.append(home_row(d[m["id"]], addr, get(d, "city"), get(d, "nbhd"), sqft, num(d.get(m["year"])),
+                                 value, get(d, "cls"), get(d, "pool", flag), get(d, "lot", num),
+                                 get(d, "assessed", num), get(d, "hs", flag), get(d, "exempt"),
+                                 get(d, "entities")))
     save_homes(county, rows)
     print(f"Skipped {skipped:,} rows without an address, value or 500+ sq ft. "
           f"Skipped {non_res:,} non-residential rows.")
 
+
+# Sample data
 
 SAMPLE_CITIES = {
     "collin": ["Plano", "Frisco", "McKinney", "Allen", "Prosper", "Wylie"],
@@ -154,8 +312,8 @@ def sample_county(county, seed, n_hoods=40, per=110):
             if random.random() < 0.13:
                 psf *= random.uniform(1.07, 1.22)  # some homes appraised above their neighbors
             addr = f"{random.randint(1000, 9999)} {random.choice(streets)}"
-            rows.append((f"S{i:05d}", addr, city, norm(addr), f"{city[:3].upper()}-{h:02d}",
-                         sqft, era + random.randint(-3, 3), round(sqft * psf, -2)))
+            rows.append(home_row(f"S{i:05d}", addr, city, f"{city[:3].upper()}-{h:02d}", sqft,
+                                 era + random.randint(-3, 3), round(sqft * psf, -2), hs=1, exempt="HS"))
             i += 1
     save_homes(county, rows)
 
@@ -163,6 +321,8 @@ def sample_county(county, seed, n_hoods=40, per=110):
 if __name__ == "__main__":
     if sys.argv[1:] == ["sample"]:
         sample()
+    elif len(sys.argv) == 3 and sys.argv[1] == "fetch":
+        fetch(sys.argv[2])
     elif len(sys.argv) == 4 and sys.argv[1] == "load":
         load(sys.argv[2], sys.argv[3])
     else:

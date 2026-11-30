@@ -74,6 +74,18 @@ def chart(a, w=7.0 * inch, h=1.45 * inch):
     return d
 
 
+def match_text(a):
+    s, bits = a["subject"], ["same appraisal neighborhood", "within 20% of the living area",
+                             "within 10 years of the age"]
+    if s.get("cls"):
+        bits.insert(1, f"same building class ({esc(s['cls'])})")
+    if a.get("matched") == "strict":
+        bits.append("same pool status")
+        if s.get("lot"):
+            bits.append("similar lot size")
+    return "Matched on: " + ", ".join(bits) + "."
+
+
 def statement(a):
     s = a["subject"]
     return (f"I am protesting the {VALUE_YEAR} appraised value of {esc(a['label'])}, account "
@@ -152,9 +164,8 @@ def build(a, order_ref=""):
         ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]))
     story += [P("Comparable homes", S["h2"]),
-              P("Same appraisal neighborhood, within 20% of the living area and 10 years of the age, "
-                "closest matches first. Values are the appraisal district's own published figures.",
-                S["small"]),
+              P(match_text(a) + " Closest matches first. Values are the appraisal district's own published "
+                "figures.", S["small"]),
               Spacer(1, 6), ct]
 
     box = Table([[P(statement(a), S["statement"])]], colWidths=[7.0 * inch])
@@ -175,8 +186,8 @@ def build(a, order_ref=""):
               P("Check every value in this packet against your appraisal notice and the district's website. "
                 "If your home has a homestead exemption, Texas limits how much its taxable value can rise "
                 "each year, so a lower appraised value may save less than the estimate, or nothing, in some "
-                "years. Comparable homes are matched on neighborhood, size and age only; condition, updates "
-                "and lot differences are not adjusted.", S["small"]), Spacer(1, 6),
+                "years. Comparable homes are matched, not adjusted: differences in condition and updates are "
+                "not accounted for.", S["small"]), Spacer(1, 6),
               P(f"This packet is an estimate built from public appraisal-district data. It is not an appraisal, "
                 f"legal advice or tax advice, and a reduction is not guaranteed. You file your own protest. "
                 f"{BRAND} is not affiliated with any appraisal district.", S["small"])]

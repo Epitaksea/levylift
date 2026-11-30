@@ -24,7 +24,11 @@ STEPS = [
 #   python data.py load dallas.csv dallas
 # tax_rate values are VERIFY placeholders. Better: load each home's real combined rate.
 COUNTIES = {
-    "collin": {"name": "Collin County", "district": "Collin Central Appraisal District", "tax_rate": 0.020},
+    "collin": {"name": "Collin County", "district": "Collin Central Appraisal District", "tax_rate": 0.020,
+               # Real data from the Texas Open Data Portal: `python data.py fetch collin`.
+               # Each spring, point "homes" at the new year's dataset and update "year".
+               "source": {"domain": "data.texas.gov", "year": 2026, "homes": "5tkr-3759",
+                          "entities": "6jr2-fr7b", "protests": "xmrt-bxjr"}},
     "dallas": {"name": "Dallas County", "district": "Dallas Central Appraisal District", "tax_rate": 0.022},
     "harris": {"name": "Harris County", "district": "Harris Central Appraisal District", "tax_rate": 0.021},
     "tarrant": {"name": "Tarrant County", "district": "Tarrant Appraisal District", "tax_rate": 0.022},

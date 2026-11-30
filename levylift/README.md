@@ -30,6 +30,37 @@ can download a packet. The sample addresses are fake.
 
 On Windows, run `set DEMO_MODE=1` and then `python app.py`.
 
+## Real data: how the lookup works
+
+Collin County downloads straight from the Texas Open Data Portal during the build:
+
+    python data.py fetch collin
+
+It pulls the district's 2026 certified single-family homes (about 345,000), every taxing
+entity's 2026 rate and homestead exemption, and 2026 protest results by neighborhood. For each
+address the site then:
+
+1. Finds similar homes: same appraisal neighborhood and building class, within 20% of the living
+   area and 10 years of the age, and (when enough exist) the same pool status and a similar lot.
+2. Compares appraised value per square foot with their median.
+3. Works out what a lower value would actually save **this year**, using the home's own tax rates
+   and exemptions, its homestead cap, and over-65/disability tax ceilings.
+4. Shows how many protests in that neighborhood got a lower value last season.
+
+A home is only offered a packet when it's appraised at least 5% above the median and the yearly
+saving is at least $150. Homes that are high but wouldn't save money (capped or frozen) are told so.
+
+**Each spring:** when the district publishes the new year's certified dataset on data.texas.gov,
+update `source` for Collin in `config.py` (the dataset id and `year`) and `VALUE_YEAR`, then redeploy.
+
+### Render settings for real data
+
+- Build command: `pip install -r requirements.txt && python data.py fetch collin`
+- Start command: `gunicorn app:app --bind 0.0.0.0:$PORT`
+
+The download runs during the build, so a failed download fails the build and the old version
+stays live.
+
 ## Load real county data
 
 Each county loads separately: `python data.py load FILE.csv COUNTYKEY` (keys are in `COUNTIES` in

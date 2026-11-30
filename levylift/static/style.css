@@ -288,3 +288,7 @@ footer a { color: #D4DFDB; }
 .county-grid a:hover { box-shadow: 0 0 0 2px var(--ink); }
 .county-grid b { display: block; font-size: 18px; }
 .county-grid span { font-size: 14px; color: var(--muted); }
+
+/* Neighborhood protest results */
+.nbhd-proof { background: var(--lift-wash); border-radius: 10px; padding: 12px 14px; font-size: 15px; margin: 0 0 12px; }
+.nbhd-proof b { color: var(--lift-ink); }

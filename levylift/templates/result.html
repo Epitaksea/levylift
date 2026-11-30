@@ -30,7 +30,8 @@
           <div><b>{{ a.lower_count }}</b><span>appraised lower than yours</span></div>
           <div><b>{{ a.target|usd }}</b><span>value at their median</span></div>
         </div>
-        <p class="fine">Assumes a {{ '%.1f'|format(a.county.tax_rate * 100) }}% tax rate. Exemptions, including a homestead cap, can make savings smaller.</p>
+        {% if a.nbhd_stats %}<p class="nbhd-proof"><b>{{ '{:,}'.format(a.nbhd_stats.reduced) }} of {{ '{:,}'.format(a.nbhd_stats.protests) }}</b> protests in your neighborhood got a lower value in {{ a.county.source.year if a.county.source else C.VALUE_YEAR }}.</p>{% endif %}
+        {% include "_rate_note.html" %}
       </div>
 
       <aside class="panel buy" aria-labelledby="buy-title">
@@ -71,6 +72,27 @@
       <aside class="panel">
         <h2>Check again next year</h2>
         <p class="fine">Values change every year. We'll email you when new values are out.</p>
+        {% include "_remind.html" %}
+      </aside>
+    </div>
+
+  {% elif a.status == 'capped' %}
+    <div class="verdict">
+      <div class="panel">
+        <span class="status warn">Appraised {{ (a.pct * 100)|round|int }}% above similar homes</span>
+        {% if a.limit == 'exempt' %}
+        <p class="lead-strong">Your exemptions mean a lower value wouldn't lower this year's bill.</p>
+        {% elif a.limit == 'frozen' %}
+        <p class="lead-strong">Your over-65 or disability tax ceiling means a lower value would save little or nothing this year.</p>
+        {% else %}
+        <p class="lead-strong">Your homestead cap already keeps your taxable value at {{ s.assessed|usd }}, so a protest likely won't lower this year's bill.</p>
+        {% endif %}
+        {{ svg|safe }}
+        <p class="fine">At the median of similar homes your value would be about {{ a.target|usd }}. A lower appraised value can still matter in future years{% if a.limit == 'capped' %}, because the cap is measured from it{% endif %}. Check your exemptions on your appraisal notice.</p>
+      </div>
+      <aside class="panel">
+        <h2>Check again next year</h2>
+        <p class="fine">We'll email you when new values are out so you can see whether it's worth protesting then.</p>
         {% include "_remind.html" %}
       </aside>
     </div>
