@@ -30,7 +30,10 @@ os.makedirs("probe", exist_ok=True)
 for county, url in SRC.items():
     path = f"/tmp/{county}.zip"
     if not os.path.exists(path):
-        urllib.request.urlretrieve(url, path)
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 LevyLift"})
+        with urllib.request.urlopen(req, timeout=900) as r, open(path, "wb") as f:
+            while chunk := r.read(1 << 20):
+                f.write(chunk)
     z = zipfile.ZipFile(path)
     out = open(f"probe/{county}_pacs.txt", "w")
     states, samples, a_ids, n = collections.Counter(), [], set(), 0
