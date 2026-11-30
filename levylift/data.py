@@ -1,7 +1,9 @@
 """Load property data into SQLite.
 
-  python data.py fetch collin             download a county's real data from the Texas Open Data Portal
-                                          (counties with a "source" in config.py; run during the build)
+  python data.py build all                build every county into one database (GitHub Actions does this)
+  python data.py build dallas harris      build only some counties
+  python data.py download                 get the prebuilt database (Render's build does this)
+  python data.py fetch collin             download Collin straight from the Texas Open Data Portal
   python data.py load county.csv dallas   load an appraisal-district CSV export for one county
   python data.py sample                   fake Collin and Dallas homes, for testing only
 """
@@ -127,6 +129,90 @@ def home_row(acct, address, city, nbhd, sqft, year, value, cls="", pool=0, lot=0
             "addr_n": norm(address), "nbhd": (nbhd or "").strip(), "sqft": sqft, "year": year, "value": value,
             "cls": (cls or "").strip(), "pool": pool, "lot": lot, "assessed": assessed if assessed else value,
             "hs": hs, "exempt": (exempt or "").strip(), "entities": (entities or "").strip()}
+
+
+class CountyWriter:
+    """Replaces one county's homes inside a transaction: if loading fails or finds too few homes,
+    the county's old data stays."""
+
+    def __init__(self, county, minimum=1000):
+        self.county, self.minimum, self.saved, self.skipped, self.batch = county, minimum, 0, 0, []
+        self.c = connect()
+        self.ins = f"insert or replace into homes values({','.join('?' * (len(HOME_COLS) + 2))})"
+
+    def __enter__(self):
+        self.c.execute("delete from homes where county=?", (self.county,))
+        return self
+
+    def add(self, h):
+        """h: a home_row() dict, or None to count a skipped record."""
+        if h is None or not h["addr_n"] or not h["sqft"] or not h["value"]:
+            self.skipped += 1
+            return
+        self.batch.append((f"{self.county}-{h['acct']}", self.county) + tuple(h[k] for k in HOME_COLS))
+        if len(self.batch) >= 5000:
+            self.flush()
+
+    def flush(self):
+        self.c.executemany(self.ins, self.batch)
+        self.saved += len(self.batch)
+        self.batch = []
+
+    def __exit__(self, exc_type, exc, tb):
+        if exc_type is None:
+            self.flush()
+            if self.saved >= self.minimum:
+                self.c.commit()
+                print(f"{self.saved:,} {self.county} homes saved. Skipped {self.skipped:,} records.")
+                return False
+            exc = RuntimeError(f"only {self.saved} {self.county} homes found; kept the old data")
+        self.c.rollback()
+        if exc_type is None:
+            raise exc
+        return False
+
+
+def save_rates(county, rates):
+    """rates: (code, name, rate as a fraction, homestead pct as a fraction, has a tax ceiling 0/1)."""
+    c = connect()
+    c.execute("delete from rates where county=?", (county,))
+    c.executemany("insert or replace into rates values(?,?,?,?,?,?)", [(county,) + tuple(r) for r in rates])
+    c.commit()
+    print(f"{len(rates)} {county} taxing entities saved")
+
+
+def save_protest_stats(county, by_nbhd, year, owner=None, agent=None):
+    """by_nbhd: {nbhd: (protests, reduced)}; owner/agent: (protests, reduced, avg cut)."""
+    c = connect()
+    c.execute("delete from nbhd_stats where county=?", (county,))
+    c.executemany("insert or replace into nbhd_stats values(?,?,?,?)",
+                  [(county, k, n, r) for k, (n, r) in by_nbhd.items() if k])
+    c.execute("delete from county_stats where county=?", (county,))
+    for label, v in (("owner", owner), ("agent", agent)):
+        if v:
+            c.execute("insert into county_stats values(?,?,?,?,?,?)", (county, label) + tuple(v) + (year,))
+    c.commit()
+    print(f"{county} protest results saved for {len(by_nbhd):,} neighborhoods")
+
+
+def download_file(url, dest, tries=3):
+    """Stream a URL to a file (for big county zips)."""
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (LevyLift data loader)"})
+            with urllib.request.urlopen(req, timeout=600) as r, open(dest, "wb") as f:
+                while True:
+                    chunk = r.read(1 << 20)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+            print(f"  downloaded {os.path.getsize(dest) / 1e6:,.0f} MB from {url[:90]}")
+            return dest
+        except Exception as e:
+            if i == tries - 1:
+                raise
+            print(f"  retrying after error: {e}")
+            time.sleep(10 * (i + 1))
 
 
 # Texas Open Data Portal (Socrata) download
@@ -331,9 +417,67 @@ def sample_county(county, seed, n_hoods=40, per=110):
     save_homes(county, rows)
 
 
+# Build everything (GitHub Actions) and download the result (Render)
+
+DATA_URL = os.getenv("DATA_URL",
+                     "https://github.com/Epitaksea/levylift/releases/download/data-latest/levylift.db.gz")
+
+
+def build(names):
+    """Load each county on its own; one county failing doesn't stop the others."""
+    import traceback
+    from counties import LOADERS
+    names = list(LOADERS) if names == ["all"] else names
+    results = {}
+    for name in names:
+        start = time.time()
+        print(f"\n=== {name}")
+        try:
+            LOADERS[name]()
+            results[name] = f"ok in {time.time() - start:,.0f}s"
+        except Exception as e:
+            traceback.print_exc()
+            results[name] = f"FAILED: {e}"
+    c = connect()
+    c.execute("vacuum")
+    counts = dict(c.execute("select county, count(*) from homes group by county").fetchall())
+    print("\n=== Summary")
+    for name, r in results.items():
+        print(f"  {name:10} {counts.get(name, 0):>10,} homes   {r}")
+    if not counts:
+        sys.exit("No county loaded.")
+
+
+def download():
+    """Fetch the prebuilt database. Falls back to downloading Collin directly if that fails."""
+    import gzip
+    import shutil
+    tmp = DB + ".download"
+    try:
+        print(f"Downloading prebuilt data from {DATA_URL}")
+        download_file(DATA_URL, tmp + ".gz")
+        with gzip.open(tmp + ".gz", "rb") as src, open(tmp, "wb") as dst:
+            shutil.copyfileobj(src, dst, 1 << 20)
+        os.remove(tmp + ".gz")
+        c = sqlite3.connect(tmp)
+        counts = c.execute("select county, count(*) from homes group by county").fetchall()
+        c.close()
+        if not counts:
+            raise RuntimeError("the prebuilt database has no homes")
+        os.replace(tmp, DB)
+        print("Loaded: " + ", ".join(f"{k} {n:,}" for k, n in counts))
+    except Exception as e:
+        print(f"Prebuilt data unavailable ({e}); downloading Collin directly instead.")
+        fetch("collin")
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["sample"]:
         sample()
+    elif sys.argv[1:] == ["download"]:
+        download()
+    elif len(sys.argv) >= 3 and sys.argv[1] == "build":
+        build(sys.argv[2:])
     elif len(sys.argv) == 3 and sys.argv[1] == "fetch":
         fetch(sys.argv[2])
     elif len(sys.argv) == 4 and sys.argv[1] == "load":

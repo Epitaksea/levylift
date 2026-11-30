@@ -1,0 +1,41 @@
+name: Build county data
+# Downloads every covered county's appraisal data, builds one SQLite database, and publishes it
+# as the "data-latest" release file. Render's build downloads that one file.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 9 * * 1"   # Mondays, 09:17 UTC
+  push:
+    branches: [main]
+    paths: [levylift/data.py, levylift/counties.py, levylift/config.py, .github/workflows/data.yml]
+permissions:
+  contents: write
+concurrency:
+  group: data
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Build the database
+        working-directory: levylift
+        env:
+          DB_PATH: ${{ github.workspace }}/levylift.db
+        run: python data.py build all
+      - name: Compress
+        run: |
+          ls -lh levylift.db
+          gzip -9 -c levylift.db > levylift.db.gz
+          ls -lh levylift.db.gz
+      - name: Publish as the data-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view data-latest >/dev/null 2>&1 || \
+            gh release create data-latest --title "Latest county data" --notes "Built automatically. Do not delete." --latest=false
+          gh release upload data-latest levylift.db.gz --clobber
+          gh release edit data-latest --notes "Built $(date -u '+%Y-%m-%d %H:%M UTC') from run ${{ github.run_id }}."

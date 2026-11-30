@@ -1,0 +1,350 @@
+"""County loaders. Each reads one appraisal district's free public download and writes its
+single-family homes (plus tax rates and protest results when the district publishes them).
+
+Formats differ by district:
+- Collin: Texas Open Data Portal API (data.fetch)
+- Harris: HCAD tab-delimited text files
+- Dallas: DCAD comma-delimited CSV files
+- Travis, Tarrant: the standard "PACS Legacy 8.0.x" fixed-width appraisal export that most Texas
+  districts publish, so more counties can be added with one line each (see PACS_COUNTIES).
+"""
+import collections
+import csv
+import io
+import os
+import re
+import sys
+import tempfile
+import zipfile
+
+import data
+from config import COUNTIES
+
+csv.field_size_limit(sys.maxsize)
+WORK = os.getenv("LEVYLIFT_WORK", tempfile.gettempdir())
+
+
+def fetch_zip(county, url):
+    path = os.path.join(WORK, f"{county}-{abs(hash(url)) % 10**8}.zip")
+    if not os.path.exists(path):
+        data.download_file(url, path)
+    return zipfile.ZipFile(path)
+
+
+def member(z, *names):
+    """Find a file in a zip by the end of its name, ignoring case and date prefixes."""
+    for n in z.namelist():
+        if any(n.upper().endswith(x.upper()) for x in names):
+            return n
+    raise KeyError(f"none of {names} in {z.namelist()[:30]}")
+
+
+def rows(z, name, delimiter=",", encoding="latin-1"):
+    """Stream a delimited file inside a zip as dicts (keys stripped)."""
+    with z.open(name) as f:
+        text = io.TextIOWrapper(f, encoding=encoding, newline="")
+        quoting = csv.QUOTE_NONE if delimiter == "\t" else csv.QUOTE_MINIMAL
+        r = csv.reader(text, delimiter=delimiter, quoting=quoting)
+        head = [h.strip() for h in next(r)]
+        for rec in r:
+            yield {h: (v.strip() if v else "") for h, v in zip(head, rec)}
+
+
+def lines(z, name):
+    with z.open(name) as f:
+        yield from io.TextIOWrapper(f, encoding="latin-1")
+
+
+def street_ok(addr):
+    return bool(re.match(r"^\d+[A-Z]?\s+\S", addr or "")) and not re.match(r"^0+\s", addr)
+
+
+# Harris (HCAD)
+
+HCAD = "https://download.hcad.org/data/CAMA/{year}/{name}.zip"
+HARRIS_HS = {"RES", "APR"}        # residence homestead (incl. apportioned)
+HARRIS_OV65 = {"OVR", "APO", "SUR"}
+HARRIS_DP = {"DIS", "APD"}
+HARRIS_TOTAL = {"TOT"}
+
+
+def load_harris(year=2026):
+    county = "harris"
+    acct_zip = fetch_zip(county, HCAD.format(year=year, name="Real_acct_owner"))
+    bld_zip = fetch_zip(county, HCAD.format(year=year, name="Real_building_land"))
+    jur_zip = fetch_zip(county, HCAD.format(year=year, name="Real_jur_exempt"))
+
+    print("  reading building records")
+    bld = {}
+    for r in rows(bld_zip, "building_res.txt", "\t"):
+        if r.get("bld_num") != "1":
+            continue
+        bld[r["acct"]] = (data.num(r.get("im_sq_ft")) or data.num(r.get("heat_ar")),
+                          data.num(r.get("date_erected")), r.get("qa_cd", ""))
+    print(f"  {len(bld):,} main buildings")
+
+    pools = set()
+    for r in rows(bld_zip, "extra_features.txt", "\t"):
+        if r.get("cd", "").startswith("RRP"):
+            pools.add(r["acct"])
+
+    print("  reading exemptions")
+    ex = collections.defaultdict(set)
+    descr = {}
+    for r in rows(jur_zip, "jur_exemption_dscr.txt", "\t"):
+        descr[r["exempt_cat"]] = r.get("exemption_dscr", "")
+    print("  exemption codes: " + "; ".join(f"{k}={v}" for k, v in sorted(descr.items())))
+    for r in rows(jur_zip, "jur_exempt_cd.txt", "\t"):
+        if r.get("exempt_cat"):
+            ex[r["acct"]].add(r["exempt_cat"])
+
+    print("  reading accounts")
+    nbhd_of = {}
+    with data.CountyWriter(county) as w:
+        for r in rows(acct_zip, "real_acct.txt", "\t"):
+            if r.get("state_class") != "A1":
+                continue
+            acct = r["acct"]
+            b = bld.get(acct)
+            addr = r.get("site_addr_1", "")
+            if not b or not street_ok(addr):
+                w.add(None)
+                continue
+            codes = ex.get(acct, set())
+            exempt = []
+            if codes & HARRIS_HS:
+                exempt.append("HS")
+            if codes & HARRIS_OV65:
+                exempt.append("OV65")
+            if codes & HARRIS_DP:
+                exempt.append("DP")
+            if codes & HARRIS_TOTAL:
+                exempt.append("EX")
+            jurs = ",".join(list(r.values())[-1].split())
+            nbhd_of[acct] = r.get("Neighborhood_Code", "")
+            w.add(data.home_row(acct, addr, r.get("site_addr_2"), r.get("Neighborhood_Code"), b[0],
+                                b[1] or data.num(r.get("yr_impr")), data.num(r.get("tot_appr_val")), b[2],
+                                1 if acct in pools else 0, data.num(r.get("land_ar")),
+                                data.num(r.get("assessed_val")), 1 if "HS" in exempt else 0,
+                                ",".join(exempt), jurs))
+
+    print("  reading tax rates")
+    rates = {}
+    for r in rows(jur_zip, "jur_tax_dist_exempt_value_rate.txt", "\t"):
+        if r.get("RP_TYPE") != "Real":
+            continue
+        code = r["tax_dist"]
+        rate = data.num(r.get("curr")) or data.num(r.get("prop"))
+        cur = rates.setdefault(code, [code, r.get("name", ""), rate / 100, 0.0, 1 if "ISD" in r.get("name", "") else 0])
+        if r.get("exempt_cd") in HARRIS_HS:
+            cur[3] = max(cur[3], data.num(r.get("exempt_rate")))
+    data.save_rates(county, [tuple(v) for v in rates.values()])
+
+    print("  reading hearings")
+    hz = fetch_zip(county, HCAD.format(year=year, name="Hearing_files"))
+    by_nbhd, kinds = collections.defaultdict(lambda: [0, 0]), {"owner": [0, 0, 0.0], "agent": [0, 0, 0.0]}
+    for r in rows(hz, "arb_hearings_real.txt", "\t"):
+        if r.get("Tax_Year") != str(year) or r["acct"] not in nbhd_of:
+            continue
+        start, final = data.num(r.get("Initial_Appraised_Value")), data.num(r.get("Final_Appraised_Value"))
+        if not start or not final:
+            continue
+        cut = (start - final) / start if final < start else 0
+        s = by_nbhd[nbhd_of[r["acct"]]]
+        s[0] += 1
+        s[1] += 1 if cut > 0 else 0
+        k = kinds["owner" if r.get("Agent_Code", "").lower().startswith("owner") else "agent"]
+        k[0] += 1
+        k[1] += 1 if cut > 0 else 0
+        k[2] += cut
+    data.save_protest_stats(county, {k: tuple(v) for k, v in by_nbhd.items()}, year,
+                            *[(v[0], v[1], v[2] / v[0]) if v[0] else None for v in (kinds["owner"], kinds["agent"])])
+
+
+# Dallas (DCAD)
+
+DCAD = ("https://www.dallascad.org/ViewPDFs.aspx?type=3&id=%5C%5CDCAD.ORG%5CWEB%5CWEBDATA%5CWEBFORMS"
+        "%5CDATA%20PRODUCTS%5C{name}")
+
+
+def load_dallas(year=2026):
+    county = "dallas"
+    z = fetch_zip(county, DCAD.format(name=f"DCAD{year}_CURRENT.ZIP"))
+
+    print("  reading values")
+    vals = {}
+    for r in rows(z, member(z, "ACCOUNT_APPRL_YEAR.CSV")):
+        if r.get("DIVISION_CD") != "RES" or not r.get("SPTD_CODE", "").startswith("A1"):
+            continue
+        ents = [r.get(k, "") for k in ("COUNTY_JURIS_DESC", "CITY_JURIS_DESC", "ISD_JURIS_DESC",
+                                       "COLLEGE_JURIS_DESC", "HOSPITAL_JURIS_DESC", "SPECIAL_DIST_JURIS_DESC")]
+        vals[r["ACCOUNT_NUM"]] = (data.num(r.get("TOT_VAL")), data.num(r.get("HMSTD_CAP_VAL")),
+                                  ",".join(e for e in ents if e and e != "UNASSIGNED"))
+    print(f"  {len(vals):,} single-family accounts")
+
+    detail = {}
+    for r in rows(z, member(z, "RES_DETAIL.CSV")):
+        a = r["ACCOUNT_NUM"]
+        if a not in vals:
+            continue
+        area = data.num(r.get("TOT_LIVING_AREA_SF"))
+        if area > detail.get(a, (0,))[0]:
+            detail[a] = (area, data.num(r.get("YR_BUILT")), r.get("BLDG_CLASS_DESC", ""),
+                         1 if r.get("POOL_IND") == "Y" else 0)
+
+    lots = {}
+    for r in rows(z, member(z, "LAND.CSV")):
+        a = r["ACCOUNT_NUM"]
+        if a in vals and r.get("AREA_UOM_DESC", "").startswith("SQUARE"):
+            lots[a] = lots.get(a, 0) + data.num(r.get("AREA_SIZE"))
+
+    exempt = {}
+    for r in rows(z, member(z, "APPLIED_STD_EXEMPT.CSV")):
+        a = r["ACCOUNT_NUM"]
+        if a not in vals:
+            continue
+        codes = set(exempt.get(a, "").split(",")) - {""}
+        if r.get("HOMESTEAD_EFF_DT", "")[-4:] not in ("", "1900"):
+            codes.add("HS")
+        if r.get("OVER65_DESC", "UNASSIGNED") not in ("", "UNASSIGNED"):
+            codes.add("OV65")
+        if r.get("DISABLED_DESC", "UNASSIGNED") not in ("", "UNASSIGNED"):
+            codes.add("DP")
+        if data.num(r.get("VET_DISABLE_PCT")) >= 100:
+            codes.add("DVHS")
+        exempt[a] = ",".join(sorted(codes))
+
+    print("  reading addresses")
+    nbhd_of = {}
+    with data.CountyWriter(county) as w:
+        for r in rows(z, member(z, "ACCOUNT_INFO.CSV")):
+            a = r["ACCOUNT_NUM"]
+            if a not in vals:
+                continue
+            d = detail.get(a)
+            num = " ".join(x for x in (r.get("STREET_NUM"), r.get("STREET_HALF_NUM")) if x)
+            addr = f"{num} {r.get('FULL_STREET_NAME', '')}".strip()
+            if r.get("UNIT_ID"):
+                addr += f" Unit {r['UNIT_ID']}"
+            if not d or not street_ok(addr):
+                w.add(None)
+                continue
+            city = re.sub(r"\s*\(.*\)$", "", r.get("PROPERTY_CITY", ""))
+            value, capped, ents = vals[a]
+            codes = exempt.get(a, "")
+            nbhd_of[a] = r.get("NBHD_CD", "")
+            w.add(data.home_row(a, addr, city, r.get("NBHD_CD"), d[0], d[1], value, d[2], d[3],
+                                lots.get(a, 0), capped or value, 1 if "HS" in codes else 0, codes, ents))
+
+    print("  reading protests")
+    az = fetch_zip(county, DCAD.format(name="ARB_CURRENT.zip"))
+    by_nbhd, kinds = collections.defaultdict(lambda: [0, 0]), {"owner": [0, 0, 0.0], "agent": [0, 0, 0.0]}
+    for r in rows(az, member(az, "ARB_CURRENT.csv")):
+        a = r.get("ACCOUNT_NUM")
+        if r.get("PROTEST_YR") != str(year) or a not in nbhd_of:
+            continue
+        start = data.num(r.get("NOTIFIED_VAL"))
+        final = data.num(r.get("PANEL_VAL")) or data.num(r.get("NEW_VAL"))
+        if not start or not final:
+            continue
+        cut = (start - final) / start if final < start else 0
+        s = by_nbhd[nbhd_of[a]]
+        s[0] += 1
+        s[1] += 1 if cut > 0 else 0
+        k = kinds["owner" if r.get("OWNER_PROTEST_IND") == "Y" else "agent"]
+        k[0] += 1
+        k[1] += 1 if cut > 0 else 0
+        k[2] += cut
+    data.save_protest_stats(county, {k: tuple(v) for k, v in by_nbhd.items()}, year,
+                            *[(v[0], v[1], v[2] / v[0]) if v[0] else None for v in (kinds["owner"], kinds["agent"])])
+
+
+# Standard PACS "Legacy 8.0.x" appraisal export (fixed width). Positions are 1-based, inclusive.
+
+PROP_F = {"prop_id": (1, 12), "type": (13, 17), "sup": (23, 34), "street_pfx": (1040, 1049),
+          "street": (1050, 1099), "street_sfx": (1100, 1109), "city": (1110, 1139), "hood": (1686, 1695),
+          "appraised": (1916, 1930), "assessed": (1946, 1960), "hs": (2609, 2609), "ov65": (2610, 2610),
+          "ov65s": (2661, 2661), "dp": (2662, 2662), "ex": (2671, 2671), "state": (2732, 2741),
+          "num": (4460, 4474), "unit": (4475, 4479), "entities": (5202, 5341), "dvhs": (5463, 5463),
+          "udi": (680, 691)}
+
+PACS_COUNTIES = {
+    # states: state property codes for single-family homes
+    # living: improvement-detail type codes that count as living area (see tools/probe_pacs.py)
+    # Pools are detected by an improvement-detail description containing "POOL".
+    "travis": {"url": "https://traviscad.org/wp-content/largefiles/2026%20Certified%20Appraisal%20Export%20Supp%200_07182026.zip",
+               "states": {"A1"},
+               "living": {"1ST", "2ND", "3RD", "4TH", "1/2", "RSBLW", "FBSMT"}},
+    "tarrant": {"url": "https://www.tad.org/content/data-download/000_Tarrant_All_Taxing_Units.zip",
+                "states": {"A", "A1"},
+                "living": {"ResMain", "ResAddn", "ResConvGar", "ResUpper", "ResER", "ResB"}},
+}
+
+
+def cut(line, span):
+    return line[span[0] - 1:span[1]].strip()
+
+
+def load_pacs(county):
+    cfg = PACS_COUNTIES[county]
+    z = fetch_zip(county, cfg["url"])
+
+    print("  reading property records")
+    props = {}
+    for line in lines(z, member(z, "PROP.TXT", "APPRAISAL_INFO.TXT")):
+        if cut(line, PROP_F["state"]) not in cfg["states"] or cut(line, PROP_F["type"]) != "R":
+            continue
+        pid, sup = cut(line, PROP_F["prop_id"]).lstrip("0"), int(cut(line, PROP_F["sup"]) or 0)
+        if pid in props and props[pid]["sup"] > sup:
+            continue
+        f = {k: cut(line, v) for k, v in PROP_F.items()}
+        f["sup"] = sup
+        props[pid] = f
+    print(f"  {len(props):,} single-family records")
+
+    print("  reading improvement details")
+    imp = {}
+    for line in lines(z, member(z, "IMP_DET.TXT", "IMPROVEMENT_DETAIL.TXT")):
+        pid = line[0:12].strip().lstrip("0")
+        if pid not in props:
+            continue
+        t, desc, cls = line[40:50].strip(), line[50:75].strip().upper(), line[75:85].strip()
+        yr, area = data.num(line[85:89]), data.num(line[93:108])
+        rec = imp.setdefault(pid, [0.0, 0.0, "", 0.0, 0])  # living area, year, class, largest piece, pool
+        if t in cfg["living"]:
+            rec[0] += area
+            if area > rec[3]:
+                rec[1], rec[2], rec[3] = yr, cls, area
+        elif "POOL" in desc:
+            rec[4] = 1
+
+    print("  reading land")
+    lots = collections.Counter()
+    for line in lines(z, member(z, "LAND_DET.TXT", "LAND_DETAIL.TXT")):
+        pid = line[0:12].strip().lstrip("0")
+        if pid in props:
+            lots[pid] += data.num(line[83:97])
+
+    with data.CountyWriter(county) as w:
+        for pid, f in props.items():
+            i = imp.get(pid)
+            addr = " ".join(x for x in (f["num"], f["street_pfx"], f["street"], f["street_sfx"]) if x)
+            if f["unit"]:
+                addr += f" Unit {f['unit']}"
+            if not i or not i[0] or not street_ok(addr):
+                w.add(None)
+                continue
+            exempt = [code for code, key in (("HS", "hs"), ("OV65", "ov65"), ("OV65", "ov65s"), ("DP", "dp"),
+                                             ("DVHS", "dvhs"), ("EX", "ex")) if f[key] == "T"]
+            w.add(data.home_row(pid, addr, f["city"], f["hood"], i[0], i[1], data.num(f["appraised"]), i[2],
+                                i[4], lots.get(pid, 0), data.num(f["assessed"]), 1 if "HS" in exempt else 0,
+                                ",".join(sorted(set(exempt))), ",".join(f["entities"].split())))
+
+
+LOADERS = {
+    "collin": lambda: data.fetch("collin"),
+    "harris": load_harris,
+    "dallas": load_dallas,
+    "travis": lambda: load_pacs("travis"),
+    "tarrant": lambda: load_pacs("tarrant"),
+}
