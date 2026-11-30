@@ -37,5 +37,9 @@ jobs:
         run: |
           gh release view data-latest >/dev/null 2>&1 || \
             gh release create data-latest --title "Latest county data" --notes "Built automatically. Do not delete." --latest=false
-          gh release upload data-latest levylift.db.gz --clobber
+          for i in 1 2 3 4 5; do
+            gh release upload data-latest levylift.db.gz --clobber && break
+            echo "Upload failed (attempt $i), retrying in $((i * 30))s"; sleep $((i * 30))
+            [ "$i" = 5 ] && exit 1
+          done
           gh release edit data-latest --notes "Built $(date -u '+%Y-%m-%d %H:%M UTC') from run ${{ github.run_id }}."

@@ -62,10 +62,11 @@ def street_ok(addr):
 # Harris (HCAD)
 
 HCAD = "https://download.hcad.org/data/CAMA/{year}/{name}.zip"
-HARRIS_HS = {"RES", "APR"}        # residence homestead (incl. apportioned)
-HARRIS_OV65 = {"OVR", "APO", "SUR"}
-HARRIS_DP = {"DIS", "APD"}
-HARRIS_TOTAL = {"TOT"}
+# HCAD exemption categories (from jur_exemption_dscr.txt)
+HARRIS_HS = {"RES", "APR", "PAR"}               # residence homestead, incl. partial/apportioned
+HARRIS_OV65 = {"OVR", "APO", "POV", "SUR"}      # over-65 (tax ceiling)
+HARRIS_DP = {"DIS", "APD", "PDS", "SSD"}        # disability (tax ceiling)
+HARRIS_TOTAL = {"TOT", "VTX", "STX", "STT"}     # totally exempt
 
 
 def load_harris(year=2026):
