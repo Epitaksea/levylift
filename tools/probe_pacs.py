@@ -28,6 +28,8 @@ def member(z, *keys):
 
 os.makedirs("probe", exist_ok=True)
 for county, url in SRC.items():
+    if len(sys.argv) > 1 and county not in sys.argv[1:]:
+        continue
     path = f"/tmp/{county}.zip"
     if not os.path.exists(path):
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 LevyLift"})
@@ -42,7 +44,7 @@ for county, url in SRC.items():
             n += 1
             st = cut(raw, *F["imprv_state"])
             states[st] += 1
-            if st.startswith("A1") and len(a_ids) < 40000:
+            if st in ("A1", "A") and len(a_ids) < 40000:
                 a_ids.add(cut(raw, *F["prop_id"]))
                 if len(samples) < 12:
                     samples.append({k: cut(raw, a, b) for k, (a, b) in F.items()} | {"len": len(raw)})

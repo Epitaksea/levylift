@@ -14,13 +14,14 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install openpyxl
-      - run: python tools/probe_pacs.py
+      - run: python tools/probe_pacs.py tarrant
       - name: Save the report to the probe-output branch
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git checkout --orphan probe-output
           git rm -rq --cached .
+          git fetch -q origin probe-output && git checkout -q origin/probe-output -- probe 2>/dev/null || true
           git add -f probe/*.txt
           git commit -qm "Probe report $(date -u +%F)"
           git push -f origin probe-output
