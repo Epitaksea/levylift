@@ -12,11 +12,11 @@
     <h2>What to do next</h2>
     <ol>
       <li>Check the values in the packet against your appraisal notice when it arrives.</li>
-      <li>File your protest by the deadline: {{ C.COUNTY.deadline }}.</li>
+      <li>File your protest by the deadline: {{ C.DEADLINE }}.</li>
       <li>Choose unequal appraisal as a reason, and upload or bring the packet.</li>
       <li>At your review, read the statement in the packet and ask for the requested value.</li>
     </ol>
-    <p>The full walkthrough is in our <a href="{{ url_for('guide') }}">{{ C.COUNTY.name }} protest guide</a>.</p>
+    <p>The full walkthrough is in our <a href="{{ url_for('guide', slug=a.county.guide) }}">{{ a.county.name }} protest guide</a>.</p>
   </div>
 </div>
 {% endblock %}

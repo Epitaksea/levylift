@@ -10,7 +10,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from config import BRAND, COUNTY, DOMAIN, VALUE_YEAR
+from config import BRAND, DEADLINE, DOMAIN, VALUE_YEAR
 
 INK = colors.HexColor("#18303F")
 MUTED = colors.HexColor("#55666F")
@@ -77,7 +77,7 @@ def chart(a, w=7.0 * inch, h=1.45 * inch):
 def statement(a):
     s = a["subject"]
     return (f"I am protesting the {VALUE_YEAR} appraised value of {esc(a['label'])}, account "
-            f"{esc(str(s['id']))}, because it is appraised unequally compared with similar homes. "
+            f"{esc(str(s['acct']))}, because it is appraised unequally compared with similar homes. "
             f"The property is appraised at {money(s['value'])}, or ${s['psf']:,.0f} per square foot. "
             f"The {len(a['comps'])} comparable homes listed in this packet are in the same appraisal "
             f"neighborhood, within 20% of its living area and within 10 years of its age. Their median "
@@ -111,8 +111,8 @@ def build(a, order_ref=""):
 
     facts = [
         ["Property", a["label"]],
-        ["Account", str(s["id"])],
-        ["Appraisal district", COUNTY["district"]],
+        ["Account", str(s["acct"])],
+        ["Appraisal district", a["county"]["district"]],
         [f"{VALUE_YEAR} appraised value", f"{money(s['value'])}  (${s['psf']:,.0f} per sq ft)"],
         ["Living area / year built", f"{s['sqft']:,.0f} sq ft / {s['year']:.0f}"],
         ["Median of similar homes", f"${a['median_psf']:,.0f} per sq ft ({len(a['comps'])} homes)"],
@@ -166,10 +166,10 @@ def build(a, order_ref=""):
                               "protest form. Edit it to fit your words.", S["small"]),
                             Spacer(1, 6), box])]
 
-    steps = [P(f"<b>Deadline.</b> {esc(COUNTY['deadline'])}. Check the date on your appraisal notice.",
+    steps = [P(f"<b>Deadline.</b> {esc(DEADLINE)}. Check the date on your appraisal notice.",
                S["body"]), Spacer(1, 6)]
-    steps += [P(f"{i}.&nbsp;&nbsp;{esc(x)}", S["step"]) for i, x in enumerate(COUNTY["steps"], 1)]
-    story += [KeepTogether([P(f"How to file in {COUNTY['name']}", S["h2"])] + steps)]
+    steps += [P(f"{i}.&nbsp;&nbsp;{esc(x)}", S["step"]) for i, x in enumerate(a["county"]["steps"], 1)]
+    story += [KeepTogether([P(f"How to file in {a['county']['name']}", S["h2"])] + steps)]
 
     story += [P("Before you file", S["h2"]),
               P("Check every value in this packet against your appraisal notice and the district's website. "

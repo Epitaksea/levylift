@@ -30,7 +30,7 @@
           <div><b>{{ a.lower_count }}</b><span>appraised lower than yours</span></div>
           <div><b>{{ a.target|usd }}</b><span>value at their median</span></div>
         </div>
-        <p class="fine">Assumes a {{ '%.1f'|format(C.COUNTY.tax_rate * 100) }}% tax rate. Exemptions, including a homestead cap, can make savings smaller.</p>
+        <p class="fine">Assumes a {{ '%.1f'|format(a.county.tax_rate * 100) }}% tax rate. Exemptions, including a homestead cap, can make savings smaller.</p>
       </div>
 
       <aside class="panel buy" aria-labelledby="buy-title">
@@ -46,7 +46,7 @@
           <li>{{ a.comps|length }} comparable homes with addresses</li>
           <li>Requested value: {{ a.target|usd }}</li>
           <li>A statement written for your protest</li>
-          <li>{{ C.COUNTY.name }} filing steps</li>
+          <li>{{ a.county.name }} filing steps</li>
         </ul>
         <form method="post" action="{{ url_for('checkout', pid=s.id) }}">
           <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}">Get my packet for ${{ C.PRICE }}</button>

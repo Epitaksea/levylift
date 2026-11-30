@@ -30,11 +30,17 @@ can download a packet. The sample addresses are fake.
 
 On Windows, run `set DEMO_MODE=1` and then `python app.py`.
 
-## Load real Collin County data
+## Load real county data
+
+Each county loads separately: `python data.py load FILE.csv COUNTYKEY` (keys are in `COUNTIES` in
+`config.py`; add a new county there first). A county appears on the site once its data is loaded.
+Loading one county never touches another county's homes.
+
+### Collin County
 
 1. Get the residential appraisal export from the Collin Central Appraisal District's open-data page
    (it points to the Texas Open Data Portal). Download it as CSV.
-2. Run `python data.py load collin.csv`. It prints which column it used for each field. If one says
+2. Run `python data.py load collin.csv collin`. It prints which column it used for each field. If one says
    `None`, add your file's header name to `CANDS` in `data.py` and run it again.
 3. **Spot-check 10 homes** against the district's property search: address, square feet, year built,
    appraised value. If the numbers don't match, don't launch.

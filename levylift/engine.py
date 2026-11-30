@@ -1,7 +1,7 @@
 """Find a home and compare it with similar homes in its neighborhood."""
 import statistics as st
 
-from config import COUNTY, MIN_COMPS, MIN_PCT, MIN_SAVINGS
+from config import COUNTIES, MIN_COMPS, MIN_PCT, MIN_SAVINGS
 from data import connect, norm
 
 
@@ -38,9 +38,10 @@ def analyze(pid):
         return None
     s = dict(s)
     s["psf"] = s["value"] / s["sqft"]
-    rows = c.execute("""select * from homes where nbhd=? and id!=? and sqft between ? and ?
+    county = COUNTIES[s["county"]]
+    rows = c.execute("""select * from homes where county=? and nbhd=? and id!=? and sqft between ? and ?
                         and abs(year - ?) <= 10""",
-                     (s["nbhd"], pid, s["sqft"] * 0.8, s["sqft"] * 1.2, s["year"])).fetchall()
+                     (s["county"], s["nbhd"], pid, s["sqft"] * 0.8, s["sqft"] * 1.2, s["year"])).fetchall()
 
     def score(r):
         return abs(r["sqft"] - s["sqft"]) / s["sqft"] + abs(r["year"] - s["year"]) / 40
@@ -48,14 +49,14 @@ def analyze(pid):
     comps = sorted((dict(r) for r in rows), key=score)[:12]
     for r in comps:
         r["psf"] = r["value"] / r["sqft"]
-    a = {"subject": s, "comps": comps, "status": "few", "label": label(s)}
+    a = {"subject": s, "comps": comps, "status": "few", "label": label(s), "county": county}
     if len(comps) < MIN_COMPS:
         return a
 
     med = st.median(r["psf"] for r in comps)
     target = round(med * s["sqft"], -3)
     excess = max(0, s["value"] - target)
-    rate = COUNTY["tax_rate"]
+    rate = county["tax_rate"]
     a.update(median_psf=med, target=target, excess=excess, pct=(s["value"] - target) / s["value"],
              low=round(excess * rate * 0.5, -1), high=round(excess * rate, -1),
              lower_count=sum(r["psf"] < s["psf"] for r in comps))

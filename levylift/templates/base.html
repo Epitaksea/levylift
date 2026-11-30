@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Levy Lift: is your {{ C.COUNTY.name }} home appraised too high?{% endblock %}</title>
+<title>{% block title %}Levy Lift: is your Texas home appraised too high?{% endblock %}</title>
 <meta name="description" content="{% block desc %}Compare your appraised value with similar homes in your neighborhood, free. If yours stands out, get the evidence for your property tax protest for a flat ${{ C.PRICE }}.{% endblock %}">
 <meta property="og:title" content="{{ self.title() }}">
 <meta property="og:description" content="{{ self.desc() }}">
@@ -29,7 +29,7 @@ fbq('track', 'PageView');
     <nav aria-label="Main">
       <a href="{{ url_for('home') }}#how">How it works</a>
       <a href="{{ url_for('home') }}#pricing">Pricing</a>
-      <a href="{{ url_for('guide') }}">{{ C.COUNTY.name }} guide</a>
+      <a href="{{ url_for('texas') }}">County guides</a>
     </nav>
   </div>
 </header>
@@ -46,7 +46,7 @@ fbq('track', 'PageView');
       <p>Flat-fee evidence for your property tax protest.</p>
     </div>
     <nav aria-label="Footer">
-      <a href="{{ url_for('guide') }}">{{ C.COUNTY.name }} protest guide</a>
+      <a href="{{ url_for('texas') }}">Texas protest guides</a>
       <a href="{{ url_for('terms') }}">Terms</a>
       <a href="{{ url_for('privacy') }}">Privacy</a>
       <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a>

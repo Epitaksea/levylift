@@ -5,11 +5,11 @@
 <section class="hero band-ink" aria-labelledby="hero-title">
   <div class="container hero-grid">
     <div class="hero-copy">
-      <p class="pill">{{ C.COUNTY.name }}, {{ C.COUNTY.state }}</p>
+      <p class="pill">Texas homeowners</p>
       <h1 id="hero-title">Is your home appraised higher than your neighbors'?</h1>
       <p class="lede">Check free in 10 seconds. If it is, get the evidence to protest it for a flat ${{ C.PRICE }}.</p>
       <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off">
-        <label for="q" class="sr-only">Your {{ C.COUNTY.name }} address</label>
+        <label for="q" class="sr-only">Your Texas address</label>
         <div class="search-row">
           <input id="q" name="q" type="text" placeholder="Enter your home address" required minlength="3"
                  role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
@@ -20,6 +20,7 @@
       <ul class="hero-points">
         <li>Free check</li><li>No signup</li><li>No share of your savings</li>
       </ul>
+      {% if covered %}<p class="covered">Now covering {% for c in covered %}<a href="{{ url_for('guide', slug=c.guide) }}">{{ c.name }}</a>{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
     </div>
 
     <div class="mock" aria-label="Example result">
@@ -61,7 +62,7 @@
         <li>Up to 12 comparable homes</li>
         <li>Your requested value, calculated</li>
         <li>A statement to read at your review</li>
-        <li>{{ C.COUNTY.name }} filing steps and deadline</li>
+        <li>County filing steps and deadline</li>
       </ul>
       <div class="keep" aria-label="Example: on $800 a year in savings, you keep $751 with Levy Lift and $600 with a 25% fee">
         <p class="keep-title">Example: $800 a year in savings</p>
@@ -77,10 +78,10 @@
   <div class="container season-grid">
     <div>
       <h2 id="season-title">Protest season is short. Don't miss it.</h2>
-      <p>We'll email you when {{ C.COUNTY.name }}'s new values are out, so you can check and file in time.</p>
+      <p>We'll email you when your county's new values are out, so you can check and file in time.</p>
       <form method="post" action="{{ url_for('remind') }}" class="inline-form">
         <input type="hidden" name="kind" value="season">
-        <input type="hidden" name="area" value="{{ C.COUNTY.slug }}">
+        <input type="hidden" name="area" value="texas">
         <input type="hidden" name="next" value="/">
         <input type="email" name="email" placeholder="you@email.com" aria-label="Email" required>
         <button class="btn amber" type="submit" data-track="Lead">Remind me</button>
@@ -108,7 +109,7 @@
       </details>
       <details>
         <summary>Where does the data come from?</summary>
-        <p>The {{ C.COUNTY.district }}'s public records. We compare homes in your appraisal neighborhood within 20% of your size and 10 years of your home's age.</p>
+        <p>Your county appraisal district's public records. We compare homes in your appraisal neighborhood within 20% of your size and 10 years of your home's age.</p>
       </details>
       <details>
         <summary>Is this tax or legal advice?</summary>
@@ -122,7 +123,7 @@
   <div class="container center">
     <h2 id="end-title">See where your home stands.</h2>
     <p><a class="btn" href="#hero-title" onclick="document.getElementById('q').focus();return false;">Check my home free</a></p>
-    <p class="fine">Not in {{ C.COUNTY.name }}? <a href="#waitlist" onclick="document.getElementById('waitlist').hidden=false;this.parentNode.hidden=true;return false;">Join the waitlist</a></p>
+    <p class="fine">County not covered yet? <a href="#waitlist" onclick="document.getElementById('waitlist').hidden=false;this.parentNode.hidden=true;return false;">Join the waitlist</a></p>
     <form id="waitlist" method="post" action="{{ url_for('remind') }}" class="inline-form waitlist" hidden>
       <input type="hidden" name="kind" value="waitlist">
       <input type="hidden" name="next" value="/">

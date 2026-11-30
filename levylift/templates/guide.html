@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block title %}How to protest your {{ C.COUNTY.name }} property appraisal | Levy Lift{% endblock %}
-{% block desc %}A plain-English guide to protesting your {{ C.COUNTY.name }}, Texas home appraisal yourself: the deadline, how to file, what evidence to bring and what happens at the review.{% endblock %}
+{% block title %}How to protest your {{ county.name }} property appraisal | Levy Lift{% endblock %}
+{% block desc %}A plain-English guide to protesting your {{ county.name }}, Texas home appraisal yourself: the deadline, how to file, what evidence to bring and what happens at the review.{% endblock %}
 {% block main %}
 <article class="prose">
-  <h1 style="font-size:clamp(32px,5vw,50px);max-width:18ch">How to protest your {{ C.COUNTY.name }} appraisal yourself</h1>
-  <p class="lede">Every year the {{ C.COUNTY.district }} sets a value for your home, and your property tax is based on it. If you think it's too high, Texas law lets you protest. You don't need an agent or a lawyer.</p>
+  <h1 style="font-size:clamp(32px,5vw,50px);max-width:18ch">How to protest your {{ county.name }} appraisal yourself</h1>
+  <p class="lede">Every year the {{ county.district }} sets a value for your home, and your property tax is based on it. If you think it's too high, Texas law lets you protest. You don't need an agent or a lawyer.</p>
 
   <h2>When to file</h2>
-  <p>For most homes, the deadline is <b>{{ C.COUNTY.deadline }}</b>. Your appraisal notice, usually mailed in spring, shows your deadline. If you miss it, you generally can't protest that year's value.</p>
+  <p>For most homes, the deadline is <b>{{ C.DEADLINE }}</b>. Your appraisal notice, usually mailed in spring, shows your deadline. If you miss it, you generally can't protest that year's value.</p>
 
   <h2>Reasons you can give</h2>
   <ul>
@@ -19,7 +19,7 @@
 
   <h2>How to file</h2>
   <ol>
-    {% for step in C.COUNTY.steps %}<li>{{ step }}</li>{% endfor %}
+    {% for step in county.steps %}<li>{{ step }}</li>{% endfor %}
   </ol>
 
   <h2>What evidence helps</h2>
@@ -39,7 +39,7 @@
     <h2 style="margin-top:0;font-size:24px">See where your home sits</h2>
     <p class="fine">Compare your appraised value with similar homes in your neighborhood. Free, no signup.</p>
     <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off" style="margin-bottom:0">
-      <label for="q">Your {{ C.COUNTY.name }} address</label>
+      <label for="q">Your Texas address</label>
       <div class="search-row">
         <input id="q" name="q" type="text" placeholder="4821 Ridgeview Dr" required minlength="3" role="combobox"
                aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
@@ -49,6 +49,6 @@
     </form>
   </div>
 
-  <p class="fine" style="margin-top:28px">This guide is general information, not legal or tax advice. Rules and deadlines can change, so confirm them with the {{ C.COUNTY.district }}.</p>
+  <p class="fine" style="margin-top:28px">This guide is general information, not legal or tax advice. Rules and deadlines can change, so confirm them with the {{ county.district }}.</p>
 </article>
 {% endblock %}

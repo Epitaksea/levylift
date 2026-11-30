@@ -9,7 +9,7 @@
     </ul>
   {% else %}
     <h1 style="font-size:clamp(30px,4.6vw,44px)">We couldn't find that address</h1>
-    <p>Try just the street number and street name, like "4821 Ridgeview". Levy Lift covers homes in {{ C.COUNTY.name }}, {{ C.COUNTY.state }} for now.</p>
+    <p>Try just the street number and street name, like "4821 Ridgeview". Levy Lift covers {% for c in covered %}{{ c.name }}{{ ", " if not loop.last }}{% endfor %} for now. <a href="{{ url_for('texas') }}">Join the waitlist</a> for other Texas counties.</p>
   {% endif %}
   <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off">
     <label for="q">Search again</label>

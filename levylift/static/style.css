@@ -279,3 +279,12 @@ footer a { color: #D4DFDB; }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media (max-width: 700px) { .mock { transform: none; } .hero { padding-top: 40px; } }
+
+/* Texas coverage */
+.covered { margin: 18px 0 0; font-size: 14px; color: #A9BBB5; }
+.covered a { color: #fff; font-weight: 600; }
+.county-grid { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.county-grid a { display: block; background: var(--white); border-radius: 12px; padding: 18px 20px; text-decoration: none; color: var(--ink); }
+.county-grid a:hover { box-shadow: 0 0 0 2px var(--ink); }
+.county-grid b { display: block; font-size: 18px; }
+.county-grid span { font-size: 14px; color: var(--muted); }

@@ -9,7 +9,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 import chart
 import config as C
-from data import connect
+from data import connect, covered
 from engine import analyze, find, suggest
 from packet import build
 
@@ -22,9 +22,21 @@ EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 app.jinja_env.filters["usd"] = lambda x: f"${x:,.0f}"
 
 
+_covered = {"at": 0, "list": []}
+
+
+def covered_counties():
+    """Counties with data loaded, cached for a minute."""
+    import time
+    if time.time() - _covered["at"] > 60:
+        _covered["list"] = [C.COUNTIES[k] for k in C.COUNTIES if k in set(covered())]
+        _covered["at"] = time.time()
+    return _covered["list"]
+
+
 @app.context_processor
 def globals_():
-    return {"C": C, "now": datetime.now()}
+    return {"C": C, "now": datetime.now(), "covered": covered_counties()}
 
 
 def stripe_client():
@@ -173,9 +185,17 @@ def remind():
     return redirect(back + ("#signed-up" if "#" not in back else ""))
 
 
-@app.get(f"/{C.COUNTY['slug']}")
-def guide():
-    return render_template("guide.html")
+@app.get("/texas")
+def texas():
+    return render_template("texas.html")
+
+
+@app.get("/<slug>")
+def guide(slug):
+    county = next((c for c in covered_counties() if c["guide"] == slug), None)
+    if not county:
+        abort(404)
+    return render_template("guide.html", county=county)
 
 
 @app.get("/terms")
@@ -196,7 +216,7 @@ def robots():
 
 @app.get("/sitemap.xml")
 def sitemap():
-    urls = ["/", f"/{C.COUNTY['slug']}", "/terms", "/privacy"]
+    urls = ["/", "/texas", "/terms", "/privacy"] + [f"/{c['guide']}" for c in covered_counties()]
     body = "".join(f"<url><loc>{C.BASE_URL}{u}</loc></url>" for u in urls)
     return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset '
                     f'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
