@@ -53,6 +53,16 @@ saving is at least $150. Homes that are high but wouldn't save money (capped or 
 **Each spring:** when the district publishes the new year's certified dataset on data.texas.gov,
 update `source` for Collin in `config.py` (the dataset id and `year`) and `VALUE_YEAR`, then redeploy.
 
+## Coverage
+
+Texas (waitlist mode until April 2027): Collin, Dallas, Harris, Tarrant, Travis.
+Ohio: Franklin (Columbus), Hamilton (Cincinnati), Summit (Akron), Cuyahoga (Cleveland).
+
+Ohio counties checked but not added: Montgomery and Butler publish no bulk download (a public
+records request would be needed); Lucas needs an account login; Trumbull's ISSG extract URL 404s.
+Smaller counties on the ISSG platform (Ottawa, Logan, ...) publish /api/Document/PublicRecordsExtract.zip
+with a "File Layout.xlsx"; one loader could cover all of them.
+
 ## Ohio: how the check works
 
 Ohio boards decide market value, and they don't credit comparisons with neighbors' values when
