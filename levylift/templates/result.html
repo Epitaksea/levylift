@@ -166,7 +166,10 @@
     <div class="verdict">
       <div class="panel">
         <span class="status">Not enough data</span>
-        {% if sales %}
+        {% if a.thin %}
+        <p class="lead-strong">Your value is higher than recent sales nearby, but there weren't enough sales of homes like yours in your own neighborhood to be confident.</p>
+        <p class="fine">Ohio generally gives you one complaint per three-year cycle, so we don't sell a packet on thin evidence. A licensed appraiser's report as of January 1 is the strongest evidence in a case like this.</p>
+        {% elif sales %}
         <p class="lead-strong">We found {{ a.comps|length }} recent sales of similar homes. We need at least {{ C.OH_MIN_SALES }} for a fair comparison.</p>
         <p class="fine">This happens with unusual homes and neighborhoods with few sales. We won't sell a packet without enough evidence. A licensed appraiser's report as of January 1 is the other strong evidence in Ohio.</p>
         {% else %}

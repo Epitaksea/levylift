@@ -6,7 +6,7 @@ sys.path.insert(0, "levylift")
 os.environ.setdefault("DB_PATH", "levylift.db")
 import data, engine  # noqa: E402
 
-N = {"franklin-oh": 400, "hamilton-oh": 150}
+N = {"franklin-oh": 300, "hamilton-oh": 300}
 random.seed(11)
 c = data.connect()
 os.makedirs("probe", exist_ok=True)
@@ -22,7 +22,7 @@ for county, n in N.items():
         if not r:
             continue
         a = engine.analyze(r[0])
-        stats[a["status"]] += 1
+        stats[(a["status"], a.get("matched"), a.get("risk") or a.get("thin") or "")] += 1
         basis[a.get("basis")] += 1
         matched[a.get("matched")] += 1
         if a.get("pct") is not None and a["status"] != "unavailable":
@@ -37,7 +37,7 @@ for county, n in N.items():
         out.write(f"value vs sales gap: p10 {pcts[len(pcts)//10]:.1%} median {pcts[len(pcts)//2]:.1%} "
                   f"p90 {pcts[len(pcts)*9//10]:.1%}\n")
     out.write(f"{time.time() - t0:.0f}s\n")
-    for a in flagged[:8]:
+    for a in flagged[:5]:
         s = a["subject"]
         out.write(f"\n  FLAG {a['label']} ({s['acct']}) basis={a['basis']} value={s['value']:,.0f} sqft={s['sqft']:,.0f} "
                   f"yr={s['year']:.0f} style={s['cls']} nbhd={s['nbhd']} target={a['target']:,.0f} pct={a['pct']:.1%} "

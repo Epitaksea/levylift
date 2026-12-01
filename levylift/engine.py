@@ -204,6 +204,9 @@ def analyze_sales(c, s, pid, county):
     a.update(excess=cut, taxable_cut=cut, pct=cut / s["value"], high=high, low=round(high * 0.5, -1))
     bar = C.OH_OWN_SALE_PCT if a["basis"] == "own_sale" else C.OH_MIN_PCT
     a["status"] = "flag" if a["pct"] >= bar and high >= MIN_SAVINGS else "ok"
+    if a["status"] == "flag" and a["basis"] == "sales" and matched == "wide":
+        # Sales from the wider area are too mixed to bet a once-per-cycle complaint on.
+        a["status"], a["thin"] = "few", True
     return a
 
 
