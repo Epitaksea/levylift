@@ -269,6 +269,9 @@ def build_ohio(a, order_ref=""):
         facts.append(["Your purchase", f"{money(a['own_sale']['price'])} on {nice_date(a['own_sale']['date'])}"])
     if a.get("median_psf"):
         facts.append(["Median of recent sales", f"${a['median_psf']:,.0f} per sq ft ({len(a['comps'])} sales)"])
+    if s.get("record"):
+        facts.append(["Source", f"Owner's notice (county record {money(s['record']['value'])}, "
+                                f"{s['record']['sqft']:,.0f} sq ft)"])
     facts.append(["Requested value", money(a["target"])])
     t = Table(facts, colWidths=[2.0 * inch, 5.0 * inch])
     t.setStyle(TableStyle([

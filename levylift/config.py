@@ -107,6 +107,7 @@ MIN_SAVINGS = 150    # and the high-end yearly estimate is at least $150
 # Ohio: recent sales of similar homes. Owners get one complaint per three-year cycle, so the bar is higher.
 OH_MIN_SALES = 5             # valid sales of similar homes needed
 OH_MIN_PCT = 0.10            # county value at least 10% above what similar homes sold for
+OH_BORDER_PCT = 0.05         # 5-10% above: shown as borderline, with the sales, but no packet
 OH_OWN_SALE_PCT = 0.05       # or the owner's own recent purchase was at least 5% below the county value
 OH_LIEN_DATE = "2026-01-01"  # values are as of January 1 of the tax year
 OH_SALES_FROM = "2024-07-01"  # sales window around the lien date

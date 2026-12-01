@@ -2,6 +2,7 @@
 import re
 import secrets
 from datetime import datetime
+from urllib.parse import urlencode
 
 from flask import (Flask, abort, flash, jsonify, redirect, render_template, request, send_file,
                    url_for, Response)
@@ -10,7 +11,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 import chart
 import config as C
 from data import connect, covered
-from engine import analyze, find, suggest
+from engine import analyze, find, fix_from_str, fix_str, parse_fix, suggest
 from packet import build
 
 app = Flask(__name__)
@@ -69,10 +70,10 @@ def stripe_client():
     return stripe
 
 
-def record_order(sid, pid, email, amount):
+def record_order(sid, pid, email, amount, fix=""):
     c = connect()
-    c.execute("insert or ignore into orders(session_id, pid, email, amount) values(?,?,?,?)",
-              (sid, pid, email, amount))
+    c.execute("insert or ignore into orders(session_id, pid, email, amount, fix) values(?,?,?,?,?)",
+              (sid, pid, email, amount, fix or ""))
     c.commit()
 
 
@@ -106,7 +107,7 @@ def check():
 
 @app.get("/home/<pid>")
 def result(pid):
-    a = analyze(pid)
+    a = analyze(pid, parse_fix(request.args))
     if not a:
         abort(404)
     svg = chart.for_analysis(a) if a["comps"] else None
@@ -115,21 +116,22 @@ def result(pid):
 
 @app.post("/checkout/<pid>")
 def checkout(pid):
-    a = analyze(pid)
+    fix = parse_fix(request.form)
+    a = analyze(pid, fix)
     if not a or a["status"] != "flag" or not a["state"]["open"]:
         abort(404)
     if C.DEMO_MODE:
         sid = "demo_" + secrets.token_hex(6)
-        record_order(sid, pid, None, C.PRICE * 100)
+        record_order(sid, pid, None, C.PRICE * 100, fix_str(fix))
         return redirect(url_for("success", session_id=sid))
     stripe = stripe_client()
     session = stripe.checkout.Session.create(
         mode="payment",
         line_items=[{"price": C.STRIPE_PRICE_ID, "quantity": 1}],
         client_reference_id=pid,
-        metadata={"pid": pid},
+        metadata={"pid": pid, "fix": fix_str(fix)},
         success_url=f"{C.BASE_URL}/success?session_id={{CHECKOUT_SESSION_ID}}",
-        cancel_url=f"{C.BASE_URL}/home/{pid}",
+        cancel_url=f"{C.BASE_URL}/home/{pid}" + (f"?{urlencode(fix)}" if fix else ""),
     )
     return redirect(session.url, code=303)
 
@@ -146,13 +148,13 @@ def success():
             s = None
         if s is not None and s.payment_status == "paid":
             email = s.customer_details.email if s.customer_details else None
-            record_order(sid, s.client_reference_id, email, s.amount_total)
+            record_order(sid, s.client_reference_id, email, s.amount_total, (s.metadata or {}).get("fix", ""))
             order = get_order(sid)
     if not order:
         return render_template("message.html", title="We couldn't confirm that payment",
                                body="If you were charged, reply to your Stripe receipt or email us and we'll "
                                     "send your packet."), 402
-    a = analyze(order["pid"])
+    a = analyze(order["pid"], fix_from_str(order.get("fix")))
     token = signer.dumps({"sid": sid})
     return render_template("success.html", a=a, token=token, order=order)
 
@@ -164,8 +166,8 @@ def packet(token):
     except (BadSignature, SignatureExpired):
         abort(404)
     order = get_order(data.get("sid", ""))
-    a = analyze(order["pid"]) if order else None
-    if not a or a["status"] == "few":
+    a = analyze(order["pid"], fix_from_str(order.get("fix"))) if order else None
+    if not a or a["status"] in ("few", "unavailable"):
         abort(404)
     name = re.sub(r"[^a-z0-9]+", "-", a["subject"]["address"].lower()).strip("-")
     return send_file(build(a, order_ref=order["session_id"][-8:]), mimetype="application/pdf",
@@ -187,7 +189,7 @@ def stripe_webhook():
         if s["payment_status"] == "paid":
             details = s["customer_details"]
             record_order(s["id"], s["client_reference_id"], details["email"] if details else None,
-                         s["amount_total"])
+                         s["amount_total"], (s.get("metadata") or {}).get("fix", ""))
     return "", 200
 
 

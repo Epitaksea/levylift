@@ -15,6 +15,18 @@
       <div><span>Built</span><b>{{ '%.0f'|format(s.year) }}</b></div>
       <div><span>Per sq ft</span><b>{{ ('$' ~ '{:,.0f}'.format(s.psf)) if a.status != 'unavailable' else '—' }}</b></div>
     </div>
+    {% if a.fix %}
+    <p class="fixed-note">Using the {{ 'value' if a.fix.value }}{{ ' and ' if a.fix.value and a.fix.sqft }}{{ 'living area' if a.fix.sqft }} you entered.{% if s.record %} County record: {{ s.record.value|usd }}, {{ '{:,.0f}'.format(s.record.sqft) }} sq ft.{% endif %} <a href="{{ url_for('result', pid=s.id) }}">Use the county record</a></p>
+    {% endif %}
+    <details class="fix-form"{% if a.status == 'unavailable' %} open{% endif %}>
+      <summary>Doesn't match your notice?</summary>
+      <form method="get" action="{{ url_for('result', pid=s.id) }}">
+        <p class="fine">Enter what your {{ C.VALUE_YEAR }} notice or tax bill shows and we'll re-run the check. If the county has your living area wrong, that's worth raising on its own.</p>
+        <label>{{ C.VALUE_YEAR }} {{ st.value_label }}<input name="value" inputmode="numeric" placeholder="{{ '{:,.0f}'.format(s.value) if a.status != 'unavailable' else '250,000' }}" value="{{ '{:,.0f}'.format(a.fix.value) if a.fix and a.fix.value }}"></label>
+        <label>Living area (sq ft)<input name="sqft" inputmode="numeric" placeholder="{{ '{:,.0f}'.format(s.sqft) }}" value="{{ '{:,.0f}'.format(a.fix.sqft) if a.fix and a.fix.sqft }}"></label>
+        <button class="btn secondary" type="submit">Re-check</button>
+      </form>
+    </details>
   </div>
 </section>
 
@@ -77,6 +89,7 @@
           <li>{{ a.county.name }} filing steps{% if st.code == 'OH' %} and form DTE 1 help{% endif %}</li>
         </ul>
         <form method="post" action="{{ url_for('checkout', pid=s.id) }}">
+          {% for k, v in (a.fix or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
           <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}">Get my packet for ${{ C.PRICE }}</button>
         </form>
         <p class="fine center">Secure checkout by Stripe.{% if C.GUARANTEE %} Refund if your value isn't lowered.{% endif %}</p>
@@ -97,6 +110,33 @@
       {% include "_remind.html" %}
     </div>
     {% endif %}
+
+  {% elif a.status == 'borderline' %}
+    <div class="verdict">
+      <div class="panel">
+        <span class="status warn">Borderline: {{ (a.pct * 100)|round|int }}% above recent sales</span>
+        <p class="lead-strong">Your value is a bit higher than what similar homes sold for, but not by enough for us to sell you a packet.</p>
+        {% if svg %}{{ svg|safe }}{% endif %}
+        <div class="mini-stats">
+          <div><b>{{ a.comps|length }}</b><span>recent sales compared</span></div>
+          <div><b>{{ a.lower_count }}</b><span>sold for less per sq ft than your value</span></div>
+          <div><b>{{ a.target|usd }}</b><span>value at their median</span></div>
+        </div>
+        <p class="fine">A gap this size could go either way at a hearing, and {% if st.code == 'OH' %}Ohio generally gives you one complaint per three-year cycle, and the board can raise a value too{% else %}the district may not agree{% endif %}. Filing can still make sense if your home has problems the county doesn't know about, like needed repairs, or if you get an appraisal. Here are the sales we used, so you can judge for yourself:</p>
+        <table class="comp-list">
+          <thead><tr><th>Address</th><th>Sq ft</th><th>Built</th><th>Sold</th><th>Price</th></tr></thead>
+          <tbody>
+          {% for r in a.comps[:8] %}<tr><td>{{ r.address }}</td><td>{{ '{:,.0f}'.format(r.sqft) }}</td><td>{{ '%.0f'|format(r.year) }}</td><td>{{ r.sale_date|niceday }}</td><td>{{ r.sale_price|usd }}</td></tr>{% endfor %}
+          </tbody>
+        </table>
+        <p class="fine">Estimated savings if you won the full amount: up to {{ a.high|usd }} a year.</p>
+      </div>
+      <aside class="panel">
+        <h2>Want a reminder?</h2>
+        <p class="fine">{% if st.code == 'OH' %}We'll email you before the {{ st.deadline }} deadline, and when new sales come in.{% else %}We'll email you when new values are out.{% endif %}</p>
+        {% include "_remind.html" %}
+      </aside>
+    </div>
 
   {% elif a.status == 'ok' %}
     <div class="verdict">
@@ -154,7 +194,7 @@
       <div class="panel">
         <span class="status">Try again in a minute</span>
         <p class="lead-strong">We couldn't load your {{ C.VALUE_YEAR }} value from the {{ a.county.district }} just now.</p>
-        <p class="fine">We read it from the auditor's website each time, so it matches what the board will see. Their site may be busy. <a href="{{ url_for('result', pid=s.id) }}">Reload this page</a> in a minute.</p>
+        <p class="fine">We read it from the auditor's website each time, so it matches what the board will see. Their site may be busy. <a href="{{ url_for('result', pid=s.id) }}">Reload this page</a> in a minute, or enter the value from your notice above.</p>
       </div>
       <aside class="panel">
         <h2>Or get a reminder</h2>

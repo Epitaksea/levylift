@@ -292,3 +292,22 @@ footer a { color: #D4DFDB; }
 /* Neighborhood protest results */
 .nbhd-proof { background: var(--lift-wash); border-radius: 10px; padding: 12px 14px; font-size: 15px; margin: 0 0 12px; }
 .nbhd-proof b { color: var(--lift-ink); }
+
+/* Owner corrections */
+.fixed-note { margin: 14px 0 0; font-size: 14px; color: rgba(255,255,255,.8); }
+.fixed-note a { color: inherit; text-decoration: underline; }
+.fix-form { margin-top: 14px; font-size: 14px; color: rgba(255,255,255,.85); }
+.fix-form summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; width: fit-content; }
+.fix-form form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin-top: 10px; }
+.fix-form form .fine { flex-basis: 100%; margin: 0; color: rgba(255,255,255,.7); }
+.fix-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.fix-form input { width: 170px; padding: 9px 11px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3);
+  background: rgba(255,255,255,.08); color: #fff; font: inherit; }
+.fix-form input::placeholder { color: rgba(255,255,255,.45); }
+
+/* Borderline: the sales we used, shown free */
+.comp-list { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 6px 0 14px; }
+.comp-list th { text-align: left; font-weight: 600; color: var(--muted, #6b6b6b); border-bottom: 1px solid currentColor; padding: 6px 8px 6px 0; }
+.comp-list td { padding: 6px 8px 6px 0; border-bottom: 1px solid rgba(0,0,0,.08); }
+.comp-list td:not(:first-child), .comp-list th:not(:first-child) { text-align: right; white-space: nowrap; }
+@media (max-width: 600px) { .comp-list th:nth-child(3), .comp-list td:nth-child(3) { display: none; } }

@@ -98,10 +98,13 @@ def connect():
         create table if not exists county_stats(county text, kind text, protests integer, reduced integer,
             avgcut real, year integer, primary key(county, kind));
         create table if not exists orders(session_id text primary key, pid text, email text,
-            amount integer, created text default current_timestamp);
+            amount integer, created text default current_timestamp, fix text);
         create table if not exists leads(email text, pid text, area text, kind text,
             created text default current_timestamp);
     """)
+    if "fix" not in [r[1] for r in c.execute("pragma table_info(orders)")]:
+        c.execute("alter table orders add column fix text")
+
     return c
 
 

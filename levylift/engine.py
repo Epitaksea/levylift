@@ -73,7 +73,30 @@ def _comps(c, s, pid, strict):
     return [dict(r) for r in c.execute("select * from homes where " + " and ".join(sql), args)]
 
 
-def analyze(pid):
+def parse_fix(args):
+    """Owner corrections from their notice: {'value': ..., 'sqft': ...}, only sane numbers kept."""
+    fix = {}
+    for key, lo, hi in (("value", 10000, 50000000), ("sqft", 300, 20000)):
+        raw = str(args.get(key) or "").replace(",", "").replace("$", "").strip()
+        try:
+            v = float(raw)
+        except ValueError:
+            continue
+        if lo <= v <= hi:
+            fix[key] = round(v)
+    return fix
+
+
+def fix_str(fix):
+    return ";".join(f"{k}={v}" for k, v in sorted((fix or {}).items()))
+
+
+def fix_from_str(text):
+    return parse_fix(dict(p.split("=", 1) for p in (text or "").split(";") if "=" in p))
+
+
+def analyze(pid, fix=None):
+    fix = fix or {}
     c = connect()
     s = c.execute("select * from homes where id=?", (pid,)).fetchone()
     if not s:
@@ -85,7 +108,7 @@ def analyze(pid):
     if county.get("live_year"):
         # The bulk file has last year's value; read this year's from the auditor's website.
         import live
-        v = live.value(s["county"], s["acct"], county["live_year"])
+        v = live.value(s["county"], s["acct"], county["live_year"]) or fix.get("value")
         if not v:
             return {"subject": s, "comps": [], "status": "unavailable", "label": label(s), "county": county,
                     "state": STATES[county["state"]], "basis": "sales", "nbhd_stats": None}
@@ -93,8 +116,22 @@ def analyze(pid):
             s["rate"] = s["rate"] * s["value"] / v  # about the same tax bill spread over the new value
         s["value"] = s["assessed"] = v
         s["psf"] = v / s["sqft"]
+    if fix:
+        s["record"] = {"value": s["value"], "sqft": s["sqft"]}
+        if fix.get("value") and fix["value"] != s["value"]:
+            if s.get("rate"):
+                s["rate"] = s["rate"] * s["value"] / fix["value"]
+            sales_state = STATES[county["state"]]["method"] == "sales"
+            # Texas: a homestead cap keeps the taxable value at or below the appraised value
+            s["assessed"] = fix["value"] if sales_state else min(s["assessed"], fix["value"])
+            s["value"] = fix["value"]
+        if fix.get("sqft"):
+            s["sqft"] = fix["sqft"]
+        s["psf"] = s["value"] / s["sqft"]
     if STATES[county["state"]]["method"] == "sales":
-        return analyze_sales(c, s, pid, county)
+        a = analyze_sales(c, s, pid, county)
+        a["fix"] = fix
+        return a
 
     rows, matched = _comps(c, s, pid, strict=True), "strict"
     if len(rows) < MIN_COMPS:
@@ -109,7 +146,7 @@ def analyze(pid):
 
     stats = c.execute("select * from nbhd_stats where county=? and nbhd=?", (s["county"], s["nbhd"])).fetchone()
     a = {"subject": s, "comps": comps, "status": "few", "label": label(s), "county": county, "matched": matched,
-         "state": STATES[county["state"]], "basis": "equity",
+         "state": STATES[county["state"]], "basis": "equity", "fix": fix,
          "nbhd_stats": dict(stats) if stats and stats["protests"] >= 10 else None}
     if len(comps) < MIN_COMPS:
         return a
@@ -207,6 +244,9 @@ def analyze_sales(c, s, pid, county):
     if a["status"] == "flag" and a["basis"] == "sales" and matched == "wide":
         # Sales from the wider area are too mixed to bet a once-per-cycle complaint on.
         a["status"], a["thin"] = "few", True
+    elif (a["status"] == "ok" and a["basis"] == "sales" and matched != "wide"
+          and a["pct"] >= C.OH_BORDER_PCT and high >= MIN_SAVINGS):
+        a["status"] = "borderline"
     return a
 
 

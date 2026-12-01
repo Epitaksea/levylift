@@ -25,7 +25,7 @@
       <ul class="hero-points">
         <li>Free check</li><li>No signup</li><li>No share of your savings</li>
       </ul>
-      {% for st, cs in by_state %}<p class="covered">{{ st.name }}: {% for c in cs %}<a href="{{ url_for('guide', slug=c.guide) }}">{{ c.name }}</a>{{ ", " if not loop.last }}{% endfor %}{% if not st.open %} <span class="soon">(free check now; packets open {{ st.opens }})</span>{% endif %}</p>{% endfor %}
+      {% if by_state %}<p class="covered">Now checking homes in {% for st, cs in by_state %}<a href="/{{ st.slug }}">{{ st.name }}</a>{{ " and " if not loop.last }}{% endfor %}.</p>{% endif %}
     </div>
 
     <div class="mock" aria-label="Example result">
