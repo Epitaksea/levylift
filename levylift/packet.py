@@ -335,7 +335,8 @@ def build_ohio(a, order_ref=""):
     story += [KeepTogether([P(f"How to file in {county['name']}", S["h2"])] + steps)]
 
     story += [P("Before you file", S["h2"]),
-              P("Check each sale in this packet. If a home is clearly different from yours, for example newly "
+              P((esc(county["sales_note"]) + " " if county.get("sales_note") else "") +
+                "Check each sale in this packet. If a home is clearly different from yours, for example newly "
                 "remodeled, much larger lot or a different style, leave it out. The board can raise a value as well "
                 "as lower it, and your school district may respond to your complaint. Ohio generally allows one "
                 "complaint per property in each three-year cycle, unless something changes, like a sale or damage. "

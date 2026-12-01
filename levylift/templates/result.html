@@ -93,6 +93,7 @@
           <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}">Get my packet for ${{ C.PRICE }}</button>
         </form>
         <p class="fine center">Secure checkout by Stripe.{% if C.GUARANTEE %} Refund if your value isn't lowered.{% endif %}</p>
+        {% if a.county.sales_note %}<p class="fine">{{ a.county.sales_note }}</p>{% endif %}
         {% if st.code == 'OH' %}<p class="fine">Ohio generally allows one complaint per property every three years, and the board can raise a value as well as lower it. Look over the sales in your packet before you file.</p>{% endif %}
       </aside>
       {% else %}

@@ -95,6 +95,17 @@ COUNTIES = {
                   "filing": "Summit County takes complaints online through its SmartFile system or by mail "
                             "(postmarked by March 31). Questions: 330-926-2559.",
                   "bor_url": "https://fiscaloffice.summitoh.net/index.php/board-of-revision-complaint"},
+    "cuyahoga-oh": {"name": "Cuyahoga County", "state": "OH", "city": "Cleveland",
+                    "district": "Cuyahoga County Fiscal Office", "board": "Cuyahoga County Board of Revision",
+                    "tax_rate": 0.022,
+                    "nbhd_wide": 3,
+                    # Cuyahoga's data doesn't mark arm's-length sales; the loader screens them instead.
+                    "sales_note": "Cuyahoga's public data doesn't mark which sales were arm's-length, so check "
+                                  "each sale before you file.",
+                    "filing": "Cuyahoga County takes complaints online on the Board of Revision website (free, "
+                              "no notary needed) or by mail on a notarized form, postmarked by March 31. "
+                              "Questions: 216-443-7195.",
+                    "bor_url": "https://cuyahogacounty.gov/bor/forms"},
 }
 for _slug, _c in COUNTIES.items():
     _c["slug"] = _slug

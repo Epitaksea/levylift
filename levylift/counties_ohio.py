@@ -411,4 +411,95 @@ def load_summit():
                                 adjust(sale_price, sale_date, index) if sale_price else None, None))
 
 
-LOADERS = {"franklin-oh": load_franklin, "hamilton-oh": load_hamilton, "summit-oh": load_summit}
+# Cuyahoga County (Cleveland). The fiscal office publishes a parcel table with values, last sale and
+# building summary on its public ArcGIS server.
+
+CUYAHOGA = "https://gis.cuyahogacounty.gov/server/rest/services/CCFO/Parcel_Fabric_Taxparcels/FeatureServer/1"
+CUY_FIELDS = ["ObjectID", "parcel_id", "parcel_addr", "parcel_predir", "parcel_street", "parcel_suffix",
+              "parcel_unit", "parcel_city", "neighborhood_code", "tax_luc", "property_class",
+              "last_transfer_date", "last_sales_amount", "grantor", "grantee", "tax_market_total",
+              "net_tax_total", "homestead_flag", "res_bldg_count", "res_styles", "total_res_liv_area",
+              "max_age", "parcel_acreage", "cur_tax_year"]
+
+
+def arcgis_rows(url, where, fields, page=2000):
+    """All rows of an ArcGIS table, paged by ObjectID so a changing table can't skip or repeat rows."""
+    import json
+    import time
+    import urllib.parse
+    import urllib.request
+    last = -1
+    while True:
+        q = urllib.parse.urlencode({"where": f"({where}) AND ObjectID > {last}", "outFields": ",".join(fields),
+                                    "orderByFields": "ObjectID", "resultRecordCount": page,
+                                    "returnGeometry": "false", "f": "json"})
+        for attempt in range(5):
+            try:
+                req = urllib.request.Request(f"{url}/query?{q}", headers={"User-Agent": "Mozilla/5.0 (LevyLift)"})
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    js = json.loads(r.read().decode("utf-8", "replace"))
+                if "error" in js:
+                    raise RuntimeError(js["error"])
+                break
+            except Exception as e:
+                if attempt == 4:
+                    raise
+                print(f"  retrying page after {last}: {e}")
+                time.sleep(10 * (attempt + 1))
+        feats = js.get("features", [])
+        if not feats:
+            return
+        for f in feats:
+            yield f["attributes"]
+        last = feats[-1]["attributes"]["ObjectID"]
+
+
+def load_cuyahoga():
+    county = "cuyahoga-oh"
+    rows = list(arcgis_rows(CUYAHOGA, "property_class='R' AND tax_luc LIKE '51%'", CUY_FIELDS))
+    print(f"  {len(rows):,} single-family parcels")
+    this_year = date.today().year
+
+    def year_built(v):
+        v = data.num(v)
+        return v if v > 1700 else (this_year - v if 0 < v < 250 else 0)
+
+    sales = {}
+    for r in rows:
+        price, value, ms = data.num(r.get("last_sales_amount")), data.num(r.get("tax_market_total")), r.get("last_transfer_date")
+        if not ms or price < 30000 or not value:
+            continue
+        d = datetime.utcfromtimestamp(ms / 1000).strftime("%Y-%m-%d")
+        # The table doesn't say which sales were arm's-length, so screen out the obvious ones that weren't:
+        # transfers to the same owner, and prices far from the county's value (family deals, bundles, flips).
+        same = (r.get("grantor") or "").split(",")[0].strip().upper() == (r.get("grantee") or "").split(",")[0].strip().upper()
+        if in_window(d) and not same and 0.6 <= price / value <= 2.0 and (r.get("res_bldg_count") or 0) == 1:
+            sales[r["parcel_id"]] = (price, d)
+    print(f"  {len(sales):,} usable sales in the window")
+    base = {r["parcel_id"]: data.num(r.get("tax_market_total")) for r in rows}
+    index = time_index(sales, base)
+
+    with data.CountyWriter(county) as w:
+        for r in rows:
+            sqft, value = data.num(r.get("total_res_liv_area")), data.num(r.get("tax_market_total"))
+            addr = " ".join(str(x).strip() for x in (r.get("parcel_addr"), r.get("parcel_predir"), r.get("parcel_street"),
+                                                    r.get("parcel_suffix")) if str(x or "").strip())
+            if r.get("parcel_unit") and str(r["parcel_unit"]).strip():
+                addr += f" Unit {str(r['parcel_unit']).strip()}"
+            if not sqft or not value or (r.get("res_bldg_count") or 0) != 1 or not re.match(r"^\d+\s+\S", addr):
+                w.add(None)
+                continue
+            taxes = data.num(r.get("net_tax_total"))
+            rate = taxes / value if taxes else None
+            sale = sales.get(r["parcel_id"])
+            sale_price, sale_date = sale if sale else (None, None)
+            w.add(data.home_row(r["parcel_id"], addr, r.get("parcel_city") or "", r.get("neighborhood_code") or "",
+                                sqft, year_built(r.get("max_age")), value, (r.get("res_styles") or "").strip(), 0,
+                                data.num(r.get("parcel_acreage")) * 43560, value, 1 if r.get("homestead_flag") else 0,
+                                "", "", sale_price, sale_date,
+                                adjust(sale_price, sale_date, index) if sale_price else None,
+                                round(rate, 5) if rate and rate < 0.06 else None))
+
+
+LOADERS = {"franklin-oh": load_franklin, "hamilton-oh": load_hamilton, "summit-oh": load_summit,
+           "cuyahoga-oh": load_cuyahoga}
