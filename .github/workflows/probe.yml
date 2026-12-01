@@ -2,7 +2,7 @@ name: Probe county data
 on:
   workflow_dispatch:
   push:
-    paths: [tools/probe.py, tools/probe_pacs.py, tools/probe_ohio.py, tools/probe_ohio2.py, tools/probe_ohio3.py, tools/check_ohio.py, tools/check_live.py, tools/probe_ohio4.py, tools/probe_ohio5.py, .github/workflows/probe.yml]
+    paths: [tools/probe.py, tools/probe_pacs.py, tools/probe_ohio.py, tools/probe_ohio2.py, tools/probe_ohio3.py, tools/check_ohio.py, tools/check_live.py, tools/probe_ohio4.py, tools/probe_ohio5.py, tools/probe_ohio6.py, .github/workflows/probe.yml]
 permissions:
   contents: write
 jobs:
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install openpyxl
-      - run: python tools/probe_ohio5.py
+      - run: python tools/probe_ohio6.py
       - name: Save the report to the probe-output branch
         run: |
           git config user.name "github-actions"
