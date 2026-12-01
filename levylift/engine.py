@@ -1,4 +1,5 @@
 """Find a home and compare it with similar homes in its neighborhood."""
+import re
 import statistics as st
 
 import config as C
@@ -19,14 +20,80 @@ def _prefix(c, q, limit):
                      (q, q + "\x7f", limit)).fetchall()
 
 
+US_STATES = set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY "
+                "NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split())
+STATE_NAMES = {"OHIO": "OH", "TEXAS": "TX"}
+DIRECTIONS = {"N", "S", "E", "W", "NE", "NW", "SE", "SW"}
+
+
+def place_hint(q):
+    """What the person typed after the street: ('OH', 'SPRINGFIELD'), ('other', None) for a state we don't
+    cover, or (None, None). Reads a ZIP code, a state code or name, and the city."""
+    parts = [p.strip() for p in (q or "").split(",")]
+    tail = " ".join(parts[1:]).upper()
+    state = None
+    m = re.search(r"\b(\d{5})(?:-\d{4})?\b", tail)
+    if m:
+        z = int(m.group(1))
+        state = "OH" if 43000 <= z <= 45999 else "TX" if 75000 <= z <= 79999 or 88500 <= z <= 88599 else "other"
+    alpha = re.findall(r"[A-Z]+", tail)
+    if alpha and alpha[-1] in STATE_NAMES:
+        state = STATE_NAMES[alpha[-1]]
+    elif alpha and alpha[-1] in US_STATES and len(alpha) >= 1 and (len(parts) > 2 or len(alpha) > 1 or
+                                                                  re.search(r"\d{5}", tail)):
+        state = alpha[-1] if alpha[-1] in ("OH", "TX") else "other"
+    city = None
+    if len(parts) > 1:
+        c = re.sub(r"\b\d{5}(-\d{4})?\b", "", parts[1].upper())
+        c = re.sub(r"\s+(OH|TX|OHIO|TEXAS)\s*$", "", c).strip()
+        if c and not (c in US_STATES or c in STATE_NAMES):
+            city = norm(c)
+    return state, city
+
+
 def find(q):
-    """Prefix-match an address, dropping trailing words (like a city or ZIP) until something matches."""
+    """Match the street address. Drops trailing words (a unit or a typo) but never below the house number and
+    street name, and keeps to the state and city the person typed, when they typed one."""
     words = norm((q or "").split(",")[0]).split()
+    state, city = place_hint(q)
+    if state == "other":
+        return []
+    keep = 3 if len(words) > 2 and words[1] in DIRECTIONS else 2
     c = connect()
-    while len(words) >= 2:
-        rows = _prefix(c, " ".join(words), 8)
+    for variant in _ordinal_variants(words):
+        rows = _find_words(c, variant, keep, state, city)
         if rows:
-            return [dict(r) for r in rows]
+            return rows
+    return []
+
+
+def _ordinal_variants(words):
+    """Counties write numbered streets both ways (E 178TH ST, E 178 ST): try as typed, then the other way."""
+    yield words
+    alt = [re.sub(r"^(\d+)(ST|ND|RD|TH)$", r"\1", w) if i else w for i, w in enumerate(words)]
+    if alt != words:
+        yield alt
+    else:
+        def ordinal(n):
+            n = int(n)
+            return f"{n}{'TH' if 10 <= n % 100 <= 20 else {1: 'ST', 2: 'ND', 3: 'RD'}.get(n % 10, 'TH')}"
+        alt = [ordinal(w) if i and w.isdigit() and i < len(words) - 1 else w for i, w in enumerate(words)]
+        if alt != words:
+            yield alt
+
+
+def _find_words(c, words, keep, state, city):
+    while len(words) >= keep:
+        rows = [dict(r) for r in _prefix(c, " ".join(words), 200)]
+        if state:
+            rows = [r for r in rows if COUNTIES[r["county"]]["state"] == state]
+        if rows:
+            if city:  # the city they typed first; other places on the same street after
+                rows.sort(key=lambda r: norm(r.get("city") or "") != city)
+                same = [r for r in rows if norm(r.get("city") or "") == city]
+                if same:
+                    rows = same
+            return rows[:8]
         words = words[:-1]
     return []
 
@@ -35,7 +102,8 @@ def suggest(q, limit=6):
     q = norm((q or "").split(",")[0])
     if len(q) < 3:
         return []
-    return [{"id": r["id"], "label": label(dict(r))} for r in _prefix(connect(), q, limit)]
+    return [{"id": r["id"], "label": f'{label(dict(r))}, {COUNTIES[r["county"]]["state"]}'}
+            for r in _prefix(connect(), q, limit)]
 
 
 def tax_rate(c, s, county):
