@@ -10,7 +10,8 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from config import BRAND, DEADLINE, DOMAIN, VALUE_YEAR
+import config as C
+from config import BRAND, DOMAIN, VALUE_YEAR
 
 INK = colors.HexColor("#18303F")
 MUTED = colors.HexColor("#55666F")
@@ -38,7 +39,7 @@ def money(x):
     return f"${x:,.0f}"
 
 
-def chart(a, w=7.0 * inch, h=1.45 * inch):
+def chart(a, w=7.0 * inch, h=1.45 * inch, med_label="Median of similar homes", you_label="This property"):
     comps = [r["psf"] for r in a["comps"]]
     you, med = a["subject"]["psf"], a["median_psf"]
     vals = comps + [you]
@@ -57,7 +58,7 @@ def chart(a, w=7.0 * inch, h=1.45 * inch):
     d.add(Line(left, cy, right, cy, strokeColor=RULE, strokeWidth=1))
     mx = X(med)
     d.add(Line(mx, 14, mx, h - 18, strokeColor=LIFT, strokeWidth=1.5, strokeDashArray=[3, 3]))
-    d.add(String(mx, 2, f"Median of similar homes ${med:,.0f}/sq ft", fontName="Helvetica-Bold",
+    d.add(String(mx, 2, f"{med_label} ${med:,.0f}/sq ft", fontName="Helvetica-Bold",
                  fontSize=8, fillColor=LIFT, textAnchor=anchor(mx)))
     yx = X(you)
     placed = [(yx, cy, 7)]
@@ -69,7 +70,7 @@ def chart(a, w=7.0 * inch, h=1.45 * inch):
         placed.append((x, y, 4))
         d.add(Circle(x, y, 4, fillColor=colors.Color(0.094, 0.188, 0.247, alpha=0.45), strokeColor=None))
     d.add(Circle(yx, cy, 7, fillColor=YOU, strokeColor=INK, strokeWidth=1.2))
-    d.add(String(yx, h - 9, f"This property ${you:,.0f}/sq ft", fontName="Helvetica-Bold", fontSize=8,
+    d.add(String(yx, h - 9, f"{you_label} ${you:,.0f}/sq ft", fontName="Helvetica-Bold", fontSize=8,
                  fillColor=INK, textAnchor=anchor(yx)))
     return d
 
@@ -108,6 +109,8 @@ def _footer(canvas, doc):
 
 
 def build(a, order_ref=""):
+    if a.get("basis") in ("sales", "own_sale"):
+        return build_ohio(a, order_ref)
     s, buf = a["subject"], BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=letter, title=f"Evidence packet: {a['label']}", author=BRAND,
                             leftMargin=0.75 * inch, rightMargin=0.75 * inch,
@@ -177,7 +180,7 @@ def build(a, order_ref=""):
                               "protest form. Edit it to fit your words.", S["small"]),
                             Spacer(1, 6), box])]
 
-    steps = [P(f"<b>Deadline.</b> {esc(DEADLINE)}. Check the date on your appraisal notice.",
+    steps = [P(f"<b>Deadline.</b> {esc(a['state']['deadline'])}. Check the date on your appraisal notice.",
                S["body"]), Spacer(1, 6)]
     steps += [P(f"{i}.&nbsp;&nbsp;{esc(x)}", S["step"]) for i, x in enumerate(a["county"]["steps"], 1)]
     story += [KeepTogether([P(f"How to file in {a['county']['name']}", S["h2"])] + steps)]
@@ -191,6 +194,154 @@ def build(a, order_ref=""):
               P(f"This packet is an estimate built from public appraisal-district data. It is not an appraisal, "
                 f"legal advice or tax advice, and a reduction is not guaranteed. You file your own protest. "
                 f"{BRAND} is not affiliated with any appraisal district.", S["small"])]
+
+    doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
+    buf.seek(0)
+    return buf
+
+
+# Ohio: evidence of market value from recent sales (or the owner's own purchase)
+
+def nice_date(d):
+    try:
+        return date.fromisoformat(str(d)[:10]).strftime("%b %-d, %Y")
+    except ValueError:
+        return str(d or "")
+
+
+def ohio_match_text(a):
+    wide = {"strict": "same appraisal neighborhood, within 20% of the living area, within 15 years of the age "
+                      "and the same style",
+            "relaxed": "same appraisal neighborhood, within 25% of the living area and within 25 years of the age",
+            "wide": "same wider appraisal area, within 25% of the living area and within 25 years of the age"}
+    return (f"Matched on: {wide.get(a.get('matched'), wide['relaxed'])}. Only sales the county auditor marked "
+            f"valid, single-parcel and arm's-length are used, from {nice_date(C.OH_SALES_FROM)} to "
+            f"{nice_date(C.OH_SALES_TO)}. Each sale price is adjusted to the January 1, {VALUE_YEAR} value date "
+            f"using the county-wide monthly change in sale prices.")
+
+
+def ohio_statement(a):
+    s, county = a["subject"], a["county"]
+    head = (f"I am filing a complaint against the tax year {VALUE_YEAR} market value of {esc(a['label'])}, "
+            f"parcel {esc(str(s['acct']))}. The {esc(county['district'])} values the property at "
+            f"{money(s['value'])}. ")
+    if a["basis"] == "own_sale":
+        own = a["own_sale"]
+        body = (f"The property was bought in an arm's-length sale on {nice_date(own['date'])} for "
+                f"{money(own['price'])}, close to the January 1, {VALUE_YEAR} value date. The closing statement "
+                f"is attached. A recent arm's-length sale of the property itself is the best evidence of its "
+                f"value. ")
+        if a.get("median_psf"):
+            body += (f"Recent sales of comparable homes nearby, listed in this packet, sold for a median of "
+                     f"${a['median_psf']:,.0f} per square foot, which supports this value. ")
+    else:
+        body = (f"That is ${s['psf']:,.0f} per square foot of living area. The {len(a['comps'])} valid, arm's-length "
+                f"sales of comparable homes listed in this packet sold for a median of ${a['median_psf']:,.0f} per "
+                f"square foot, adjusted to January 1, {VALUE_YEAR}. Applying that to the property's "
+                f"{s['sqft']:,.0f} square feet gives {money(a['target'])}. ")
+    return head + body + (f"I request that the market value as of January 1, {VALUE_YEAR} be set at "
+                          f"{money(a['target'])}.")
+
+
+def build_ohio(a, order_ref=""):
+    s, county, buf = a["subject"], a["county"], BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=letter, title=f"Evidence packet: {a['label']}", author=BRAND,
+                            leftMargin=0.75 * inch, rightMargin=0.75 * inch,
+                            topMargin=0.7 * inch, bottomMargin=0.8 * inch)
+    P = Paragraph
+    own = a["basis"] == "own_sale"
+    story = [
+        P(BRAND, S["brand"]), Spacer(1, 10),
+        P("Evidence of market value for a Board of Revision complaint", S["title"]), Spacer(1, 4),
+        P(f"{esc(a['label'])}. Prepared {date.today():%B %-d, %Y}"
+          + (f". Order {esc(order_ref)}" if order_ref else "") + ".", S["sub"]),
+        Spacer(1, 14),
+    ]
+
+    facts = [
+        ["Property", a["label"]],
+        ["Parcel", str(s["acct"])],
+        ["Board", county["board"]],
+        [f"Tax year {VALUE_YEAR} market value", f"{money(s['value'])}  (${s['psf']:,.0f} per sq ft)"],
+        ["Living area / year built", f"{s['sqft']:,.0f} sq ft / {s['year']:.0f}"],
+    ]
+    if own:
+        facts.append(["Your purchase", f"{money(a['own_sale']['price'])} on {nice_date(a['own_sale']['date'])}"])
+    if a.get("median_psf"):
+        facts.append(["Median of recent sales", f"${a['median_psf']:,.0f} per sq ft ({len(a['comps'])} sales)"])
+    facts.append(["Requested value", money(a["target"])])
+    t = Table(facts, colWidths=[2.0 * inch, 5.0 * inch])
+    t.setStyle(TableStyle([
+        ("FONT", (0, 0), (-1, -1), "Helvetica", 9.5), ("FONT", (0, 0), (0, -1), "Helvetica-Bold", 9.5),
+        ("TEXTCOLOR", (0, 0), (-1, -1), INK), ("LINEBELOW", (0, 0), (-1, -1), 0.5, RULE),
+        ("BACKGROUND", (0, -1), (-1, -1), YOU_BG), ("FONT", (1, -1), (1, -1), "Helvetica-Bold", 10.5),
+        ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ]))
+    story += [t]
+
+    if a["comps"] and a.get("median_psf"):
+        story += [P("Where this home sits", S["h2"]),
+                  P(f"Each dot is a recent sale of a comparable home, placed by its sale price per square foot "
+                    f"(adjusted to January 1, {VALUE_YEAR}). The county's value for this property is higher than "
+                    f"{a['lower_count']} of the {len(a['comps'])} sales.", S["body"]),
+                  Spacer(1, 6), chart(a, med_label="Median sale", you_label="County value")]
+
+        rows = [["", "Address", "Sq ft", "Built", "Sold", "Price", "Adj. price", "Per sq ft"]]
+        rows.append(["Subject", a["label"], f"{s['sqft']:,.0f}", f"{s['year']:.0f}", "", "",
+                     money(s["value"]), f"${s['psf']:,.0f}"])
+        for i, r in enumerate(a["comps"], 1):
+            rows.append([str(i), r["address"], f"{r['sqft']:,.0f}", f"{r['year']:.0f}", nice_date(r["sale_date"]),
+                         money(r["sale_price"]), money(r["sale_adj"]), f"${r['psf']:,.0f}"])
+        rows.append(["", "Median of comparable sales", "", "", "", "", "", f"${a['median_psf']:,.0f}"])
+        ct = Table(rows, colWidths=[0.5 * inch, 2.15 * inch, 0.55 * inch, 0.5 * inch, 0.95 * inch, 0.8 * inch,
+                                    0.85 * inch, 0.7 * inch], repeatRows=1)
+        ct.setStyle(TableStyle([
+            ("FONT", (0, 0), (-1, -1), "Helvetica", 8), ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 8),
+            ("TEXTCOLOR", (0, 0), (-1, -1), INK), ("TEXTCOLOR", (0, 0), (-1, 0), MUTED),
+            ("LINEBELOW", (0, 0), (-1, 0), 1, INK), ("LINEBELOW", (0, 1), (-1, -2), 0.4, RULE),
+            ("BACKGROUND", (0, 1), (-1, 1), YOU_BG), ("FONT", (0, 1), (-1, 1), "Helvetica-Bold", 8),
+            ("FONT", (0, -1), (-1, -1), "Helvetica-Bold", 8), ("TEXTCOLOR", (0, -1), (-1, -1), LIFT),
+            ("LINEABOVE", (0, -1), (-1, -1), 1, INK), ("ALIGN", (2, 0), (-1, -1), "RIGHT"),
+            ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]))
+        story += [P("Comparable sales", S["h2"]),
+                  P(ohio_match_text(a) + " Closest matches first. The subject row shows the county's value, "
+                    "not a sale.", S["small"]),
+                  Spacer(1, 6), ct]
+
+    box = Table([[P(ohio_statement(a), S["statement"])]], colWidths=[7.0 * inch])
+    box.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1, INK), ("BACKGROUND", (0, 0), (-1, -1), PAPER),
+                             ("LEFTPADDING", (0, 0), (-1, -1), 12), ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                             ("TOPPADDING", (0, 0), (-1, -1), 10), ("BOTTOMPADDING", (0, 0), (-1, -1), 10)]))
+    story += [KeepTogether([P("Statement for your complaint and hearing", S["h2"]),
+                            P("Use it as the reason on form DTE 1 (\"see attached\" works too), and read it at your "
+                              "hearing. Edit it to fit your words.", S["small"]),
+                            Spacer(1, 6), box])]
+
+    form = [P(f"<b>Opinion of value.</b> Enter {money(a['target'])} as your opinion of the property's total "
+              f"market value as of January 1, {VALUE_YEAR}.", S["body"]), Spacer(1, 4),
+            P("<b>Reason.</b> For example: \"Recent arm's-length sales of comparable homes show a lower market "
+              "value. See attached evidence.\"", S["body"]), Spacer(1, 4),
+            P("<b>Recent sale.</b> The form asks whether the property sold in the last three years. Answer "
+              "accurately, and attach the closing statement if it did.", S["body"])]
+    story += [KeepTogether([P("Filling out form DTE 1", S["h2"])] + form)]
+
+    steps = [P(f"<b>Deadline.</b> {esc(a['state']['deadline'])}. Late complaints aren't accepted.", S["body"]),
+             Spacer(1, 6)]
+    steps += [P(f"{i}.&nbsp;&nbsp;{esc(x)}", S["step"]) for i, x in enumerate(county["steps"], 1)]
+    story += [KeepTogether([P(f"How to file in {county['name']}", S["h2"])] + steps)]
+
+    story += [P("Before you file", S["h2"]),
+              P("Check each sale in this packet. If a home is clearly different from yours, for example newly "
+                "remodeled, much larger lot or a different style, leave it out. The board can raise a value as well "
+                "as lower it, and your school district may respond to your complaint. Ohio generally allows one "
+                "complaint per property in each three-year cycle, unless something changes, like a sale or damage. "
+                "Comparable sales are matched and adjusted for timing only: differences in condition, updates, lot "
+                "and garage are not accounted for. A licensed appraiser's report as of January 1 is strong added "
+                "evidence for bigger cases.", S["small"]), Spacer(1, 6),
+              P(f"This packet is an estimate built from public county auditor data. It is not an appraisal, legal "
+                f"advice or tax advice, and a reduction is not guaranteed. You file your own complaint. {BRAND} is "
+                f"not affiliated with any county auditor or Board of Revision.", S["small"])]
 
     doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
     buf.seek(0)

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ st.name }} property tax {{ st.action }} guides by county | Levy Lift{% endblock %}
+{% block desc %}How to challenge your {{ st.name }} home's value for property tax yourself, county by county. Check where your home stands free.{% endblock %}
+{% block main %}
+<div class="prose">
+  <h1 style="font-size:clamp(32px,5vw,50px);max-width:18ch">{{ st.name }} {{ st.action }} guides by county</h1>
+  {% if st.code == 'OH' %}
+  <p class="lede">Ohio lets every homeowner challenge their value by filing a complaint with the county Board of Revision. Complaints about tax-year {{ C.VALUE_YEAR }} values are due {{ st.deadline }}.</p>
+  {% else %}
+  <p class="lede">Texas lets every homeowner protest their appraisal. The rules are statewide; each county's appraisal district runs its own filing and hearings.{% if not st.open %} The {{ C.VALUE_YEAR }} deadlines have passed. The free check still works, and evidence packets open again {{ st.opens }}, when new values come out.{% endif %}</p>
+  {% endif %}
+</div>
+
+{% if counties %}
+<h2 style="margin-top:36px;font-size:24px">Covered counties</h2>
+<ul class="county-grid">
+  {% for c in counties %}
+  <li><a href="{{ url_for('guide', slug=c.guide) }}"><b>{{ c.name }}</b><span>{{ c.board if st.code == 'OH' else c.district }}</span></a></li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<div class="card strong" style="margin-top:36px;max-width:760px" id="waitlist">
+  <h2 style="margin-top:0;font-size:24px">Your county not listed?</h2>
+  <p class="fine">We're adding counties one at a time. Tell us yours and we'll email you when it's covered.</p>
+  <form method="post" action="{{ url_for('remind') }}" class="inline-form">
+    <input type="hidden" name="kind" value="waitlist">
+    <input type="hidden" name="next" value="/{{ st.slug }}">
+    <input type="text" name="area" placeholder="Your county and state" aria-label="Your county and state" required>
+    <input type="email" name="email" placeholder="you@email.com" aria-label="Email" required>
+    <button class="btn secondary" type="submit" data-track="Lead">Join</button>
+  </form>
+</div>
+{% endblock %}

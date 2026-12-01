@@ -10,13 +10,23 @@
 
   <div class="prose">
     <h2>What to do next</h2>
+    {% if a.state.code == 'OH' %}
+    <ol>
+      <li>Check the sales in the packet. If any home is very different from yours, cross it out before you file.</li>
+      <li>Fill out form DTE 1 and file it with the {{ a.county.board }} by {{ a.state.deadline }}. Attach the packet.</li>
+      <li>If you bought your home recently, attach your closing statement too.</li>
+      <li>At your hearing, read the statement in the packet and ask for the requested value.</li>
+    </ol>
+    <p>The full walkthrough is in our <a href="{{ url_for('guide', slug=a.county.guide) }}">{{ a.county.name }} guide</a>.</p>
+    {% else %}
     <ol>
       <li>Check the values in the packet against your appraisal notice when it arrives.</li>
-      <li>File your protest by the deadline: {{ C.DEADLINE }}.</li>
+      <li>File your protest by the deadline: {{ a.state.deadline }}.</li>
       <li>Choose unequal appraisal as a reason, and upload or bring the packet.</li>
       <li>At your review, read the statement in the packet and ask for the requested value.</li>
     </ol>
     <p>The full walkthrough is in our <a href="{{ url_for('guide', slug=a.county.guide) }}">{{ a.county.name }} protest guide</a>.</p>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

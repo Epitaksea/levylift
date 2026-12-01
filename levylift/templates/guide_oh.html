@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}How to lower your {{ county.name }}, Ohio property value: Board of Revision guide | Levy Lift{% endblock %}
+{% block desc %}A plain-English guide to challenging your {{ county.name }}, Ohio home value yourself: the March 31 deadline, form DTE 1, what evidence the Board of Revision accepts and what happens at the hearing.{% endblock %}
+{% block main %}
+<article class="prose">
+  <h1 style="font-size:clamp(32px,5vw,50px);max-width:18ch">How to challenge your {{ county.name }} value yourself</h1>
+  <p class="lede">The {{ county.district }} sets a market value for your home, and your property tax is based on it. {{ county.name }} updated values for tax year {{ C.VALUE_YEAR }}, and those new values hit the tax bills you pay in {{ C.VALUE_YEAR + 1 }}. If yours is higher than your home would sell for, you can file a complaint with the {{ county.board }}. You don't need a lawyer.</p>
+
+  <h2>When to file</h2>
+  <p>Complaints about tax-year {{ C.VALUE_YEAR }} values are due <b>{{ st.deadline }}</b>. Late complaints aren't accepted. Ohio generally allows one complaint per property in each three-year cycle, unless something changes, like a sale or damage, so make your first one count.</p>
+
+  <h2>What evidence the board accepts</h2>
+  <ul>
+    <li><b>Your own recent purchase.</b> If you bought the home in an arm's-length sale near January 1, {{ C.VALUE_YEAR }}, the price is usually the strongest evidence. Bring the closing statement and purchase contract.</li>
+    <li><b>Recent sales of similar homes.</b> Homes like yours, nearby, that sold close to January 1, {{ C.VALUE_YEAR }}. This is what Levy Lift builds.</li>
+    <li><b>An appraisal by a licensed appraiser</b> with an effective date of January 1, {{ C.VALUE_YEAR }}. It costs a few hundred dollars and is worth it for bigger cases.</li>
+    <li><b>Condition problems</b>, with dated photos and contractor repair estimates.</li>
+  </ul>
+  <p>Boards don't give much weight to neighbors' values when those homes didn't sell, and they decide value, not taxes. Saying your taxes are too high won't help.</p>
+
+  <h2>How to file</h2>
+  <ol>
+    {% for step in county.steps %}<li>{{ step }}</li>{% endfor %}
+  </ol>
+  {% if county.bor_url %}<p>Forms and current instructions: <a href="{{ county.bor_url }}" rel="noopener">{{ county.board }}</a>.</p>{% endif %}
+
+  <h2>What happens next</h2>
+  <p>The board schedules a short hearing, usually about 15 minutes, and mails you a notice. Send any extra evidence well before the hearing. You carry the burden of proof: walk the board through the sales and ask for a specific value. The decision comes by mail, usually several weeks later. If you disagree, you can appeal to the Ohio Board of Tax Appeals or the county Court of Common Pleas within 30 days.</p>
+
+  <h2>Know the risks</h2>
+  <p>The board can raise a value as well as lower it, and your school district may respond to your complaint, especially when it asks for a big change. Only file when the evidence clearly supports a lower value.</p>
+
+  <div class="card strong" style="margin-top:40px">
+    <h2 style="margin-top:0;font-size:24px">See where your home sits</h2>
+    <p class="fine">Compare your county value with recent sales of similar homes nearby. Free, no signup.</p>
+    <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off" style="margin-bottom:0">
+      <label for="q">Your {{ county.name }} address</label>
+      <div class="search-row">
+        <input id="q" name="q" type="text" placeholder="1840 Maple Ridge Dr" required minlength="3" role="combobox"
+               aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+        <button class="btn" type="submit">Check my home</button>
+      </div>
+      <ul id="suggest" class="suggest" role="listbox" aria-label="Matching addresses" hidden></ul>
+    </form>
+  </div>
+
+  <p class="fine" style="margin-top:28px">This guide is general information, not legal or tax advice. Rules and deadlines can change, so confirm them with the {{ county.board }}.</p>
+</article>
+{% endblock %}

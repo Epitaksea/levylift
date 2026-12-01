@@ -15,7 +15,8 @@ def _place(xs, cy, r, avoid=()):
     return out
 
 
-def strip_svg(comp_psfs, you_psf, median_psf=None, width=520, title="Appraised value per square foot"):
+def strip_svg(comp_psfs, you_psf, median_psf=None, width=520, title="Appraised value per square foot",
+              med_label="Median of similar homes", you_label="Your home"):
     vals = list(comp_psfs) + [you_psf]
     lo, hi = min(vals), max(vals)
     pad = (hi - lo) * 0.12 or 5
@@ -38,22 +39,29 @@ def strip_svg(comp_psfs, you_psf, median_psf=None, width=520, title="Appraised v
         mx = X(median_psf)
         p.append(f'<line class="c-med" x1="{mx:.1f}" y1="34" x2="{mx:.1f}" y2="132"/>')
         p.append(f'<text class="c-lbl c-lbl-med" x="{mx:.1f}" y="156" text-anchor="{anchor(mx)}">'
-                 f'Median of similar homes ${median_psf:,.0f}</text>')
+                 f'{escape(med_label)} ${median_psf:,.0f}</text>')
     for x, y in dots:
         p.append(f'<circle class="c-dot" cx="{x:.1f}" cy="{y:.1f}" r="6"/>')
     p.append(f'<circle class="c-you" cx="{yx:.1f}" cy="{cy}" r="10"/>')
     p.append(f'<text class="c-lbl c-lbl-you" x="{yx:.1f}" y="20" text-anchor="{anchor(yx)}">'
-             f'Your home ${you_psf:,.0f}</text>')
+             f'{escape(you_label)} ${you_psf:,.0f}</text>')
     p.append("</svg>")
     return "".join(p)
 
 
 def for_analysis(a):
+    if a.get("basis") in ("sales", "own_sale"):
+        return strip_svg([r["psf"] for r in a["comps"]], a["subject"]["psf"], a.get("median_psf"),
+                         title="Recent sale prices of similar homes per square foot",
+                         med_label="Median sale", you_label="Your county value")
     return strip_svg([r["psf"] for r in a["comps"]], a["subject"]["psf"], a.get("median_psf"))
 
 
-def example():
+def example(sales=False):
     comps = [171, 174, 176, 177, 178, 179, 180, 181, 182, 184, 186, 189]
+    if sales:
+        return strip_svg(comps, 205, 179.5, title="Recent sale prices of similar homes per square foot",
+                         med_label="Median sale", you_label="Your county value")
     return strip_svg(comps, 205, 179.5)
 
 

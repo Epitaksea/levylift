@@ -8,21 +8,56 @@ PRICE = 49  # USD, one-time, per property
 GUARANTEE = True  # refund if the district denies the protest. Budget for it, or set False.
 VALUE_YEAR = 2026  # the appraisal year of the data you loaded. Update when new values come out.
 
-STATE = "Texas"
-# VERIFY every year. Texas law sets this statewide; the notice shows each owner's exact date.
-DEADLINE = "May 15, or 30 days after your appraisal notice was delivered, whichever is later"
-STEPS = [
-    "Find your appraisal notice and your property account number.",
-    "File a Notice of Protest with the {district}, online or on the state protest form (Form 50-132). "
-    "Choose the reasons for incorrect value and unequal appraisal.",
-    "Upload or bring this packet as your evidence for the informal review or the Appraisal Review Board hearing.",
-    "Ask for the requested value in this packet, and point to the similar homes appraised lower per square foot.",
-    "Keep a copy of everything you submit and the written decision you receive.",
-]
+# Each state works differently. "open" turns packet sales on or off for the whole state: when it's off,
+# homes still get the free check, and flagged homes are offered an email alert instead of a packet.
+# Everything marked VERIFY changes yearly.
+STATES = {
+    "TX": {
+        "code": "TX", "name": "Texas", "slug": "texas",
+        "open": False,            # Texas waitlist mode until 2027 values come out
+        "opens": "April 2027",    # VERIFY: when 2027 appraisal notices arrive
+        "method": "equity",       # compare appraised values of similar homes (unequal appraisal)
+        "value_label": "appraised value", "authority": "appraisal district",
+        "board": "Appraisal Review Board", "action": "protest",
+        # VERIFY every year. Texas law sets this statewide; the notice shows each owner's exact date.
+        "deadline": "May 15, or 30 days after your appraisal notice was delivered, whichever is later",
+        "season": {"months": [3, 4], "note": "Notices arrive", "deadline_month": 4, "deadline_frac": 0.5, "deadline": "Usual deadline: May 15"},
+        "steps": [
+            "Find your appraisal notice and your property account number.",
+            "File a Notice of Protest with the {district}, online or on the state protest form (Form 50-132). "
+            "Choose the reasons for incorrect value and unequal appraisal.",
+            "Upload or bring this packet as your evidence for the informal review or the Appraisal Review Board "
+            "hearing.",
+            "Ask for the requested value in this packet, and point to the similar homes appraised lower per square "
+            "foot.",
+            "Keep a copy of everything you submit and the written decision you receive.",
+        ],
+    },
+    "OH": {
+        "code": "OH", "name": "Ohio", "slug": "ohio",
+        "open": True,
+        "opens": "",
+        "method": "sales",        # compare with recent sales of similar homes (market value)
+        "value_label": "market value", "authority": "county auditor",
+        "board": "Board of Revision", "action": "complaint",
+        # VERIFY: complaints about tax year 2026 values are due March 31, 2027 (ORC 5715.19).
+        "deadline": "March 31, 2027",
+        "season": {"months": [0, 1, 2], "note": "Filing window", "deadline_month": 2, "deadline_frac": 1.0, "deadline": "Deadline: March 31"},
+        "steps": [
+            "Find your parcel number on the {district}'s website or your tax bill.",
+            "Fill out the Complaint Against the Valuation of Real Property (Ohio form DTE 1). Enter the requested "
+            "value from this packet as your opinion of value as of January 1, {year}.",
+            "File it with the {board} by March 31. {filing}",
+            "Attach this packet, plus your closing statement if you bought the home recently.",
+            "Watch for your hearing notice. Bring copies of this packet, ask for the requested value and walk the "
+            "board through the comparable sales.",
+            "Keep a copy of everything you submit and the written decision you receive.",
+        ],
+    },
+}
 
-# Counties Levy Lift knows about. A county only shows as covered once its data is loaded:
-#   python data.py load dallas.csv dallas
-# tax_rate values are VERIFY placeholders. Better: load each home's real combined rate.
+# Counties Levy Lift knows about. A county only shows as covered once its data is loaded
+# (python data.py build <county>). tax_rate is a fallback when a home's own rate isn't in the data.
 COUNTIES = {
     "collin": {"name": "Collin County", "district": "Collin Central Appraisal District", "tax_rate": 0.020,
                # Real data from the Texas Open Data Portal: `python data.py fetch collin`.
@@ -37,16 +72,46 @@ COUNTIES = {
     "denton": {"name": "Denton County", "district": "Denton Central Appraisal District", "tax_rate": 0.020},
     "fort-bend": {"name": "Fort Bend County", "district": "Fort Bend Central Appraisal District", "tax_rate": 0.022},
     "williamson": {"name": "Williamson County", "district": "Williamson Central Appraisal District", "tax_rate": 0.019},
+    # Ohio. Slugs end in -oh because Texas has a Franklin and a Hamilton County too.
+    "franklin-oh": {"name": "Franklin County", "state": "OH", "city": "Columbus",
+                    "district": "Franklin County Auditor", "board": "Franklin County Board of Revision",
+                    "tax_rate": 0.017,
+                    "nbhd_wide": 4,  # NBHD 03801000 -> area 0380, when a neighborhood has too few sales
+                    "filing": "Franklin County lets you e-file on the auditor's website, or email a signed form to "
+                              "BOR@franklincountyohio.gov.",
+                    "bor_url": "https://auditor.franklincountyohio.gov/Real-Estate/Board-of-Revision"},
+    "hamilton-oh": {"name": "Hamilton County", "state": "OH", "city": "Cincinnati",
+                    "district": "Hamilton County Auditor", "board": "Hamilton County Board of Revision",
+                    "tax_rate": 0.018,
+                    "nbhd_wide": 3,  # appraisal area 00100 -> 001 (Mt Washington), when too few sales
+                    "live_year": 2026,  # bulk files are tax year 2025: read the 2026 value from the website
+                    "filing": "Hamilton County doesn't accept complaints by email: mail it (postmarked by March 31) "
+                              "or drop it off at the auditor's office, 138 E Court St, Cincinnati.",
+                    "bor_url": "https://hcauditor.org/bor.asp"},
 }
 for _slug, _c in COUNTIES.items():
     _c["slug"] = _slug
-    _c["guide"] = f"{_slug}-county" if not _slug.endswith("county") else _slug
-    _c["steps"] = [s.format(district=_c["district"]) for s in STEPS]
+    _c.setdefault("state", "TX")
+    _st = STATES[_c["state"]]
+    _base = _slug[:-3] if _slug.endswith("-oh") else _slug
+    _c["guide"] = f"{_base}-county" + ("" if _c["state"] == "TX" else f"-{_st['slug']}")
+    _c.setdefault("board", "Appraisal Review Board")
+    _c["steps"] = [s.format(district=_c["district"], board=_c["board"], filing=_c.get("filing", ""),
+                            year=VALUE_YEAR).strip() for s in _st["steps"]]
 
-# When to recommend a protest
+# When to recommend a protest (Texas: appraised values of similar homes)
 MIN_COMPS = 5        # need at least this many similar homes
 MIN_PCT = 0.05       # appraised at least 5% above the median of similar homes
 MIN_SAVINGS = 150    # and the high-end yearly estimate is at least $150
+
+# Ohio: recent sales of similar homes. Owners get one complaint per three-year cycle, so the bar is higher.
+OH_MIN_SALES = 5             # valid sales of similar homes needed
+OH_MIN_PCT = 0.10            # county value at least 10% above what similar homes sold for
+OH_OWN_SALE_PCT = 0.05       # or the owner's own recent purchase was at least 5% below the county value
+OH_LIEN_DATE = "2026-01-01"  # values are as of January 1 of the tax year
+OH_SALES_FROM = "2024-07-01"  # sales window around the lien date
+OH_SALES_TO = "2026-10-31"
+OH_OWN_SALE_FROM = "2025-01-01"  # a purchase this close to the lien date is strong evidence
 
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:5000").rstrip("/")

@@ -22,6 +22,17 @@ EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 app.jinja_env.filters["usd"] = lambda x: f"${x:,.0f}"
 
 
+def niceday(d):
+    """2025-06-14 -> June 14, 2025"""
+    try:
+        return datetime.strptime(str(d)[:10], "%Y-%m-%d").strftime("%B %-d, %Y")
+    except ValueError:
+        return d
+
+
+app.jinja_env.filters["niceday"] = niceday
+
+
 _covered = {"at": 0, "list": []}
 
 
@@ -34,9 +45,20 @@ def covered_counties():
     return _covered["list"]
 
 
+def by_state():
+    """Covered counties grouped by state, open states first."""
+    groups = {}
+    for c in covered_counties():
+        groups.setdefault(c["state"], []).append(c)
+    order = sorted(groups, key=lambda k: (not C.STATES[k]["open"], C.STATES[k]["name"]))
+    return [(C.STATES[k], groups[k]) for k in order]
+
+
 @app.context_processor
 def globals_():
-    return {"C": C, "now": datetime.now(), "covered": covered_counties()}
+    groups = by_state()
+    focus = next((st for st, _ in groups if st["open"]), groups[0][0] if groups else C.STATES["TX"])
+    return {"C": C, "now": datetime.now(), "covered": covered_counties(), "by_state": groups, "focus": focus}
 
 
 def stripe_client():
@@ -63,7 +85,9 @@ def get_order(sid):
 
 @app.get("/")
 def home():
-    return render_template("index.html", example=chart.example(), street=chart.street_svg())
+    groups = by_state()
+    sales = any(st["open"] and st["method"] == "sales" for st, _ in groups)
+    return render_template("index.html", example=chart.example(sales=sales), street=chart.street_svg())
 
 
 @app.get("/api/suggest")
@@ -92,7 +116,7 @@ def result(pid):
 @app.post("/checkout/<pid>")
 def checkout(pid):
     a = analyze(pid)
-    if not a or a["status"] != "flag":
+    if not a or a["status"] != "flag" or not a["state"]["open"]:
         abort(404)
     if C.DEMO_MODE:
         sid = "demo_" + secrets.token_hex(6)
@@ -186,8 +210,11 @@ def remind():
 
 
 @app.get("/texas")
-def texas():
-    return render_template("texas.html")
+@app.get("/ohio")
+def state_page():
+    st = next(s for s in C.STATES.values() if s["slug"] == request.path.strip("/"))
+    counties = [c for c in covered_counties() if c["state"] == st["code"]]
+    return render_template("state.html", st=st, counties=counties)
 
 
 @app.get("/<slug>")
@@ -195,7 +222,8 @@ def guide(slug):
     county = next((c for c in covered_counties() if c["guide"] == slug), None)
     if not county:
         abort(404)
-    return render_template("guide.html", county=county)
+    st = C.STATES[county["state"]]
+    return render_template("guide_oh.html" if st["code"] == "OH" else "guide.html", county=county, st=st)
 
 
 @app.get("/terms")
@@ -216,7 +244,7 @@ def robots():
 
 @app.get("/sitemap.xml")
 def sitemap():
-    urls = ["/", "/texas", "/terms", "/privacy"] + [f"/{c['guide']}" for c in covered_counties()]
+    urls = ["/", "/ohio", "/texas", "/terms", "/privacy"] + [f"/{c['guide']}" for c in covered_counties()]
     body = "".join(f"<url><loc>{C.BASE_URL}{u}</loc></url>" for u in urls)
     return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset '
                     f'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
@@ -232,8 +260,8 @@ def not_found(_):
 @app.errorhandler(503)
 def unavailable(_):
     return render_template("message.html", title="Checkout isn't open yet",
-                           body="Payments aren't set up on this site yet. Leave your email below the result "
-                                "and we'll let you know when packets are available."), 503
+                           body="Payments aren't set up on this site yet. Go back to your result and leave your "
+                                "email, and we'll let you know when packets are available."), 503
 
 
 if __name__ == "__main__":

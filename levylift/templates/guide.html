@@ -7,7 +7,7 @@
   <p class="lede">Every year the {{ county.district }} sets a value for your home, and your property tax is based on it. If you think it's too high, Texas law lets you protest. You don't need an agent or a lawyer.</p>
 
   <h2>When to file</h2>
-  <p>For most homes, the deadline is <b>{{ C.DEADLINE }}</b>. Your appraisal notice, usually mailed in spring, shows your deadline. If you miss it, you generally can't protest that year's value.</p>
+  <p>For most homes, the deadline is <b>{{ st.deadline }}</b>. Your appraisal notice, usually mailed in spring, shows your deadline. If you miss it, you generally can't protest that year's value.{% if not st.open %} The {{ C.VALUE_YEAR }} deadlines have passed; evidence packets open again {{ st.opens }}, when new values come out.{% endif %}</p>
 
   <h2>Reasons you can give</h2>
   <ul>

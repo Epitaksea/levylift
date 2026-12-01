@@ -35,16 +35,17 @@
 </svg>
 {%- endmacro %}
 
-{% macro season_calendar() -%}
-<svg class="calendar" viewBox="0 0 480 110" role="img" aria-label="Appraisal notices usually arrive in April and May. The usual protest deadline is May 15.">
-  <rect x="120" y="30" width="80" height="44" rx="6" fill="#E3A21A"/>
-  <text x="160" y="20" text-anchor="middle" class="cal-note">Notices arrive</text>
+{% macro season_calendar(st) -%}
+{% set sea = st.season %}{% set m0 = sea.months[0] %}{% set n = sea.months|length %}{% set dx = (sea.deadline_month * 40 + 3 + 34 * sea.deadline_frac)|round(1) %}
+<svg class="calendar" viewBox="0 0 480 110" role="img" aria-label="{{ sea.note }}: {{ st.name }}. {{ sea.deadline }}.">
+  <rect x="{{ m0 * 40 }}" y="30" width="{{ n * 40 }}" height="44" rx="6" fill="#E3A21A"/>
+  <text x="{{ m0 * 40 + n * 20 }}" y="20" text-anchor="middle" class="cal-note">{{ sea.note }}</text>
   {% for m in ['J','F','M','A','M','J','J','A','S','O','N','D'] %}
-  <rect x="{{ loop.index0 * 40 + 3 }}" y="30" width="34" height="44" rx="5" fill="{{ 'none' if loop.index0 in [3, 4] else 'rgba(255,255,255,.08)' }}"/>
-  <text x="{{ loop.index0 * 40 + 20 }}" y="58" text-anchor="middle" class="cal-m {{ 'on' if loop.index0 in [3, 4] }}">{{ m }}</text>
+  <rect x="{{ loop.index0 * 40 + 3 }}" y="30" width="34" height="44" rx="5" fill="{{ 'none' if loop.index0 in sea.months else 'rgba(255,255,255,.08)' }}"/>
+  <text x="{{ loop.index0 * 40 + 20 }}" y="58" text-anchor="middle" class="cal-m {{ 'on' if loop.index0 in sea.months }}">{{ m }}</text>
   {% endfor %}
-  <line x1="179" y1="74" x2="179" y2="88" stroke="#E3A21A" stroke-width="2"/>
-  <circle cx="179" cy="90" r="3.5" fill="#E3A21A"/>
-  <text x="188" y="102" class="cal-note">Usual deadline: May 15</text>
+  <line x1="{{ dx }}" y1="74" x2="{{ dx }}" y2="88" stroke="#E3A21A" stroke-width="2"/>
+  <circle cx="{{ dx }}" cy="90" r="3.5" fill="#E3A21A"/>
+  <text x="{{ dx + 9 }}" y="102" class="cal-note">{{ sea.deadline }}</text>
 </svg>
 {%- endmacro %}

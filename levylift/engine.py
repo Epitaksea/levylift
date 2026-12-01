@@ -1,7 +1,8 @@
 """Find a home and compare it with similar homes in its neighborhood."""
 import statistics as st
 
-from config import COUNTIES, MIN_COMPS, MIN_PCT, MIN_SAVINGS
+import config as C
+from config import COUNTIES, MIN_COMPS, MIN_PCT, MIN_SAVINGS, STATES
 from data import connect, norm
 
 FROZEN = {"OV65", "OV65S", "DP"}   # exemptions that freeze tax for entities with a ceiling
@@ -81,6 +82,19 @@ def analyze(pid):
     s["psf"] = s["value"] / s["sqft"]
     s["assessed"] = s.get("assessed") or s["value"]
     county = COUNTIES[s["county"]]
+    if county.get("live_year"):
+        # The bulk file has last year's value; read this year's from the auditor's website.
+        import live
+        v = live.value(s["county"], s["acct"], county["live_year"])
+        if not v:
+            return {"subject": s, "comps": [], "status": "unavailable", "label": label(s), "county": county,
+                    "state": STATES[county["state"]], "basis": "sales", "nbhd_stats": None}
+        if s.get("rate"):
+            s["rate"] = s["rate"] * s["value"] / v  # about the same tax bill spread over the new value
+        s["value"] = s["assessed"] = v
+        s["psf"] = v / s["sqft"]
+    if STATES[county["state"]]["method"] == "sales":
+        return analyze_sales(c, s, pid, county)
 
     rows, matched = _comps(c, s, pid, strict=True), "strict"
     if len(rows) < MIN_COMPS:
@@ -95,6 +109,7 @@ def analyze(pid):
 
     stats = c.execute("select * from nbhd_stats where county=? and nbhd=?", (s["county"], s["nbhd"])).fetchone()
     a = {"subject": s, "comps": comps, "status": "few", "label": label(s), "county": county, "matched": matched,
+         "state": STATES[county["state"]], "basis": "equity",
          "nbhd_stats": dict(stats) if stats and stats["protests"] >= 10 else None}
     if len(comps) < MIN_COMPS:
         return a
@@ -119,6 +134,72 @@ def analyze(pid):
         a["status"] = "capped" if a["limit"] else "ok"
     else:
         a["status"] = "flag"
+    return a
+
+
+# Ohio: compare the county's market value with what similar homes actually sold for.
+
+def _sales_comps(c, s, pid, level):
+    """level 0: same neighborhood, close match; 1: same neighborhood, looser; 2: wider area, looser."""
+    county = COUNTIES[s["county"]]
+    wide = county.get("nbhd_wide") if level == 2 else None
+    sql = ["county=? and id!=? and sale_adj > 0 and sale_date between ? and ?",
+           f"substr(nbhd, 1, {int(wide)})=?" if wide else "nbhd=?",
+           "sqft between ? and ?", "abs(year - ?) <= ?"]
+    args = [s["county"], pid, C.OH_SALES_FROM, C.OH_SALES_TO, (s["nbhd"] or "")[:wide] if wide else s["nbhd"],
+            s["sqft"] * (0.8 if level == 0 else 0.75), s["sqft"] * (1.2 if level == 0 else 1.25), s["year"],
+            15 if level == 0 else 25]
+    if level == 0 and s.get("cls"):
+        sql.append("cls=?")
+        args.append(s["cls"])
+    return [dict(r) for r in c.execute("select * from homes where " + " and ".join(sql), args)]
+
+
+def _months(d1, d2):
+    """Whole months between two YYYY-MM-DD dates."""
+    return abs((int(d1[:4]) - int(d2[:4])) * 12 + int(d1[5:7]) - int(d2[5:7]))
+
+
+def analyze_sales(c, s, pid, county):
+    rows, matched = _sales_comps(c, s, pid, 0), "strict"
+    if len(rows) < C.OH_MIN_SALES:
+        rows, matched = _sales_comps(c, s, pid, 1), "relaxed"
+    if len(rows) < C.OH_MIN_SALES and county.get("nbhd_wide"):
+        rows, matched = _sales_comps(c, s, pid, 2), "wide"
+
+    def score(r):
+        return (abs(r["sqft"] - s["sqft"]) / s["sqft"] + abs(r["year"] - s["year"]) / 40
+                + _months(r["sale_date"], C.OH_LIEN_DATE) / 60)
+
+    comps = sorted(rows, key=score)[:10]
+    for r in comps:
+        r["psf"] = r["sale_adj"] / r["sqft"]
+    rate = s.get("rate") or county["tax_rate"]
+    a = {"subject": s, "comps": comps, "status": "few", "label": label(s), "county": county,
+         "state": STATES[county["state"]], "matched": matched, "basis": "sales", "nbhd_stats": None,
+         "rate": rate, "rate_source": "actual" if s.get("rate") else "estimate", "capped": False, "limit": None}
+
+    # The owner's own purchase near the January 1 value date is the strongest evidence in Ohio.
+    own = s.get("sale_price") and (s.get("sale_date") or "") >= C.OH_OWN_SALE_FROM
+    a["own_sale"] = {"price": s["sale_price"], "date": s["sale_date"]} if own else None
+
+    if len(comps) >= C.OH_MIN_SALES:
+        med = st.median(r["psf"] for r in comps)
+        a.update(median_psf=med, target=round(med * s["sqft"], -3),
+                 lower_count=sum(r["psf"] < s["psf"] for r in comps))
+    if own and s["sale_price"] < s["value"] * (1 - C.OH_OWN_SALE_PCT):
+        a.update(basis="own_sale", target=round(s["sale_price"], -2))
+    elif own and s["sale_price"] > s["value"] * (1 + C.OH_OWN_SALE_PCT):
+        a["status"], a["risk"] = "ok", "own_sale_higher"  # a complaint could raise the value
+        return a
+    if not a.get("target"):
+        return a
+
+    cut = max(0, s["value"] - a["target"])
+    high = round(cut * rate, -1)
+    a.update(excess=cut, taxable_cut=cut, pct=cut / s["value"], high=high, low=round(high * 0.5, -1))
+    bar = C.OH_OWN_SALE_PCT if a["basis"] == "own_sale" else C.OH_MIN_PCT
+    a["status"] = "flag" if a["pct"] >= bar and high >= MIN_SAVINGS else "ok"
     return a
 
 

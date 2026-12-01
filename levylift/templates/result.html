@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% from "_art.html" import packet_thumb %}
-{% block title %}{{ a.label }}: appraisal check | Levy Lift{% endblock %}
+{% set st = a.state %}
+{% set sales = a.basis in ('sales', 'own_sale') %}
+{% block title %}{{ a.label }}: {{ 'value check' if sales else 'appraisal check' }} | Levy Lift{% endblock %}
 {% block pixel %}fbq('track', 'ViewContent', {content_name: 'appraisal_check', content_category: '{{ a.status }}'});{% endblock %}
 {% block page %}
 <section class="band-ink result-band">
@@ -8,10 +10,10 @@
     <p class="crumb"><a href="{{ url_for('home') }}">Check another address</a></p>
     <h1>{{ a.label }}</h1>
     <div class="stats">
-      <div><span>{{ C.VALUE_YEAR }} appraised value</span><b>{{ s.value|usd }}</b></div>
+      <div><span>{{ C.VALUE_YEAR }} {{ st.value_label }}</span><b>{{ s.value|usd if a.status != 'unavailable' else '—' }}</b></div>
       <div><span>Living area</span><b>{{ '{:,.0f}'.format(s.sqft) }} sq ft</b></div>
       <div><span>Built</span><b>{{ '%.0f'|format(s.year) }}</b></div>
-      <div><span>Per sq ft</span><b>${{ '{:,.0f}'.format(s.psf) }}</b></div>
+      <div><span>Per sq ft</span><b>{{ ('$' ~ '{:,.0f}'.format(s.psf)) if a.status != 'unavailable' else '—' }}</b></div>
     </div>
   </div>
 </section>
@@ -21,19 +23,37 @@
   {% if a.status == 'flag' %}
     <div class="verdict">
       <div class="panel">
+        {% if a.basis == 'own_sale' %}
+        <span class="status warn">Valued {{ (a.pct * 100)|round|int }}% above what you paid</span>
+        {% elif sales %}
+        <span class="status warn">Valued {{ (a.pct * 100)|round|int }}% above recent sales of similar homes</span>
+        {% else %}
         <span class="status warn">Appraised {{ (a.pct * 100)|round|int }}% above similar homes</span>
-        <p class="mock-label">Estimated savings if the district agrees</p>
+        {% endif %}
+        <p class="mock-label">Estimated savings if the {{ 'board' if sales else 'district' }} agrees</p>
         <p class="savings">{{ a.low|usd }} to {{ a.high|usd }}<small> / yr</small></p>
-        {{ svg|safe }}
+        {% if svg %}{{ svg|safe }}{% endif %}
         <div class="mini-stats">
+          {% if a.basis == 'own_sale' %}
+          <div><b>{{ a.own_sale.price|usd }}</b><span>you paid ({{ a.own_sale.date|niceday }})</span></div>
+          <div><b>{{ s.value|usd }}</b><span>county value</span></div>
+          <div><b>{{ a.target|usd }}</b><span>requested value</span></div>
+          {% elif sales %}
+          <div><b>{{ a.comps|length }}</b><span>recent sales compared</span></div>
+          <div><b>{{ a.lower_count }}</b><span>sold for less per sq ft than your value</span></div>
+          <div><b>{{ a.target|usd }}</b><span>value at their median</span></div>
+          {% else %}
           <div><b>{{ a.comps|length }}</b><span>similar homes compared</span></div>
           <div><b>{{ a.lower_count }}</b><span>appraised lower than yours</span></div>
           <div><b>{{ a.target|usd }}</b><span>value at their median</span></div>
+          {% endif %}
         </div>
+        {% if a.basis == 'own_sale' %}<p class="nbhd-proof">In Ohio, a recent arm's-length purchase is usually the strongest evidence of value. Bring your closing statement.</p>{% endif %}
         {% if a.nbhd_stats %}<p class="nbhd-proof"><b>{{ '{:,}'.format(a.nbhd_stats.reduced) }} of {{ '{:,}'.format(a.nbhd_stats.protests) }}</b> protests in your neighborhood got a lower value in {{ a.county.source.year if a.county.source else C.VALUE_YEAR }}.</p>{% endif %}
         {% include "_rate_note.html" %}
       </div>
 
+      {% if st.open %}
       <aside class="panel buy" aria-labelledby="buy-title">
         <div class="buy-head">
           {{ packet_thumb() }}
@@ -44,34 +64,62 @@
           </div>
         </div>
         <ul class="ticks">
+          {% if a.basis == 'own_sale' %}
+          <li>Your purchase laid out as evidence</li>
+          {% if a.comps|length >= C.OH_MIN_SALES %}<li>{{ a.comps|length }} recent comparable sales as backup</li>{% endif %}
+          {% elif sales %}
+          <li>{{ a.comps|length }} recent comparable sales with addresses and dates</li>
+          {% else %}
           <li>{{ a.comps|length }} comparable homes with addresses</li>
+          {% endif %}
           <li>Requested value: {{ a.target|usd }}</li>
-          <li>A statement written for your protest</li>
-          <li>{{ a.county.name }} filing steps</li>
+          <li>A statement written for your {{ 'hearing' if st.code == 'OH' else 'protest' }}</li>
+          <li>{{ a.county.name }} filing steps{% if st.code == 'OH' %} and form DTE 1 help{% endif %}</li>
         </ul>
         <form method="post" action="{{ url_for('checkout', pid=s.id) }}">
           <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}">Get my packet for ${{ C.PRICE }}</button>
         </form>
         <p class="fine center">Secure checkout by Stripe.{% if C.GUARANTEE %} Refund if your value isn't lowered.{% endif %}</p>
+        {% if st.code == 'OH' %}<p class="fine">Ohio generally allows one complaint per property every three years, and the board can raise a value as well as lower it. Look over the sales in your packet before you file.</p>{% endif %}
       </aside>
+      {% else %}
+      <aside class="panel" aria-labelledby="wait-title">
+        <h2 id="wait-title">{{ st.name }} packets open {{ st.opens }}</h2>
+        <p class="fine">This uses {{ C.VALUE_YEAR }} values, and the {{ C.VALUE_YEAR }} protest deadline has passed. Homes that stand out one year often do the next. We'll email you when your new value is out so you can check it and protest in time.</p>
+        {% include "_remind.html" %}
+      </aside>
+      {% endif %}
     </div>
 
+    {% if st.open %}
     <div class="panel slim remind-panel">
-      <div><h2>Not ready yet?</h2><p class="fine">This uses {{ C.VALUE_YEAR }} values. We'll email you when your new value is out.</p></div>
+      <div><h2>Not ready yet?</h2><p class="fine">{% if st.code == 'OH' %}We'll remind you before the {{ st.deadline }} deadline.{% else %}This uses {{ C.VALUE_YEAR }} values. We'll email you when your new value is out.{% endif %}</p></div>
       {% include "_remind.html" %}
     </div>
+    {% endif %}
 
   {% elif a.status == 'ok' %}
     <div class="verdict">
       <div class="panel">
+        {% if a.risk == 'own_sale_higher' %}
+        <span class="status">Don't file on this one</span>
+        <p class="lead-strong">You bought for {{ a.own_sale.price|usd }} on {{ a.own_sale.date|niceday }}, more than the county's value of {{ s.value|usd }}.</p>
+        <p class="fine">In Ohio a recent purchase is strong evidence of value, and the Board of Revision can raise a value as well as lower it. A complaint here could backfire.</p>
+        {% elif sales %}
+        <span class="status good">In line with recent sales</span>
+        <p class="lead-strong">Your county value looks fair next to what similar homes sold for.</p>
+        {% if svg %}{{ svg|safe }}{% endif %}
+        <p class="fine">A complaint based on these sales probably wouldn't help, and in Ohio the board can raise a value too. Errors in your property record, like wrong square footage, can still be worth raising with the {{ a.county.district }}.</p>
+        {% else %}
         <span class="status good">In line with similar homes</span>
         <p class="lead-strong">Your appraisal looks fair compared with your neighbors.</p>
-        {{ svg|safe }}
+        {% if svg %}{{ svg|safe }}{% endif %}
         <p class="fine">A protest based on this comparison probably won't help. Errors in your property record, like wrong square footage, can still be worth protesting.</p>
+        {% endif %}
       </div>
       <aside class="panel">
-        <h2>Check again next year</h2>
-        <p class="fine">Values change every year. We'll email you when new values are out.</p>
+        <h2>Check again next time</h2>
+        <p class="fine">Values change. We'll email you when new values are out.</p>
         {% include "_remind.html" %}
       </aside>
     </div>
@@ -97,12 +145,30 @@
       </aside>
     </div>
 
+  {% elif a.status == 'unavailable' %}
+    <div class="verdict">
+      <div class="panel">
+        <span class="status">Try again in a minute</span>
+        <p class="lead-strong">We couldn't load your {{ C.VALUE_YEAR }} value from the {{ a.county.district }} just now.</p>
+        <p class="fine">We read it from the auditor's website each time, so it matches what the board will see. Their site may be busy. <a href="{{ url_for('result', pid=s.id) }}">Reload this page</a> in a minute.</p>
+      </div>
+      <aside class="panel">
+        <h2>Or get a reminder</h2>
+        {% include "_remind.html" %}
+      </aside>
+    </div>
+
   {% else %}
     <div class="verdict">
       <div class="panel">
         <span class="status">Not enough data</span>
+        {% if sales %}
+        <p class="lead-strong">We found {{ a.comps|length }} recent sales of similar homes. We need at least {{ C.OH_MIN_SALES }} for a fair comparison.</p>
+        <p class="fine">This happens with unusual homes and neighborhoods with few sales. We won't sell a packet without enough evidence. A licensed appraiser's report as of January 1 is the other strong evidence in Ohio.</p>
+        {% else %}
         <p class="lead-strong">We found {{ a.comps|length }} similar homes. We need at least {{ C.MIN_COMPS }} for a fair comparison.</p>
         <p class="fine">This happens with unusual homes and small neighborhoods. We won't sell a packet without enough evidence.</p>
+        {% endif %}
       </div>
       <aside class="panel">
         <h2>Want to hear if that changes?</h2>

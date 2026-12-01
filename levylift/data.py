@@ -21,7 +21,11 @@ import urllib.request
 DB = os.getenv("DB_PATH", "levylift.db")
 
 HOME_COLS = ["acct", "address", "city", "addr_n", "nbhd", "sqft", "year", "value",
-             "cls", "pool", "lot", "assessed", "hs", "exempt", "entities"]
+             "cls", "pool", "lot", "assessed", "hs", "exempt", "entities",
+             # Ohio: the home's last valid sale, that price adjusted to the January 1 value date, and the
+             # home's own tax rate (share of market value paid in tax each year)
+             "sale_price", "sale_date", "sale_adj", "rate"]
+NEW_COLS = {"sale_price": "real", "sale_date": "text", "sale_adj": "real", "rate": "real"}
 
 # Candidate header names for CSV exports (lowercase). Add your file's header to the right list.
 CANDS = {
@@ -73,14 +77,20 @@ def connect():
     c = sqlite3.connect(DB)
     c.row_factory = sqlite3.Row
     cols = [r[1] for r in c.execute("pragma table_info(homes)")]
-    if cols and "entities" not in cols:  # older database layout: rebuild the homes table
+    if cols and "entities" not in cols:  # very old database layout: rebuild the homes table
         c.execute("drop table homes")
+        cols = []
+    for col, kind in NEW_COLS.items():  # older layout: add the newer columns in place
+        if cols and col not in cols:
+            c.execute(f"alter table homes add column {col} {kind}")
     c.executescript("""
         create table if not exists homes(id text primary key, county text, acct text, address text,
             city text, addr_n text, nbhd text, sqft real, year real, value real, cls text, pool integer,
-            lot real, assessed real, hs integer, exempt text, entities text);
+            lot real, assessed real, hs integer, exempt text, entities text,
+            sale_price real, sale_date text, sale_adj real, rate real);
         create index if not exists homes_addr on homes(addr_n);
         create index if not exists homes_nbhd on homes(county, nbhd);
+        create index if not exists homes_sales on homes(county, nbhd, sale_date);
         create table if not exists rates(county text, code text, name text, rate real, hspct real,
             freeze integer, primary key(county, code));
         create table if not exists nbhd_stats(county text, nbhd text, protests integer, reduced integer,
@@ -124,11 +134,12 @@ def nice(s):
 
 
 def home_row(acct, address, city, nbhd, sqft, year, value, cls="", pool=0, lot=0.0, assessed=None,
-             hs=0, exempt="", entities=""):
+             hs=0, exempt="", entities="", sale_price=None, sale_date=None, sale_adj=None, rate=None):
     return {"acct": str(acct).strip(), "address": nice(address), "city": nice(city),
             "addr_n": norm(address), "nbhd": (nbhd or "").strip(), "sqft": sqft, "year": year, "value": value,
             "cls": (cls or "").strip(), "pool": pool, "lot": lot, "assessed": assessed if assessed else value,
-            "hs": hs, "exempt": (exempt or "").strip(), "entities": (entities or "").strip()}
+            "hs": hs, "exempt": (exempt or "").strip(), "entities": (entities or "").strip(),
+            "sale_price": sale_price, "sale_date": sale_date, "sale_adj": sale_adj, "rate": rate}
 
 
 class CountyWriter:

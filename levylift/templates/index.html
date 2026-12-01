@@ -5,11 +5,16 @@
 <section class="hero band-ink" aria-labelledby="hero-title">
   <div class="container hero-grid">
     <div class="hero-copy">
-      <p class="pill">Texas homeowners</p>
+      <p class="pill">{% if focus.code == 'OH' %}{{ focus.name }} homeowners: filing is open until {{ focus.deadline }}{% else %}{{ focus.name }} homeowners{% endif %}</p>
+      {% if focus.method == 'sales' %}
+      <h1 id="hero-title">Is your home valued higher than homes like it sold for?</h1>
+      <p class="lede">Check free in 10 seconds against recent sales near you. If your value is too high, get the evidence to challenge it for a flat ${{ C.PRICE }}.</p>
+      {% else %}
       <h1 id="hero-title">Is your home appraised higher than your neighbors'?</h1>
       <p class="lede">Check free in 10 seconds. If it is, get the evidence to protest it for a flat ${{ C.PRICE }}.</p>
+      {% endif %}
       <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off">
-        <label for="q" class="sr-only">Your Texas address</label>
+        <label for="q" class="sr-only">Your home address</label>
         <div class="search-row">
           <input id="q" name="q" type="text" placeholder="Enter your home address" required minlength="3"
                  role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
@@ -20,14 +25,14 @@
       <ul class="hero-points">
         <li>Free check</li><li>No signup</li><li>No share of your savings</li>
       </ul>
-      {% if covered %}<p class="covered">Now covering {% for c in covered %}<a href="{{ url_for('guide', slug=c.guide) }}">{{ c.name }}</a>{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
+      {% for st, cs in by_state %}<p class="covered">{{ st.name }}: {% for c in cs %}<a href="{{ url_for('guide', slug=c.guide) }}">{{ c.name }}</a>{{ ", " if not loop.last }}{% endfor %}{% if not st.open %} <span class="soon">(free check now; packets open {{ st.opens }})</span>{% endif %}</p>{% endfor %}
     </div>
 
     <div class="mock" aria-label="Example result">
       <div class="mock-bar"><span></span><span></span><span></span><em>levylift.com</em></div>
       <div class="mock-body">
         <p class="mock-tag">Example result</p>
-        <p class="mock-addr">7955 Lone Star Cir, Plano</p>
+        <p class="mock-addr">{% if focus.code == 'OH' %}1840 Maple Ridge Dr, Columbus{% else %}7955 Lone Star Cir, Plano{% endif %}</p>
         <p class="mock-label">Estimated savings</p>
         <p class="mock-save">$450 to $910<small> / yr</small></p>
         {{ example|safe }}
@@ -42,9 +47,9 @@
   <div class="container">
     <h2 id="how-title" class="center">Three steps. About 15 minutes of your time.</h2>
     <ol class="steps">
-      <li>{{ icon('search') }}<h3>Check your address</h3><p>See where your value sits against similar homes nearby.</p></li>
-      <li>{{ icon('doc') }}<h3>Get your packet</h3><p>Comparable homes, your requested value and a ready-to-read statement.</p></li>
-      <li>{{ icon('file') }}<h3>File your protest</h3><p>Submit it with the appraisal district. We show you exactly how.</p></li>
+      <li>{{ icon('search') }}<h3>Check your address</h3><p>{% if focus.method == 'sales' %}See your county value next to what similar homes near you actually sold for.{% else %}See where your value sits against similar homes nearby.{% endif %}</p></li>
+      <li>{{ icon('doc') }}<h3>Get your packet</h3><p>{% if focus.method == 'sales' %}Comparable sales, your requested value and a ready-to-read statement.{% else %}Comparable homes, your requested value and a ready-to-read statement.{% endif %}</p></li>
+      <li>{{ icon('file') }}<h3>File it yourself</h3><p>{% if focus.code == 'OH' %}Submit it to your county Board of Revision. We show you exactly how.{% else %}Submit it with the appraisal district. We show you exactly how.{% endif %}</p></li>
     </ol>
   </div>
 </section>
@@ -59,7 +64,7 @@
         <p class="fine">one time, per property<br>no contract</p>
       </div>
       <ul class="ticks">
-        <li>Up to 12 comparable homes</li>
+        <li>{% if focus.method == 'sales' %}Up to 10 recent comparable sales{% else %}Up to 12 comparable homes{% endif %}</li>
         <li>Your requested value, calculated</li>
         <li>A statement to read at your review</li>
         <li>County filing steps and deadline</li>
@@ -77,17 +82,22 @@
 <section class="band-ink season" aria-labelledby="season-title">
   <div class="container season-grid">
     <div>
+      {% if focus.code == 'OH' %}
+      <h2 id="season-title">{{ focus.name }}'s filing window closes {{ focus.deadline }}.</h2>
+      <p>Complaints about your new value are due by March 31. Not ready yet? We'll send you a reminder before the deadline.</p>
+      {% else %}
       <h2 id="season-title">Protest season is short. Don't miss it.</h2>
       <p>We'll email you when your county's new values are out, so you can check and file in time.</p>
+      {% endif %}
       <form method="post" action="{{ url_for('remind') }}" class="inline-form">
         <input type="hidden" name="kind" value="season">
-        <input type="hidden" name="area" value="texas">
+        <input type="hidden" name="area" value="{{ focus.slug }}">
         <input type="hidden" name="next" value="/">
         <input type="email" name="email" placeholder="you@email.com" aria-label="Email" required>
         <button class="btn amber" type="submit" data-track="Lead">Remind me</button>
       </form>
     </div>
-    {{ season_calendar() }}
+    {{ season_calendar(focus) }}
   </div>
 </section>
 
@@ -97,23 +107,27 @@
     <div class="faq">
       <details>
         <summary>Do I need a lawyer or an agent?</summary>
-        <p>No. Texas homeowners can file their own protest and attend the review themselves.</p>
+        <p>No. Homeowners can file their own complaint in Ohio, or their own protest in Texas, and attend the hearing themselves.</p>
       </details>
       <details>
         <summary>How much could I save?</summary>
-        <p>Your result shows an estimated yearly range. Real savings depend on your tax rate, exemptions and the district's decision. A homestead exemption can make savings smaller.</p>
+        <p>Your result shows an estimated yearly range based on your home's own tax bill. Real savings depend on your tax rates, credits and exemptions, and on what the board decides.</p>
       </details>
       <details>
-        <summary>What if my home isn't appraised high?</summary>
+        <summary>What if my home isn't valued too high?</summary>
         <p>We'll tell you, and we won't sell you a packet.</p>
       </details>
       <details>
         <summary>Where does the data come from?</summary>
-        <p>Your county appraisal district's public records. We compare homes in your appraisal neighborhood within 20% of your size and 10 years of your home's age.</p>
+        <p>Your county's public records. In Ohio, we compare your county auditor's value with valid sales of similar homes in your neighborhood from mid-2024 on, adjusted to January 1, 2026. In Texas, we compare appraised values of similar homes in your appraisal neighborhood.</p>
       </details>
       <details>
         <summary>Is this tax or legal advice?</summary>
-        <p>No. It's an estimate and organized public data. You decide whether to protest and file it yourself.</p>
+        <p>No. It's an estimate and organized public data. You decide whether to file, and you file it yourself.</p>
+      </details>
+      <details>
+        <summary>Can a complaint raise my value?</summary>
+        <p>In Ohio, yes: the Board of Revision can raise a value as well as lower it, and your school district can respond to your complaint. That's why we only suggest filing when recent sales clearly back you up. Ohio also generally allows one complaint per property in each three-year cycle.</p>
       </details>
     </div>
   </div>

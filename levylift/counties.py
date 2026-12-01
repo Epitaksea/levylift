@@ -349,3 +349,7 @@ LOADERS = {
     "travis": lambda: load_pacs("travis"),
     "tarrant": lambda: load_pacs("tarrant"),
 }
+
+from counties_ohio import LOADERS as OHIO_LOADERS  # noqa: E402
+
+LOADERS.update(OHIO_LOADERS)
