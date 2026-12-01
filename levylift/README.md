@@ -53,9 +53,32 @@ saving is at least $150. Homes that are high but wouldn't save money (capped or 
 **Each spring:** when the district publishes the new year's certified dataset on data.texas.gov,
 update `source` for Collin in `config.py` (the dataset id and `year`) and `VALUE_YEAR`, then redeploy.
 
+## Ohio: how the check works
+
+Ohio boards decide market value, and they don't credit comparisons with neighbors' values when
+those homes didn't sell. So Ohio checks (Franklin and Hamilton counties, `counties_ohio.py`) use
+sales:
+
+1. **The owner's own purchase.** A valid sale from January 2025 on, at least 5% below the county's
+   value, is used as the requested value. A purchase above the county's value gets a "don't file"
+   warning, because the board can raise values.
+2. **Recent sales of similar homes.** Valid single-parcel sales (as flagged by the auditor) from
+   July 2024 to October 2026, same neighborhood (or wider area if needed), similar size, age and
+   style. Each price is adjusted to January 1, 2026 with a county-wide monthly index built from
+   sale price / last year's value. A home is flagged when its value is at least 10% above the median
+   sale price per square foot and the yearly saving is at least $150.
+
+Values: Franklin's appraisal (CAMA) file already carries tax-year 2026 values. Hamilton's bulk
+files are tax year 2025 until the county rolls them over, so `live.py` reads each home's 2026 value
+from the auditor's website when someone checks it (cached for 3 days). When Hamilton's monthly tax
+file switches to 2026, remove `live_year` from its entry in `config.py`.
+
+Savings use the home's own current tax bill spread over the new value. Per-state settings
+(deadline, steps, whether packets are on sale) are in `STATES` in `config.py`.
+
 ### Render settings for real data
 
-- Build command: `pip install -r requirements.txt && python data.py fetch collin`
+- Build command: `pip install -r requirements.txt && python data.py download`
 - Start command: `gunicorn app:app --bind 0.0.0.0:$PORT`
 
 The download runs during the build, so a failed download fails the build and the old version

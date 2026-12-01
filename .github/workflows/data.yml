@@ -22,6 +22,15 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install openpyxl
+      - name: Start from the current data, so a county whose download fails keeps its old homes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download data-latest -p levylift.db.gz -D /tmp/seed; then
+            gunzip -c /tmp/seed/levylift.db.gz > levylift.db && ls -lh levylift.db
+          else
+            echo "No previous data; building from scratch"
+          fi
       - name: Build the database
         working-directory: levylift
         env:

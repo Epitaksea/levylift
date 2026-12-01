@@ -36,11 +36,10 @@ def fetch(name, url):
 def tab_rows(z, name):
     """Rows of a tab-delimited file inside a zip, as dicts. Handles the byte-order mark."""
     with z.open(name) as f:
-        r = csv.reader(io.TextIOWrapper(f, encoding="utf-8-sig", errors="replace", newline=""),
-                       delimiter="\t", quoting=csv.QUOTE_NONE)
-        head = [h.strip() for h in next(r)]
+        r = csv.reader(io.TextIOWrapper(f, encoding="utf-8-sig", errors="replace", newline=""), delimiter="\t")
+        head = [h.strip().strip('"') for h in next(r)]
         for rec in r:
-            yield {h: v.strip() for h, v in zip(head, rec)}
+            yield {h: v.strip().strip('"').strip() for h, v in zip(head, rec)}
 
 
 def csv_rows(path):
