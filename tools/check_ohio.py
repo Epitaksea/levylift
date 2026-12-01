@@ -6,7 +6,7 @@ sys.path.insert(0, "levylift")
 os.environ.setdefault("DB_PATH", "levylift.db")
 import data, engine  # noqa: E402
 
-N = {"franklin-oh": 300, "hamilton-oh": 300}
+N = {"summit-oh": 400, "cuyahoga-oh": 400}
 random.seed(11)
 c = data.connect()
 os.makedirs("probe", exist_ok=True)
