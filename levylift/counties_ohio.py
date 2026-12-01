@@ -70,7 +70,13 @@ def iso(d):
     if m:
         return f"{m.group(3)}-{int(m.group(1)):02d}-{int(m.group(2)):02d}"
     m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", d)
-    return m.group(0) if m else ""
+    if m:
+        return m.group(0)
+    m = re.match(r"^(\d{1,2})-([A-Za-z]{3})-(\d{4})", d)  # 30-DEC-2010
+    months = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
+    if m and m.group(2).upper() in months:
+        return f"{m.group(3)}-{months.index(m.group(2).upper()) + 1:02d}-{int(m.group(1)):02d}"
+    return ""
 
 
 def time_index(sales, base_value):
@@ -312,4 +318,97 @@ def load_hamilton():
                                 round(rate, 5) if rate and rate < 0.06 else None))
 
 
-LOADERS = {"franklin-oh": load_franklin, "hamilton-oh": load_hamilton}
+# Summit County (Akron). The fiscal office publishes its appraisal (CAMA) tables as zipped CSVs.
+
+SUMMIT = "https://fiscaloffice.summitoh.net/"
+SUMMIT_FILES = {"pardat": "SC705_PARDAT", "dwell": "SC710_DWELL", "aprval": "SC704_APRVAL",
+                "sales": "SC706_SALES", "nxmp": "SC750_NXMPSALES"}
+
+
+def summit_urls():
+    """File names carry a version number (SC705_PARDAT_6.zip) that changes, so read them off the page."""
+    import urllib.request
+    req = urllib.request.Request(SUMMIT + "data-downloads", headers={"User-Agent": "Mozilla/5.0 (LevyLift)"})
+    html = urllib.request.urlopen(req, timeout=60).read().decode("latin-1")
+    urls = {}
+    for key, stem in SUMMIT_FILES.items():
+        found = sorted(set(re.findall(rf"(/sites/default/files/assets/forms/{stem}_(\d+)\.zip)", html)),
+                       key=lambda m: int(m[1]))
+        if not found:
+            raise RuntimeError(f"Summit file {stem} not found on the downloads page")
+        urls[key] = SUMMIT.rstrip("/") + found[-1][0]
+    return urls
+
+
+def zip_csv_rows(path):
+    z = zipfile.ZipFile(path)
+    with z.open(z.namelist()[0]) as f:
+        r = csv.reader(io.TextIOWrapper(f, encoding="latin-1", newline=""))
+        head = [h.strip() for h in next(r)]
+        for rec in r:
+            yield {h: v.strip() for h, v in zip(head, rec)}
+
+
+def load_summit():
+    county = "summit-oh"
+    urls = summit_urls()
+    path = {k: fetch(f"summit-{k}", u) for k, u in urls.items()}
+
+    print("  reading parcels")
+    parcels = {r["PARCEL"]: r for r in zip_csv_rows(path["pardat"])
+               if r.get("CLASS") == "R" and r.get("LUC") in SINGLE_FAMILY}
+    print(f"  {len(parcels):,} single-family parcels")
+    dw = {}
+    for r in zip_csv_rows(path["dwell"]):
+        if r["PARCEL"] in parcels and r.get("CARD") == "1":
+            dw[r["PARCEL"]] = r
+    values = {}
+    for r in zip_csv_rows(path["aprval"]):
+        if r["PARCEL"] in parcels and r.get("SEQ") == "0":
+            yr = r.get("TAXYR", "")
+            if r["PARCEL"] not in values or yr > values[r["PARCEL"]][0]:
+                values[r["PARCEL"]] = (yr, data.num(r.get("APRLAND")) + data.num(r.get("APRBLDG")))
+    # The parcel file has no city: learn each ZIP code's city from the sales file's mailing lines.
+    zip_city = collections.defaultdict(collections.Counter)
+    for r in zip_csv_rows(path["nxmp"]):
+        m = re.match(r"^(.*?)\s+OH\s+(\d{5})", r.get("CITYZIPST", ""))
+        if m:
+            zip_city[m.group(2)][m.group(1).strip()] += 1
+
+    print("  reading sales")
+    sales = {}
+    for r in zip_csv_rows(path["sales"]):
+        pid = r["PARCEL"]
+        if pid not in parcels or r.get("SALEVAL") != "1":  # 1 = valid arm's-length sale
+            continue
+        d, price = iso(r.get("SALEDATE")), data.num(r.get("PRICE"))
+        if not d or price < 20000 or d > date.today().isoformat():
+            continue
+        if pid not in sales or d > sales[pid][1]:
+            sales[pid] = (price, d)
+    print(f"  {len(sales):,} homes with a valid sale on record")
+    base = {pid: v for pid, (_, v) in values.items()}
+    index = time_index({p: s for p, s in sales.items() if in_window(s[1])}, base)
+
+    with data.CountyWriter(county) as w:
+        for pid, p in parcels.items():
+            d = dw.get(pid)
+            sqft = data.num(d.get("SFLA")) if d else 0
+            value = values.get(pid, (None, 0))[1]
+            addr = " ".join(x for x in (p.get("ADRNO"), p.get("ADRADD"), p.get("ADRDIR"), p.get("ADRSTR"),
+                                        p.get("ADRSUF"), p.get("ADRSUF2")) if x)
+            if not d or not sqft or not value or not re.match(r"^\d+\s+\S", addr):
+                w.add(None)
+                continue
+            zc = (p.get("ZIPCD") or "")[:5]
+            city = zip_city[zc].most_common(1)[0][0] if zip_city.get(zc) else ""
+            sale = sales.get(pid)
+            sale_price, sale_date = sale if sale and sale[1] >= OH_SALES_FROM else (None, None)
+            w.add(data.home_row(pid, addr, city, (p.get("NBHDP") or "") + (p.get("NBHDS") or ""), sqft,
+                                data.num(d.get("YRBLT")), value, d.get("STYLE", ""), 0,
+                                data.num(p.get("ACRES")) * 43560, value, 0, "", "",
+                                sale_price, sale_date,
+                                adjust(sale_price, sale_date, index) if sale_price else None, None))
+
+
+LOADERS = {"franklin-oh": load_franklin, "hamilton-oh": load_hamilton, "summit-oh": load_summit}

@@ -88,6 +88,13 @@ COUNTIES = {
                     "filing": "Hamilton County doesn't accept complaints by email: mail it (postmarked by March 31) "
                               "or drop it off at the auditor's office, 138 E Court St, Cincinnati.",
                     "bor_url": "https://hcauditor.org/bor.asp"},
+    "summit-oh": {"name": "Summit County", "state": "OH", "city": "Akron",
+                  "district": "Summit County Fiscal Office", "board": "Summit County Board of Revision",
+                  "tax_rate": 0.019,  # no per-home tax data in the download: a county-typical estimate
+                  "nbhd_wide": 5,  # NBHDP 30100 + NBHDS 018 -> 30100
+                  "filing": "Summit County takes complaints online through its SmartFile system or by mail "
+                            "(postmarked by March 31). Questions: 330-926-2559.",
+                  "bor_url": "https://fiscaloffice.summitoh.net/index.php/board-of-revision-complaint"},
 }
 for _slug, _c in COUNTIES.items():
     _c["slug"] = _slug
