@@ -105,6 +105,10 @@
         <span class="status">Don't file on this one</span>
         <p class="lead-strong">You bought for {{ a.own_sale.price|usd }} on {{ a.own_sale.date|niceday }}, more than the county's value of {{ s.value|usd }}.</p>
         <p class="fine">In Ohio a recent purchase is strong evidence of value, and the Board of Revision can raise a value as well as lower it. A complaint here could backfire.</p>
+        {% elif a.risk == 'own_sale_near' %}
+        <span class="status good">Close to what you paid</span>
+        <p class="lead-strong">You bought for {{ a.own_sale.price|usd }} on {{ a.own_sale.date|niceday }}, close to the county's value of {{ s.value|usd }}.</p>
+        <p class="fine">In Ohio, a recent purchase is usually the strongest evidence of value, so a complaint would be hard to win. Errors in your property record, like wrong square footage, can still be worth raising with the {{ a.county.district }}.</p>
         {% elif sales %}
         <span class="status good">In line with recent sales</span>
         <p class="lead-strong">Your county value looks fair next to what similar homes sold for.</p>

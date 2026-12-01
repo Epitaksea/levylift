@@ -149,7 +149,7 @@ def _sales_comps(c, s, pid, level):
     args = [s["county"], pid, C.OH_SALES_FROM, C.OH_SALES_TO, (s["nbhd"] or "")[:wide] if wide else s["nbhd"],
             s["sqft"] * (0.8 if level == 0 else 0.75), s["sqft"] * (1.2 if level == 0 else 1.25), s["year"],
             15 if level == 0 else 25]
-    if level == 0 and s.get("cls"):
+    if level in (0, 2) and s.get("cls"):  # the wider area only counts homes of the same style
         sql.append("cls=?")
         args.append(s["cls"])
     return [dict(r) for r in c.execute("select * from homes where " + " and ".join(sql), args)]
@@ -191,6 +191,10 @@ def analyze_sales(c, s, pid, county):
         a.update(basis="own_sale", target=round(s["sale_price"], -2))
     elif own and s["sale_price"] > s["value"] * (1 + C.OH_OWN_SALE_PCT):
         a["status"], a["risk"] = "ok", "own_sale_higher"  # a complaint could raise the value
+        return a
+    elif own:
+        # They paid about the county's value recently: the board will weigh that sale over other homes' sales.
+        a["status"], a["risk"] = "ok", "own_sale_near"
         return a
     if not a.get("target"):
         return a
