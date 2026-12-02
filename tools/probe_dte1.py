@@ -19,3 +19,4 @@ for i, p in enumerate(r.pages):
     out.write(f"\n--- page {i+1} text ---\n{p.extract_text()}\n")
 out.close()
 print(open("probe/dte1.txt").read()[:3000])
+
