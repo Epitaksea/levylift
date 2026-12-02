@@ -91,7 +91,7 @@ Savings use the home's own current tax bill spread over the new value. Per-state
 ### Render settings for real data
 
 - Build command: `pip install -r requirements.txt && python data.py download`
-- Start command: `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120` (Render ignores the Procfile; one worker would make visitors wait in line)
+- Start command: `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 120` (Render ignores the Procfile. One process with threads: two processes ran out of memory on the 512 MB plan)
 
 The download runs during the build, so a failed download fails the build and the old version
 stays live.
