@@ -3,7 +3,6 @@ import os, time, urllib.error, urllib.request
 os.makedirs("probe", exist_ok=True)
 lines = []
 paths = ["/", "/healthz", "/home/hamilton-oh-0370002050400"]
-         "/home/cuyahoga-oh-13812015", "/check?q=6501+Windward"]
 for rnd in range(12):
     for p in paths:
         t = time.time()
