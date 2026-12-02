@@ -457,6 +457,26 @@ def build(names):
         sys.exit("No county loaded.")
 
 
+CITIES = DB + ".cities.json"
+
+
+def write_cities():
+    """Save which cities each county's homes are in (a small file), so a failed search can tell
+    "we cover Cincinnati but couldn't find that address" without scanning every home at request time."""
+    import json
+    from collections import Counter
+    n = Counter()
+    c = sqlite3.connect(DB)
+    for county, city in c.execute("select county, city from homes"):
+        if city:
+            n[(county, city)] += 1
+    c.close()
+    rows = [[county, city, k] for (county, city), k in n.items() if k >= 20]
+    with open(CITIES, "w") as f:
+        json.dump(rows, f)
+    print(f"Saved {len(rows)} county cities to {CITIES}")
+
+
 def download():
     """Fetch the prebuilt database. Falls back to downloading Collin directly if that fails."""
     import gzip
@@ -475,6 +495,7 @@ def download():
             raise RuntimeError("the prebuilt database has no homes")
         os.replace(tmp, DB)
         print("Loaded: " + ", ".join(f"{k} {n:,}" for k, n in counts))
+        write_cities()
     except Exception as e:
         print(f"Prebuilt data unavailable ({e}); downloading Collin directly instead.")
         fetch("collin")
@@ -483,6 +504,7 @@ def download():
 if __name__ == "__main__":
     if sys.argv[1:] == ["sample"]:
         sample()
+        write_cities()
     elif sys.argv[1:] == ["download"]:
         download()
     elif len(sys.argv) >= 3 and sys.argv[1] == "build":

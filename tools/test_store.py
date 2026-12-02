@@ -14,6 +14,7 @@ import data  # noqa: E402
 
 config.STATES["TX"]["open"] = True  # the sample homes are Texas, whose packets are off until April
 data.sample()
+data.write_cities()
 import engine, store  # noqa: E402
 from app import app  # noqa: E402
 

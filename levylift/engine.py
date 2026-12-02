@@ -68,10 +68,15 @@ def covered_city(state, city, zipcode=None):
     if not city:
         return None
     if _cities is None:
+        import json
+        import data
         found = {}
-        for r in connect().execute("select county, city, count(*) n from homes group by county, city"):
-            if r["city"] and r["n"] >= 20:
-                found.setdefault((COUNTIES[r["county"]]["state"], norm(r["city"])), r["county"])
+        try:  # written when the data is downloaded; without it, fall back to the plain "not covered" message
+            for county, name, n in sorted(json.load(open(data.CITIES)), key=lambda r: -r[2]):
+                if county in COUNTIES:
+                    found.setdefault((COUNTIES[county]["state"], norm(name)), county)
+        except (OSError, ValueError):
+            pass
         _cities = found
     if state:
         slug = _cities.get((state, city))
