@@ -1,16 +1,19 @@
-"""Live site status: /healthz, the home page, and how long each takes. Output: probe/health.txt"""
+"""Poll the live site for ~12 minutes and record status over time. Output: probe/health.txt"""
 import os, time, urllib.error, urllib.request
 os.makedirs("probe", exist_ok=True)
 lines = []
-for path in ("/healthz", "/", "/admin?token=wrong", "/healthz"):
+for i in range(24):
     t = time.time()
     try:
-        with urllib.request.urlopen("https://levylift.com" + path, timeout=90) as r:
-            code = r.status
+        with urllib.request.urlopen("https://levylift.com/healthz", timeout=60) as r:
+            code, body = r.status, r.read().decode()[:200]
     except urllib.error.HTTPError as e:
-        code = e.code
+        code, body = e.code, e.read().decode("utf-8", "replace")[:80].replace("\n", " ")
     except Exception as e:
-        code = f"{type(e).__name__}: {e}"
-    lines.append(f"{path} -> {code} in {time.time() - t:.1f}s")
+        code, body = type(e).__name__, str(e)[:80]
+    lines.append(f"{time.strftime('%H:%M:%S')} {code} {time.time()-t:.1f}s {body}")
+    print(lines[-1], flush=True)
+    if code == 200 and "stripe_mode" in body:
+        break
+    time.sleep(30)
 open("probe/health.txt", "w").write("\n".join(lines) + "\n")
-print("\n".join(lines))
