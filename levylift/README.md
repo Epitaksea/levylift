@@ -56,9 +56,11 @@ update `source` for Collin in `config.py` (the dataset id and `year`) and `VALUE
 ## Coverage
 
 Texas (waitlist mode until April 2027): Collin, Dallas, Harris, Tarrant, Travis.
-Ohio: Franklin (Columbus), Hamilton (Cincinnati), Summit (Akron), Cuyahoga (Cleveland).
+Ohio: Franklin (Columbus), Hamilton (Cincinnati), Summit (Akron), Cuyahoga (Cleveland), Delaware, Fairfield.
 
-Ohio counties checked but not added: Montgomery and Butler publish no bulk download (a public
+Ohio counties checked but not added: Lorain's public layer is stale (newest sale Jan 2025); Lake's and
+Stark's layers have no living area; Greene's still carries tax-year 2025 values after its 2026 reappraisal;
+Clark publishes nothing free (paid vendors like ReportAll/Regrid sell statewide parcel data). Montgomery and Butler publish no bulk download (a public
 records request would be needed); Lucas needs an account login; Trumbull's ISSG extract URL 404s.
 Smaller counties on the ISSG platform (Ottawa, Logan, ...) publish /api/Document/PublicRecordsExtract.zip
 with a "File Layout.xlsx"; one loader could cover all of them.

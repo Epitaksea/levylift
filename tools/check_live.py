@@ -22,16 +22,16 @@ def text(html, pattern):
 
 os.makedirs("probe", exist_ok=True)
 for _ in range(12):  # wait for a fresh deploy to finish
-    if "Cuyahoga" in get("/ohio")[1]:
+    if "Fairfield" in get("/ohio")[1]:
         break
     time.sleep(60)
 out = open("probe/live_site.txt", "w")
-for path in ("/", "/ohio", "/summit-county-ohio", "/cuyahoga-county-ohio", "/texas"):
+for path in ("/ohio", "/delaware-county-ohio", "/fairfield-county-ohio"):
     code, html = get(path)
     out.write(f"{code} {path} {text(html, r'<title>(.*?)</title>')} | {text(html, r'class=.covered.>(.*?)</p>')}\n")
 
-for q in ("2945 Ivanhoe", "37 New St", "1003 E 178", "480 Parklawn", "1868 Wymore", "126 S Oakley",
-          "1058 Nimitz"):
+for q in ("1289 Wetsell", "277 Robin Pl", "219 Second St, Pleasantville", "7712 Paradisio", "5463 Maple Dr",
+          "11040 Orchard Rd", "416 W Southern Ave, Springfield, OH 45506"):
     code, js = get("/api/suggest?q=" + urllib.parse.quote(q))
     ids = re.findall(r'"id":\s*"([^"]+)"', js)
     if not ids:
