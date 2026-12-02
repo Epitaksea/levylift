@@ -65,6 +65,18 @@ records request would be needed); Lucas needs an account login; Trumbull's ISSG 
 Smaller counties on the ISSG platform (Ottawa, Logan, ...) publish /api/Document/PublicRecordsExtract.zip
 with a "File Layout.xlsx"; one loader could cover all of them.
 
+## Ohio: case strength, condition page
+
+- **Case strength.** When the comparable sales are scattered (middle half spans more than `OH_SCATTER` of
+  the median), the requested value is halfway from the median to the upper quartile, and the result says
+  "good case" instead of "strong". The packet, DTE 1 and hearing script explain the figure.
+- **Condition page.** On the order page the owner checks problems, adds notes and repair quotes, and uploads
+  photos; they get a PDF to attach. Photos are never stored. With `ANTHROPIC_API_KEY` set, the owner can
+  ask for AI-drafted photo descriptions (`CONDITION_MODEL`, default claude-sonnet-5-5), which they edit
+  before the PDF is made.
+- **Summit values.** The fiscal office's value file can already be on the next tax year; the loader uses
+  the latest year up to `VALUE_YEAR`, otherwise the earliest year after it (it logs which).
+
 ## Ohio: how the check works
 
 Ohio boards decide market value, and they don't credit comparisons with neighbors' values when
