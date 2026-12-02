@@ -8,6 +8,7 @@ os.environ["DB_PATH"] = os.path.join(work, "test.db")
 os.environ["DEMO_MODE"] = "1"
 os.environ["ADMIN_TOKEN"] = "test-admin-token"
 os.environ["META_PIXEL_ID"] = "123"
+os.environ["STRIPE_WEBHOOK_SECRET"] = "whsec_test"
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "levylift"))
 import config  # noqa: E402
 import data  # noqa: E402
@@ -84,4 +85,25 @@ h = cl.get("/check", query_string={"q": "99999 Nowhere Ln, Plano, TX 75024"}).da
 expect("find that address" in h and "don.t cover" not in h, "a miss in a covered city isn't called uncovered")
 h = cl.get("/check", query_string={"q": "99999 Nowhere Ln, Plano, OH 45506"}).data.decode()
 expect("don't cover" in h, "a same-named city elsewhere (by ZIP) is still called uncovered")
+try:  # Stripe's own objects (not plain dicts in stripe-python 13+) must parse
+    import stripe
+    from app import session_order
+    so = stripe.StripeObject.construct_from({"id": "cs_test_1", "client_reference_id": pid, "amount_total": 4900,
+                                             "payment_status": "paid", "metadata": {"fix": ""},
+                                             "customer_details": {"email": "a@b.co"}}, "k")
+    expect(session_order(so) == ("cs_test_1", pid, "a@b.co", 4900, "", "paid"), "reads a Stripe checkout session")
+    import hashlib, hmac, json, time
+    body = json.dumps({"id": "evt_1", "object": "event", "type": "checkout.session.completed", "data": {"object": {
+        "id": "cs_test_hook", "object": "checkout.session", "client_reference_id": pid, "amount_total": 4900,
+        "payment_status": "paid", "metadata": {"fix": ""}, "customer_details": {"email": "hook@b.co"}}}})
+    t = str(int(time.time()))
+    sig = hmac.new(b"whsec_test", f"{t}.{body}".encode(), hashlib.sha256).hexdigest()
+    r = cl.post("/stripe/webhook", data=body, headers={"Stripe-Signature": f"t={t},v1={sig}",
+                                                       "Content-Type": "application/json"})
+    o = store.get_order("cs_test_hook")
+    expect(r.status_code == 200 and o and o["email"] == "hook@b.co", "signed webhook records the order")
+    expect(cl.post("/stripe/webhook", data=body, headers={"Stripe-Signature": "t=1,v1=bad"}).status_code == 400,
+           "unsigned webhook is refused")
+except ImportError:
+    print("skip: stripe not installed")
 print("ALL PASSED on", store.counts()["backend"])

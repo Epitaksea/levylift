@@ -73,6 +73,15 @@ def stripe_client():
     return stripe
 
 
+def session_order(s):
+    """The order fields from a Stripe Checkout Session. Newer stripe-python objects aren't dicts (no .get),
+    so convert to a plain dict first."""
+    d = s.to_dict() if hasattr(s, "to_dict") else dict(s)
+    details = d.get("customer_details") or {}
+    return (d.get("id"), d.get("client_reference_id"), details.get("email"), d.get("amount_total"),
+            (d.get("metadata") or {}).get("fix", ""), d.get("payment_status"))
+
+
 def record_order(sid, pid, email, amount, fix=""):
     store.add_order(sid, pid, email, amount, fix)
     order = store.get_order(sid)
@@ -216,10 +225,10 @@ def success():
             s = stripe.checkout.Session.retrieve(sid)
         except Exception:
             s = None
-        if s is not None and s.payment_status == "paid":
-            email = s.customer_details.email if s.customer_details else None
-            order = record_order(sid, s.client_reference_id, email, s.amount_total,
-                                 (s.metadata or {}).get("fix", ""))
+        if s is not None:
+            _, pid, email, amount, fix, status = session_order(s)
+            if status == "paid":
+                order = record_order(sid, pid, email, amount, fix)
     if not order:
         return render_template("message.html", title="We couldn't confirm that payment",
                                body="If you were charged, reply to your Stripe receipt or email us and we'll "
@@ -255,11 +264,9 @@ def stripe_webhook():
     except Exception:
         abort(400)
     if event["type"] == "checkout.session.completed":
-        s = event["data"]["object"]
-        if s["payment_status"] == "paid":
-            details = s["customer_details"]
-            record_order(s["id"], s["client_reference_id"], details["email"] if details else None,
-                         s["amount_total"], (s.get("metadata") or {}).get("fix", ""))
+        sid, pid, email, amount, fix, status = session_order(event["data"]["object"])
+        if status == "paid":
+            record_order(sid, pid, email, amount, fix)
     return "", 200
 
 
