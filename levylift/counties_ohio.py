@@ -364,14 +364,17 @@ def load_summit():
         if r["PARCEL"] in parcels and r.get("CARD") == "1":
             dw[r["PARCEL"]] = r
     values = {}
-    want = str(C.VALUE_YEAR)  # the file can already carry next year's rows; use the value being appealed
+    want = str(C.VALUE_YEAR)  # the file can already carry next year's rows; prefer the year being appealed
+
+    def better(new, old):  # the latest year up to `want`; otherwise the earliest year after it
+        return (old is None or (new <= want and (old > want or new > old)) or (new > want and old > want and new < old))
     for r in zip_csv_rows(path["aprval"]):
         if r["PARCEL"] in parcels and r.get("SEQ") == "0":
             yr = r.get("TAXYR", "")
-            if yr > want:
-                continue
-            if r["PARCEL"] not in values or yr > values[r["PARCEL"]][0]:
+            if better(yr, values.get(r["PARCEL"], (None,))[0]):
                 values[r["PARCEL"]] = (yr, data.num(r.get("APRLAND")) + data.num(r.get("APRBLDG")))
+    years = collections.Counter(y for y, _ in values.values())
+    print(f"  value tax years used: {dict(years)}")
     # The parcel file has no city: learn each ZIP code's city from the sales file's mailing lines.
     zip_city = collections.defaultdict(collections.Counter)
     for r in zip_csv_rows(path["nxmp"]):
