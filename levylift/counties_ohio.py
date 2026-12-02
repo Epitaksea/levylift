@@ -541,7 +541,8 @@ def load_delaware():
     print(f"  {len(raw):,} single-family parcels")
     rows, sales = [], {}
     for r in raw:
-        acct = f"{r['MAPSHEET']}-{r['SUBPARCEL']}"
+        # The layer has no parcel number; map sheet + street address is unique per home and stable between builds.
+        acct = f"{r['MAPSHEET']}-{r['SUBPARCEL']}-{data.norm(r.get('ADDR1') or '').replace(' ', '')}"
         city = (r.get("ADDR2") or "").split(",")[0].strip()
         value = data.num(r.get("MARKET_TOT"))
         rows.append({"acct": acct, "addr": (r.get("ADDR1") or "").strip(), "city": city, "nbhd": r.get("NGHBRHDCD") or "",
