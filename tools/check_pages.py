@@ -12,7 +12,12 @@ def get(path, data=None):
         r = op.open(req, timeout=90); return r.status, r.headers.get("Location"), r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, e.headers.get("Location"), e.read().decode("utf-8", "replace")
-for p in ["/healthz", "/check?q=" + urllib.parse.quote("734 Kossuth Ct, Cincinnati, OH 45203"),
+import time
+for _ in range(25):  # wait for the new deploy: the miss page stops failing
+    if get("/check?q=" + urllib.parse.quote("734 Kossuth Ct, Cincinnati, OH 45203"))[0] == 404:
+        break
+    time.sleep(40)
+for p in ["/healthz", "/check?q=" + urllib.parse.quote("1 Foo St, Springfield, OH 45506"), "/check?q=" + urllib.parse.quote("734 Kossuth Ct, Cincinnati, OH 45203"),
           "/check?q=6501+Windward", "/api/suggest?q=6501+Windward", "/home/hamilton-oh-0370002050400",
           "/home/cuyahoga-oh-13812015", "/home/franklin-oh-010-144044-00", "/success?session_id=cs_test_bogus"]:
     code, loc, body = get(p)
