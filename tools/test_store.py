@@ -73,5 +73,10 @@ email = order["email"] or ""
 r = cl.get("/admin?token=test-admin-token&email=" + email)
 links = re.findall(r'href="[^"]*(/packet/[^"]+)"', r.data.decode())
 expect(r.status_code == 200 and links, "order lookup finds the order and makes a packet link")
+expect("fbq" not in r.data.decode(), "no ad pixel on the order lookup page")
 expect(cl.get(links[0].replace("&amp;", "&")).data == first.data, "the resend link downloads the same packet")
+from app import app as _a, order_view  # noqa: E402
+with _a.app_context():
+    v = order_view({"pid": "hamilton-oh-0123456789", "session_id": "x", "label": "1 Main St"})
+expect(v["state"]["code"] == "OH" and v["county"]["name"].startswith("Hamilton"), "a missing Ohio home keeps Ohio steps")
 print("ALL PASSED on", store.counts()["backend"])

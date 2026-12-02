@@ -311,7 +311,8 @@ def admin():
     for o in orders:
         o["link"] = C.BASE_URL + url_for("packet", token=signer.dumps({"sid": o["session_id"]}))
     return render_template("admin.html", orders=orders, email=email, token=request.args["token"],
-                           counts=store.counts(), leads=store.recent_leads(50) if not email else [])
+                           counts=store.counts(), leads=store.recent_leads(50) if not email else [],
+                           private_page=True)  # no ad pixel: the URL holds the token and buyer emails
 
 
 @app.get("/texas")
