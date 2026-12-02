@@ -20,3 +20,4 @@ for i, p in enumerate(r.pages):
 out.close()
 print(open("probe/dte1.txt").read()[:3000])
 
+
