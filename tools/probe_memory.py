@@ -2,7 +2,7 @@
 Output: probe/memory.txt"""
 import os, subprocess, sys, time, urllib.parse, urllib.request, threading
 os.makedirs("probe", exist_ok=True)
-sys.path.insert(0, "levylift")
+sys.path.insert(0, os.path.abspath("levylift"))
 os.chdir("levylift")
 import data
 data.download()
