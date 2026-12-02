@@ -11,9 +11,20 @@ import data
 data.download()
 from app import app, signer
 import store
+import config, engine
 cl = app.test_client()
-r = cl.post(f"/checkout/{PID}")
 out = open(os.path.join(root, "probe/preview.txt"), "w")
+a = engine.analyze(PID)
+out.write(f"{PID}: status={a and a['status']} demo={config.DEMO_MODE} pct={a and a.get('pct')}\n")
+if not a or a["status"] != "flag":
+    for row in data.connect().execute("select id from homes where county='hamilton-oh' and city='Cincinnati' "
+                                      "order by random() limit 200"):
+        b = engine.analyze(row["id"])
+        if b and b["status"] == "flag" and b.get("basis") != "own_sale":
+            out.write(f"using {row['id']} ({b['label']}) instead\n")
+            PID = row["id"]
+            break
+r = cl.post(f"/checkout/{PID}")
 out.write(f"checkout: {r.status_code} {r.headers.get('Location')}\n")
 sid = r.headers["Location"].split("session_id=")[1]
 tok = signer.dumps({"sid": sid})
