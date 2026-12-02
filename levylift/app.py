@@ -75,8 +75,25 @@ def stripe_client():
 def record_order(sid, pid, email, amount, fix=""):
     store.add_order(sid, pid, email, amount, fix)
     order = store.get_order(sid)
-    ensure_packet(order)
+    try:
+        ensure_packet(order)
+    except Exception:  # the order is saved; the packet can still be made at download time
+        app.logger.exception("Order %s: packet build failed", sid)
     return order
+
+
+def order_view(order):
+    """What the success page needs about a paid order, even if the home has since left the data."""
+    try:
+        a = analyze(order["pid"], fix_from_str(order.get("fix")))
+    except Exception:
+        app.logger.exception("Order %s: analysis failed", order["session_id"])
+        a = None
+    if a:
+        return a
+    slug = next((k for k in sorted(C.COUNTIES, key=len, reverse=True) if order["pid"].startswith(k + "-")), "collin")
+    county = C.COUNTIES[slug]
+    return {"label": order.get("label") or "Your home", "county": county, "state": C.STATES[county["state"]]}
 
 
 def get_order(sid):
@@ -196,9 +213,9 @@ def success():
         return render_template("message.html", title="We couldn't confirm that payment",
                                body="If you were charged, reply to your Stripe receipt or email us and we'll "
                                     "send your packet."), 402
-    a = analyze(order["pid"], fix_from_str(order.get("fix")))
     token = signer.dumps({"sid": sid})
-    return render_template("success.html", a=a, token=token, order=order)
+    return render_template("success.html", a=order_view(order), token=token, order=order,
+                           count_sale=store.first_view(sid))
 
 
 @app.get("/packet/<token>")
@@ -250,14 +267,51 @@ def remind():
     return redirect(back + ("#signed-up" if "#" not in back else ""))
 
 
+_price_ok = None
+
+
+def price_matches():
+    """Whether the Stripe price equals the site price (None when Stripe isn't set up). Checked once."""
+    global _price_ok
+    if _price_ok is None and C.STRIPE_SECRET_KEY and C.STRIPE_PRICE_ID:
+        try:
+            import stripe
+            stripe.api_key = C.STRIPE_SECRET_KEY
+            _price_ok = stripe.Price.retrieve(C.STRIPE_PRICE_ID).unit_amount == C.PRICE * 100
+        except Exception as e:
+            app.logger.error("Couldn't read the Stripe price: %s", e)
+            return False
+    return _price_ok
+
+
 @app.get("/healthz")
 def healthz():
-    """Shows where orders and signups are being saved (postgres in production), without any data."""
+    """The setup checklist, live: storage should be postgres, demo false, and Stripe set up with the right
+    price. Shows no data or secrets."""
+    info = {"storage": "postgres" if store.PG else ("misconfigured" if store.MISCONFIGURED else "sqlite"),
+            "demo": C.DEMO_MODE, "stripe_configured": bool(C.STRIPE_SECRET_KEY and C.STRIPE_PRICE_ID),
+            "webhook_configured": bool(C.STRIPE_WEBHOOK_SECRET), "price_matches": price_matches()}
     try:
-        return jsonify(ok=True, storage=store.counts()["backend"])
+        store.counts()
     except Exception as e:
         app.logger.error("Storage check failed: %s", e)
-        return jsonify(ok=False, storage="error"), 500
+        info["storage"] = "error"
+    info["ok"] = (info["storage"] == "postgres" and not info["demo"] and info["stripe_configured"]
+                  and info["webhook_configured"] and info["price_matches"] is True)
+    return jsonify(info), (200 if info["storage"] not in ("error", "misconfigured") else 500)
+
+
+@app.get("/admin")
+def admin():
+    """The owner's lookup: find a buyer's order by email and copy a fresh packet link. Needs ADMIN_TOKEN."""
+    if not C.ADMIN_TOKEN or not secrets.compare_digest(request.args.get("token", ""), C.ADMIN_TOKEN):
+        abort(404)
+    email = request.args.get("email", "").strip()
+    orders = store.find_orders(email)
+    for o in orders:
+        o["link"] = C.BASE_URL + url_for("packet", token=signer.dumps({"sid": o["session_id"]}))
+    return render_template("admin.html", orders=orders, email=email, token=request.args["token"],
+                           counts=store.counts(), leads=store.recent_leads(50) if not email else [])
 
 
 @app.get("/texas")
@@ -289,7 +343,7 @@ def privacy():
 
 @app.get("/robots.txt")
 def robots():
-    return Response(f"User-agent: *\nDisallow: /home/\nDisallow: /packet/\nDisallow: /success\n"
+    return Response(f"User-agent: *\nDisallow: /home/\nDisallow: /packet/\nDisallow: /success\nDisallow: /admin\n"
                     f"Sitemap: {C.BASE_URL}/sitemap.xml\n", mimetype="text/plain")
 
 

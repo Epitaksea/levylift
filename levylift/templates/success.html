@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Your evidence packet | Levy Lift{% endblock %}
-{% block pixel %}fbq('track', 'Purchase', {value: {{ (order.amount or C.PRICE * 100) / 100 }}, currency: 'USD'});{% endblock %}
+{% block pixel %}{% if count_sale %}fbq('track', 'Purchase', {value: {{ (order.amount or C.PRICE * 100) / 100 }}, currency: 'USD'}, {eventID: '{{ order.session_id }}'});{% endif %}{% endblock %}
 {% block main %}
 <div class="narrow">
   <h1 style="font-size:clamp(30px,4.6vw,46px)">Your packet is ready.</h1>

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Orders | Levy Lift{% endblock %}
+{% block main %}
+<div class="narrow">
+  <h1 style="font-size:32px">Orders</h1>
+  <p class="fine">{{ counts.orders }} orders and {{ counts.leads }} email signups, stored in {{ counts.backend }}.</p>
+  <form method="get" class="inline-form">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="email" name="email" value="{{ email }}" placeholder="Buyer's email" aria-label="Buyer's email">
+    <button class="btn secondary" type="submit">Find</button>
+  </form>
+  {% if orders %}
+  <table class="comp-list">
+    <thead><tr><th>When</th><th>Email</th><th>Home</th><th>Paid</th><th>Packet link</th></tr></thead>
+    <tbody>
+    {% for o in orders %}<tr><td>{{ o.created|string|truncate(16, True, '') }}</td><td>{{ o.email or '—' }}</td><td>{{ o.label or o.pid }}</td><td>{{ (o.amount or 0) / 100 }}</td><td><a href="{{ o.link }}">Download</a> (copy to send; works 120 days)</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>No orders{{ ' for ' ~ email if email }}.</p>{% endif %}
+  {% if leads %}
+  <h2 style="font-size:22px;margin-top:32px">Latest email signups</h2>
+  <table class="comp-list">
+    <thead><tr><th>When</th><th>Email</th><th>Kind</th><th>Area</th></tr></thead>
+    <tbody>{% for l in leads %}<tr><td>{{ l.created|string|truncate(16, True, '') }}</td><td>{{ l.email }}</td><td>{{ l.kind }}</td><td>{{ l.area }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+</div>
+{% endblock %}

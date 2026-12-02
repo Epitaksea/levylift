@@ -154,4 +154,5 @@ STRIPE_PRICE_ID = os.getenv("STRIPE_PRICE_ID", "")
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
 META_PIXEL_ID = os.getenv("META_PIXEL_ID", "")
 CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "hello@levylift.com")
+ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")  # opens /admin, the owner's order and signup lookup
 DEMO_MODE = os.getenv("DEMO_MODE") == "1"  # skips payment. Never turn on in production.

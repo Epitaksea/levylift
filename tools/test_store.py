@@ -6,6 +6,8 @@ import os, re, sys, tempfile
 work = tempfile.mkdtemp()
 os.environ["DB_PATH"] = os.path.join(work, "test.db")
 os.environ["DEMO_MODE"] = "1"
+os.environ["ADMIN_TOKEN"] = "test-admin-token"
+os.environ["META_PIXEL_ID"] = "123"
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "levylift"))
 import config  # noqa: E402
 import data  # noqa: E402
@@ -36,6 +38,8 @@ expect(order and order["pid"] == pid, "order saved")
 expect(order.get("packet") and order["packet"][:4] == b"%PDF", "packet PDF saved with the order")
 
 h = cl.get(f"/success?session_id={sid}").data.decode()
+expect("'Purchase'" in h, "first success view counts the sale for ads")
+expect("'Purchase'" not in cl.get(f"/success?session_id={sid}").data.decode(), "a revisit doesn't count it again")
 tok = re.search(r'/packet/([^"]+)"', h).group(1)
 first = cl.get(f"/packet/{tok}")
 expect(first.status_code == 200 and first.data == order["packet"], "download serves the saved packet")
@@ -47,6 +51,13 @@ expect(engine.analyze(pid)["status"] != "flag", "home no longer flags after the 
 again = cl.get(f"/packet/{tok}")
 expect(again.status_code == 200 and again.data == first.data, "customer still gets the same packet")
 
+# The home disappears from the data entirely: the paid customer's pages must still work.
+c.execute("delete from homes where id=?", (pid,))
+c.commit()
+r = cl.get(f"/success?session_id={sid}")
+expect(r.status_code == 200 and "/packet/" in r.data.decode(), "success page works after the home leaves the data")
+expect(cl.get(f"/packet/{tok}").data == first.data, "packet still downloads after the home leaves the data")
+
 store.add_order(sid, pid, "x@y.com", 4900)  # repeat delivery of the same Stripe event
 expect(store.counts()["orders"] == 1, "a repeated order is stored once")
 
@@ -54,4 +65,13 @@ r = cl.post("/remind", data={"email": "test@example.com", "kind": "waitlist", "a
 expect(r.status_code == 302 and store.counts()["leads"] == 1, "email signup saved")
 r = cl.get("/healthz")
 expect(r.status_code == 200 and r.json["storage"] == store.counts()["backend"], "health check reports the backend")
+expect(r.json["demo"] is True and r.json["ok"] is False and r.json["stripe_configured"] is False,
+       "health check flags demo mode and missing Stripe as not ready")
+expect(cl.get("/admin").status_code == 404 and cl.get("/admin?token=wrong").status_code == 404,
+       "order lookup is hidden without the admin token")
+email = order["email"] or ""
+r = cl.get("/admin?token=test-admin-token&email=" + email)
+links = re.findall(r'href="[^"]*(/packet/[^"]+)"', r.data.decode())
+expect(r.status_code == 200 and links, "order lookup finds the order and makes a packet link")
+expect(cl.get(links[0].replace("&amp;", "&")).data == first.data, "the resend link downloads the same packet")
 print("ALL PASSED on", store.counts()["backend"])

@@ -8,13 +8,22 @@ or break a packet someone already paid for.
 import os
 import sqlite3
 
+import re
+
 URL = os.getenv("DATABASE_URL", "").strip()
+_m = re.search(r"(postgres(?:ql)?://\S+?)['\"]?(?:\s|$)", URL)  # also accepts a pasted "psql '...'" line
+if _m:
+    URL = _m.group(1)
 PG = URL.startswith(("postgres://", "postgresql://"))
+# DATABASE_URL is set but isn't a Postgres address: refuse to quietly fall back to temporary storage.
+MISCONFIGURED = bool(URL) and not PG
 
 _ready = False
 
 
 def _conn():
+    if MISCONFIGURED:
+        raise RuntimeError("DATABASE_URL is set but isn't a postgresql:// address")
     if PG:
         import psycopg
         from psycopg.rows import dict_row
@@ -30,6 +39,7 @@ def _sql(q):
 
 
 def _run(q, args=(), fetch=False):
+    """Runs one statement. Returns the rows when fetch is true, otherwise how many rows changed."""
     global _ready
     c = _conn()
     try:
@@ -40,7 +50,7 @@ def _run(q, args=(), fetch=False):
         rows = cur.fetchall() if fetch else None
         if not PG:
             c.commit()
-        return [dict(r) for r in rows] if rows is not None else None
+        return [dict(r) for r in rows] if fetch else cur.rowcount
     finally:
         c.close()
 
@@ -49,12 +59,12 @@ def _schema(c):
     blob = "bytea" if PG else "blob"
     c.execute(f"""create table if not exists orders(session_id text primary key, pid text, email text,
                   amount integer, created timestamp default current_timestamp, fix text, packet {blob},
-                  label text)""")
+                  label text, viewed integer)""")
     c.execute("""create table if not exists leads(email text, pid text, area text, kind text,
                  created timestamp default current_timestamp)""")
     if not PG:  # older SQLite files: add the newer columns in place
         cols = [r[1] for r in c.execute("pragma table_info(orders)")]
-        for col, kind in (("fix", "text"), ("packet", "blob"), ("label", "text")):
+        for col, kind in (("fix", "text"), ("packet", "blob"), ("label", "text"), ("viewed", "integer")):
             if col not in cols:
                 c.execute(f"alter table orders add column {col} {kind}")
         c.commit()
@@ -81,6 +91,20 @@ def save_packet(sid, pdf, label):
     _run("update orders set packet=?, label=? where session_id=? and packet is null", (pdf, label, sid))
 
 
+def first_view(sid):
+    """True the first time an order's success page is shown (so the ad pixel counts each sale once)."""
+    return _run("update orders set viewed=1 where session_id=? and viewed is null", (sid,)) == 1
+
+
+def find_orders(email=""):
+    """For the owner's lookup page: orders by buyer email, or the 50 most recent."""
+    cols = "session_id, pid, email, amount, created, label"
+    if email:
+        return _run(f"select {cols} from orders where lower(email)=lower(?) order by created desc", (email,),
+                    fetch=True)
+    return _run(f"select {cols} from orders order by created desc limit 50", fetch=True)
+
+
 def add_lead(email, pid, area, kind):
     _run("insert into leads(email, pid, area, kind) values(?,?,?,?)", (email, pid, area, kind))
 
@@ -90,3 +114,7 @@ def counts():
     o = _run("select count(*) as n from orders", fetch=True)[0]["n"]
     l = _run("select count(*) as n from leads", fetch=True)[0]["n"]
     return {"backend": "postgres" if PG else "sqlite", "orders": o, "leads": l}
+
+
+def recent_leads(limit=200):
+    return _run(f"select email, area, kind, created from leads order by created desc limit {int(limit)}", fetch=True)

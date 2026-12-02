@@ -144,10 +144,16 @@ Set `META_PIXEL_ID`. The site sends:
 
 ## Deploy
 
-Render or Railway both work: connect the folder (via GitHub), set the environment variables above,
-and the `Procfile` starts the app. **Attach a persistent disk or volume** and set `DB_PATH` to a file on
-it (for example `/data/levylift.db`), or your orders and emails disappear on every redeploy. Run
-`python data.py load ...` once on the server. Then point levylift.com's DNS at the host.
+Render: connect the repo, Root Directory `levylift/`, set the environment variables above. Orders and
+email signups go to Postgres: set `DATABASE_URL` to a free Neon (or Render Postgres) connection string.
+Without it they'd sit on Render's temporary disk and vanish on every deploy. Each order keeps its exact PDF.
+
+Check `https://levylift.com/healthz`. Ready to take money when it shows `"ok": true`, which means:
+storage `postgres`, demo `false`, Stripe key and price set, webhook secret set, and the Stripe price equal
+to `PRICE`.
+
+`ADMIN_TOKEN` (a long random string) opens `/admin?token=...`: look up a buyer by email and copy a
+fresh packet link to resend, plus the latest email signups.
 
 ## Before taking real money
 
@@ -166,6 +172,6 @@ it (for example `/data/levylift.db`), or your orders and emails disappear on eve
 - Savings use one flat tax rate and ignore homestead caps, so some estimates will be too high. The site
   and packet say so.
 - Values checked before spring are last year's. Load new values as soon as the district publishes them.
-- No email sending yet. Reminder signups land in the `leads` table; export them to an email tool.
+- No email sending yet. Reminder signups land in the `leads` table (see /admin); export them to an email tool.
 - Purchases are recovered by Stripe receipt plus the 120-day download link; there's no account login.
 - Basic protections only: no rate limiting or CSRF tokens yet.
