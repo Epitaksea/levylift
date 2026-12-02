@@ -11,6 +11,7 @@ from flask import (Flask, abort, flash, jsonify, redirect, render_template, requ
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 import chart
+import condition
 import dte1
 import config as C
 import store
@@ -19,6 +20,7 @@ from engine import analyze, covered_city, find, fix_from_str, fix_str, parse_fix
 from packet import build
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 80 * 1024 * 1024  # condition photos
 
 app.secret_key = C.SECRET_KEY
 signer = URLSafeTimedSerializer(C.SECRET_KEY, salt="packet")
@@ -253,6 +255,7 @@ def success():
                                     "send your packet."), 402
     token = signer.dumps({"sid": sid})
     return render_template("success.html", a=order_view(order), token=token, order=order,
+                           issues=condition.ISSUES, ai_photos=bool(condition.API_KEY),
                            count_sale=store.first_view(sid))
 
 
@@ -288,6 +291,30 @@ def dte1_form(token):
                     f.get("contact", "").strip()[:120])
     return send_file(BytesIO(pdf), mimetype="application/pdf", as_attachment=True,
                      download_name="DTE-1-complaint-filled.pdf")
+
+
+@app.post("/packet/<token>/condition")
+def condition_pdf(token):
+    """Condition evidence (checklist + photos) as a PDF. Photos are processed in memory, never stored."""
+    try:
+        data = signer.loads(token, max_age=TOKEN_DAYS * 86400)
+    except (BadSignature, SignatureExpired):
+        abort(404)
+    order = get_order(data.get("sid", ""))
+    if not order:
+        abort(404)
+    if order.get("form"):  # Ohio orders keep their parcel number with the filled DTE 1
+        parcel, label = json.loads(order["form"]).get("ParcelRow1", ""), order.get("label") or "Your home"
+    else:
+        from engine import parcel_number
+        home = order_view(order)
+        parcel = parcel_number(home["subject"]) if home.get("subject") else ""
+        label = order.get("label") or home["label"]
+    pdf, err = condition.from_request(request.form, request.files, label, parcel)
+    if err:
+        return render_template("message.html", title="Nothing to add yet", body=err), 400
+    return send_file(BytesIO(pdf), mimetype="application/pdf", as_attachment=True,
+                     download_name="condition-evidence.pdf")
 
 
 @app.post("/stripe/webhook")

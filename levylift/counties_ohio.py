@@ -18,6 +18,7 @@ import zipfile
 from datetime import date, datetime
 
 import data
+import config as C
 from config import OH_LIEN_DATE, OH_SALES_FROM, OH_SALES_TO
 
 csv.field_size_limit(sys.maxsize)
@@ -363,9 +364,12 @@ def load_summit():
         if r["PARCEL"] in parcels and r.get("CARD") == "1":
             dw[r["PARCEL"]] = r
     values = {}
+    want = str(C.VALUE_YEAR)  # the file can already carry next year's rows; use the value being appealed
     for r in zip_csv_rows(path["aprval"]):
         if r["PARCEL"] in parcels and r.get("SEQ") == "0":
             yr = r.get("TAXYR", "")
+            if yr > want:
+                continue
             if r["PARCEL"] not in values or yr > values[r["PARCEL"]][0]:
                 values[r["PARCEL"]] = (yr, data.num(r.get("APRLAND")) + data.num(r.get("APRBLDG")))
     # The parcel file has no city: learn each ZIP code's city from the sales file's mailing lines.
@@ -400,8 +404,11 @@ def load_summit():
             if not d or not sqft or not value or not re.match(r"^\d+\s+\S", addr):
                 w.add(None)
                 continue
-            zc = (p.get("ZIPCD") or "")[:5]
-            city = zip_city[zc].most_common(1)[0][0] if zip_city.get(zc) else ""
+            # The parcel file's city is in UDATE1 and its ZIP in USER2 (ZIPCD holds something else).
+            city = (p.get("UDATE1") or "").strip()
+            if not re.fullmatch(r"[A-Za-z .'-]{3,}", city):
+                zc = (p.get("USER2") or "")[:5]
+                city = zip_city[zc].most_common(1)[0][0] if zip_city.get(zc) else ""
             sale = sales.get(pid)
             sale_price, sale_date = sale if sale and sale[1] >= OH_SALES_FROM else (None, None)
             w.add(data.home_row(pid, addr, city, (p.get("NBHDP") or "") + (p.get("NBHDS") or ""), sqft,
@@ -569,7 +576,10 @@ def load_fairfield():
     for r in raw:
         addr = " ".join(str(x).strip() for x in (r.get("ADRNO"), r.get("ADRDIR"), r.get("ADRSTR"), r.get("ADRSUF"),
                                                 r.get("ADRSUF2")) if str(x or "").strip())
-        city = (r.get("MCITYNAME") or "").strip() if r.get("MSTATECODE") == "OH" else ""  # mailing city
+        # The layer has only the owner's mailing city. Trust it when the owner gets mail at the home itself;
+        # other homes take their neighborhood's most common city below.
+        same = data.norm(r.get("MADDR1") or "") == data.norm(r.get("PADDR1") or "")
+        city = (r.get("MCITYNAME") or "").strip() if r.get("MSTATECODE") == "OH" and same else ""
         value = data.num(r.get("APPRVAL"))
         rows.append({"acct": r["PARID"], "addr": addr, "city": city, "nbhd": (r.get("NBHD") or "").strip(),
                      "sqft": data.num(r.get("SFLA")), "year": data.num(r.get("YRBLT")), "value": value,
@@ -579,6 +589,13 @@ def load_fairfield():
                 and in_window(d):  # 0 = valid sale, 2 = land and building
             sales[r["PARID"]] = (price, d)
     print(f"  {len(sales):,} valid sales in the window")
+    by_nbhd = collections.defaultdict(collections.Counter)
+    for r in rows:
+        if r["city"]:
+            by_nbhd[r["nbhd"]][r["city"]] += 1
+    for r in rows:
+        if not r["city"] and by_nbhd.get(r["nbhd"]):
+            r["city"] = by_nbhd[r["nbhd"]].most_common(1)[0][0]
     write_rows("fairfield-oh", rows, sales)
 
 

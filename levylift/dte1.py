@@ -24,14 +24,16 @@ def fields_for(a):
     """The form's fields for an Ohio analysis, as a plain dict (saved with the order)."""
     s, county = a["subject"], a["county"]
     value, target = float(s["value"]), float(a["target"])
+    from engine import parcel_number
+    parcel = parcel_number(s)
     f = {
         "Tax year": str(VALUE_YEAR),
         "County": county["name"].replace(" County", ""),
         "Complaint": "/Original",
-        "6 Parcel numbers from tax billRow1": str(s["acct"]),
+        "6 Parcel numbers from tax billRow1": parcel,
         "Address of propertyRow1": a["label"],
         "7. Principal use of property": "Residential: single-family home",
-        "ParcelRow1": str(s["acct"]),
+        "ParcelRow1": parcel,
         "ColumnARow1": _money(target),
         "Column B Current Value Full Market ValueRow1": _money(value),
         "ColumnCRow1": "-" + _money(value - target),
@@ -46,11 +48,9 @@ def fields_for(a):
         f["Unknown  If yes show date of sale"] = _date(own["date"])
         f["and sale price"] = f"{own['price']:,.0f}"
     else:
+        from engine import sales_math
         f["9 The requested change in value is justified for the following reasons"] = (
-            f"{len(a['comps'])} recent valid, arm's-length sales of comparable homes in the same appraisal area sold "
-            f"for a median of ${a['median_psf']:,.0f} per square foot (adjusted to January 1, {VALUE_YEAR}). The "
-            f"property is valued at ${s['psf']:,.0f} per square foot. Applied to its {s['sqft']:,.0f} square feet, "
-            f"the sales show a market value of {_money(target)}. See attached evidence.")
+            "Recent sales: " + sales_math(a) + " See attached evidence.")
     return f
 
 

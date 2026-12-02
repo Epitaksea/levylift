@@ -1,0 +1,158 @@
+"""Condition evidence: the owner's checklist of problems and their photos, laid out as a PDF to attach to
+the complaint. County values assume average condition; a board can lower a value for real, documented
+problems (an old roof, water in the basement, an original kitchen).
+
+Photos are processed in memory and never stored. When ANTHROPIC_API_KEY is set, Claude drafts a short,
+factual caption for each photo and a summary; the owner reviews them before filing.
+"""
+import base64
+import json
+import os
+import urllib.request
+from datetime import date
+from io import BytesIO
+from xml.sax.saxutils import escape as esc
+
+from PIL import Image, ImageOps
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.units import inch
+from reportlab.platypus import Image as RLImage, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+from config import BRAND
+from packet import INK, PAPER, RULE, S, _footer, money
+
+ISSUES = [
+    ("roof", "Roof is old, leaking or needs replacing"),
+    ("water", "Water in the basement, foundation cracks or settling"),
+    ("kitchen", "Kitchen is original or badly dated"),
+    ("baths", "Bathrooms are original or badly dated"),
+    ("systems", "Furnace, A/C, water heater, electrical or plumbing is old or failing"),
+    ("windows", "Windows, siding or exterior need replacing"),
+    ("structure", "Structural problems: sagging floors, walls or porch"),
+    ("other", "Something else that lowers the value"),
+]
+MAX_PHOTOS = 12
+API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+MODEL = os.getenv("CONDITION_MODEL", "claude-sonnet-5-5")
+
+
+def _jpeg(raw, size=1600):
+    """A phone photo, upright and shrunk, as JPEG bytes (or None if it isn't an image we can read)."""
+    try:
+        im = ImageOps.exif_transpose(Image.open(BytesIO(raw)))
+        im = im.convert("RGB")
+        im.thumbnail((size, size))
+        buf = BytesIO()
+        im.save(buf, "JPEG", quality=82)
+        return buf.getvalue(), im.size
+    except Exception:
+        return None
+
+
+def ai_captions(photos, issues, label):
+    """Claude's captions for each photo plus a summary, or None (no key, or the call failed)."""
+    if not API_KEY or not photos:
+        return None
+    checked = "; ".join(t for k, t, note, cost in issues) or "none checked"
+    content = []
+    for i, (jpg, _, cap) in enumerate(photos, 1):
+        small = _jpeg(jpg, 1000)[0]
+        content += [{"type": "text", "text": f"Photo {i}. Owner's caption: {cap or '(none)'}"},
+                    {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                                 "data": base64.b64encode(small).decode()}}]
+    content.append({"type": "text", "text": (
+        f"These are a homeowner's photos of {label}, for a property tax valuation appeal. Problems they "
+        f"checked: {checked}.\n\nFor each photo, write one factual sentence describing the condition issue that "
+        "is visible and could lower market value (for example: dated cabinets and laminate counters; water "
+        "staining on the basement wall; missing and curled shingles). Describe only what is visible. Don't guess "
+        "at causes, costs, ages or values. If a photo shows no visible problem, say so plainly. Then write a "
+        "2-3 sentence neutral summary of the visible condition issues for a Board of Revision. Reply with JSON "
+        'only: {"captions": ["...", ...], "summary": "..."}')})
+    body = json.dumps({"model": MODEL, "max_tokens": 1200, "messages": [{"role": "user", "content": content}]})
+    req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body.encode(), method="POST",
+                                 headers={"x-api-key": API_KEY, "anthropic-version": "2023-06-01",
+                                          "content-type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=90) as r:
+            text = "".join(b.get("text", "") for b in json.loads(r.read())["content"])
+        out = json.loads(text[text.index("{"):text.rindex("}") + 1])
+        caps = [str(c) for c in out.get("captions", [])][:len(photos)]
+        return {"captions": caps + [""] * (len(photos) - len(caps)), "summary": str(out.get("summary", ""))}
+    except Exception:
+        return None
+
+
+def build(label, parcel, issues, photos, ai=None):
+    """issues: [(key, text, note, cost)]; photos: [(jpeg_bytes, (w, h), owner_caption)]."""
+    buf = BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=letter, title=f"Condition evidence: {label}", author=BRAND,
+                            leftMargin=0.75 * inch, rightMargin=0.75 * inch, topMargin=0.7 * inch,
+                            bottomMargin=0.8 * inch)
+    P = Paragraph
+    story = [P("Evidence of property condition", S["title"]),
+             P(f"{esc(label)}. Parcel {esc(str(parcel))}. Prepared {date.today():%B %-d, %Y}.", S["sub"]),
+             Spacer(1, 10),
+             P("The county's value assumes a home in typical condition for its age. The problems below, documented "
+               "by the owner, are not reflected in that value and would lower what a buyer would pay.", S["body"])]
+    if issues:
+        rows = [["Condition problem", "Owner's notes", "Repair estimate"]]
+        total = 0
+        for _, text, note, cost in issues:
+            rows.append([P(esc(text), S["body"]), P(esc(note or ""), S["body"]), money(cost) if cost else ""])
+            total += cost or 0
+        if total:
+            rows.append([P("<b>Total estimated repairs</b>", S["body"]), "", money(total)])
+        t = Table(rows, colWidths=[2.6 * inch, 3.2 * inch, 1.2 * inch], repeatRows=1)
+        t.setStyle(TableStyle([("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 9), ("TEXTCOLOR", (0, 0), (-1, -1), INK),
+                               ("LINEBELOW", (0, 0), (-1, -1), 0.5, RULE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                               ("ALIGN", (2, 0), (2, -1), "RIGHT"), ("FONT", (2, 1), (2, -1), "Helvetica", 10),
+                               ("BACKGROUND", (0, 0), (-1, 0), PAPER), ("TOPPADDING", (0, 0), (-1, -1), 5),
+                               ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
+        story += [P("Problems the owner reports", S["h2"]), t]
+        if total:
+            story.append(P("Written contractor estimates or inspection reports are the strongest support for "
+                           "these figures; attach them if you have them.", S["small"]))
+    if ai and ai.get("summary"):
+        story += [P("Summary of the photos", S["h2"]), P(esc(ai["summary"]), S["statement"]),
+                  P("Drafted from the owner's photos with AI assistance and reviewed by the owner.", S["small"])]
+    if photos:
+        story.append(P("Photos", S["h2"]))
+        cells = []
+        for i, (jpg, (w, h), cap) in enumerate(photos):
+            bw = 3.35 * inch
+            bh = min(bw * h / w, 3.0 * inch)
+            img = RLImage(BytesIO(jpg), width=bh * w / h, height=bh)
+            text = cap or ""
+            if ai and ai["captions"][i]:
+                text = (text + ". " if text else "") + ai["captions"][i]
+            cells.append([img, Spacer(1, 3), P(f"<b>Photo {i + 1}.</b> {esc(text)}", S["small"])])
+        grid = [cells[i:i + 2] + [""] * (2 - len(cells[i:i + 2])) for i in range(0, len(cells), 2)]
+        g = Table(grid, colWidths=[3.5 * inch, 3.5 * inch])
+        g.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("BOTTOMPADDING", (0, 0), (-1, -1), 12)]))
+        story.append(g)
+    story += [Spacer(1, 12), P("I took these photos and they show the property as of the date above. "
+                               "Signature: ______________________________", S["body"])]
+    doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
+    return buf.getvalue()
+
+
+def from_request(form, files, label, parcel):
+    """Build the PDF from the order page's form. Returns (pdf_bytes, error_message)."""
+    issues = []
+    for key, text in ISSUES:
+        if form.get(f"i_{key}"):
+            note = (form.get(f"n_{key}") or "").strip()[:300]
+            try:
+                cost = int(float((form.get(f"c_{key}") or "0").replace(",", "").replace("$", "") or 0))
+            except ValueError:
+                cost = 0
+            issues.append((key, text, note, max(0, min(cost, 2_000_000))))
+    photos = []
+    for i, f in enumerate(files.getlist("photos")[:MAX_PHOTOS]):
+        raw = f.read(15 * 1024 * 1024)
+        got = _jpeg(raw) if raw else None
+        if got:
+            photos.append((got[0], got[1], (form.getlist("caption") + [""] * MAX_PHOTOS)[i].strip()[:200]))
+    if not issues and not photos:
+        return None, "Check at least one problem or add a photo."
+    return build(label, parcel, issues, photos, ai_captions(photos, issues, label)), None

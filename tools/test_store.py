@@ -129,4 +129,16 @@ r = cl.post(f"/packet/{otok}/dte1", data={"name": "Pat Owner", "contact": "pat@e
 expect(r.status_code == 200 and r.data[:4] == b"%PDF"
        and PdfReader(BytesIO(r.data)).get_fields()["NameRow1"].get("/V") == "Pat Owner",
        "Ohio order downloads its filled DTE 1 with the owner's name")
+from PIL import Image  # noqa: E402
+img = BytesIO()
+Image.new("RGB", (1200, 900), (150, 120, 90)).save(img, "JPEG")
+img.seek(0)
+r = cl.post(f"/packet/{otok}/condition", data={"i_roof": "1", "n_roof": "Original 1998 roof, leaks", "c_roof": "14,500",
+                                             "photos": [(img, "roof.jpg")]}, content_type="multipart/form-data")
+expect(r.status_code == 200 and r.data[:4] == b"%PDF", "condition page builds from checklist and a photo")
+expect(cl.post(f"/packet/{otok}/condition", data={}).status_code == 400, "empty condition form asks for something")
+from engine import parcel_number  # noqa: E402
+expect(parcel_number({"acct": "0370002050400", "county": "hamilton-oh"}) == "037-0002-0504-00"
+       and parcel_number({"acct": "13812015", "county": "cuyahoga-oh"}) == "138-12-015"
+       and parcel_number({"acct": "x-y-z", "county": "delaware-oh"}) == "", "parcel numbers in county format")
 print("ALL PASSED on", store.counts()["backend"])

@@ -26,6 +26,29 @@
   </div>
   {% endif %}
 
+  <div class="card strong" style="margin:22px 0">
+    <h2 style="margin-top:0">Make your case stronger: show the board your home's condition</h2>
+    <p>The county's value assumes your home is in typical shape. If it isn't, that's evidence the sales
+      can't show. Check what applies, add notes or repair quotes, and upload photos. You'll get a condition
+      page to attach to your packet.{% if ai_photos %} We'll describe what each photo shows for you to check.{% endif %}
+      Your photos aren't saved.</p>
+    <form method="post" action="{{ url_for('condition_pdf', token=token) }}" enctype="multipart/form-data" class="cond-form">
+      {% for key, text in issues %}
+      <div class="cond-row">
+        <label class="cond-check"><input type="checkbox" name="i_{{ key }}" value="1"> {{ text }}</label>
+        <div class="cond-more">
+          <input type="text" name="n_{{ key }}" maxlength="300" placeholder="Details (age, what's wrong)" aria-label="Details: {{ text }}">
+          <input type="text" name="c_{{ key }}" inputmode="numeric" placeholder="Repair quote $" aria-label="Repair quote: {{ text }}">
+        </div>
+      </div>
+      {% endfor %}
+      <label class="cond-photos">Photos (up to 12)<input type="file" name="photos" accept="image/*" multiple></label>
+      <button class="btn" type="submit">Make my condition page (PDF)</button>
+    </form>
+    <p class="fine">Only include real problems you can show or explain. The board may ask about them, or
+      visit.{% if ai_photos %} Photo descriptions are drafted with AI: read them and fix anything that's off.{% endif %}</p>
+  </div>
+
   <div class="prose">
     <h2>What to do next</h2>
     {% if a.state.code == 'OH' %}

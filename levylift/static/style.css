@@ -326,3 +326,16 @@ footer a { color: #D4DFDB; }
 .savings-head small { font-size: .5em; font-weight: 700; letter-spacing: 0; }
 .case-line { font-size: 18px; margin: 0 0 4px; }
 .nowrap { white-space: nowrap; }
+
+/* Condition evidence form (order page) */
+.cond-form { display: grid; gap: 10px; margin: 14px 0 6px; }
+.cond-row { border-bottom: 1px solid var(--rule, #dfe5e3); padding: 8px 0; }
+.cond-check { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; font-size: 15px; cursor: pointer; }
+.cond-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--lift); flex: none; }
+.cond-more { display: none; grid-template-columns: 1fr 9rem; gap: 8px; margin: 8px 0 2px 28px; }
+.cond-row:has(input[type=checkbox]:checked) .cond-more { display: grid; }
+.cond-more input, .cond-photos input { font: inherit; padding: 9px 10px; border: 1.5px solid var(--rule, #c9d3d1);
+  border-radius: 8px; background: var(--white); width: 100%; box-sizing: border-box; }
+.cond-photos { display: grid; gap: 6px; font-weight: 600; font-size: 15px; margin-top: 6px; }
+.cond-form .btn { justify-self: start; }
+@media (max-width: 560px) { .cond-more { grid-template-columns: 1fr; margin-left: 0; } }

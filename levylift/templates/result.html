@@ -35,14 +35,15 @@
   {% if a.status == 'flag' %}
     <div class="verdict">
       <div class="panel">
-        <span class="status good strong-case"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>You have a strong case</span>
+        <span class="status good strong-case"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>You have a {{ 'strong' if a.strength == 'strong' else 'good' }} case</span>
         <p class="savings-head">You could save <span class="nowrap">{{ a.low|usd }}&ndash;{{ a.high|usd }}</span><small> a year</small></p>
         <p class="case-line">
         {% if a.basis == 'own_sale' %}Your home is valued {{ (a.pct * 100)|round|int }}% above what you paid for it.
         {% elif sales %}Your home is valued {{ (a.pct * 100)|round|int }}% above what {{ a.comps|length }} similar homes sold for.
         {% else %}Your home is appraised {{ (a.pct * 100)|round|int }}% above {{ a.comps|length }} similar homes nearby.
         {% endif %}</p>
-        <p class="fine">Estimated yearly savings if the {{ 'board' if sales else 'district' }} agrees. Not guaranteed.</p>
+        <p class="fine">Estimated yearly savings if the {{ 'board' if sales else 'district' }} agrees. Not guaranteed.
+        {% if a.strength != 'strong' %}{% if a.target_basis == 'conservative' %}Good rather than strong because these sales vary a lot, so we ask for a conservative value that's more likely to hold up.{% elif a.basis == 'sales' %}Good rather than strong because there are only a few close sales, or some sold for more than your value.{% else %}Good rather than strong because only some similar homes are appraised lower.{% endif %}{% endif %}</p>
         {% if svg %}{{ svg|safe }}{% endif %}
         <div class="mini-stats">
           {% if a.basis == 'own_sale' %}
@@ -52,7 +53,7 @@
           {% elif sales %}
           <div><b>{{ a.comps|length }}</b><span>recent sales compared</span></div>
           <div><b>{{ a.lower_count }}</b><span>sold for less per sq ft than your value</span></div>
-          <div><b>{{ a.target|usd }}</b><span>value at their median</span></div>
+          <div><b>{{ a.target|usd }}</b><span>{{ 'requested value (conservative)' if a.target_basis == 'conservative' else 'value at their median' }}</span></div>
           {% else %}
           <div><b>{{ a.comps|length }}</b><span>similar homes compared</span></div>
           <div><b>{{ a.lower_count }}</b><span>appraised lower than yours</span></div>
@@ -87,6 +88,7 @@
           {% if st.code == 'OH' %}
           <li>Your complaint form (DTE 1), filled in and ready to sign</li>
           <li>A hearing script: what to say and how to answer the board</li>
+          <li>A condition page from your photos of any problems</li>
           <li>{{ a.county.name }} filing steps</li>
           {% else %}
           <li>A statement written for your protest</li>

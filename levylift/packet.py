@@ -11,6 +11,7 @@ from reportlab.lib.units import inch
 from reportlab.platypus import KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 import config as C
+from engine import parcel_number, sales_math
 from config import BRAND, DOMAIN, VALUE_YEAR
 
 INK = colors.HexColor("#18303F")
@@ -223,7 +224,7 @@ def ohio_match_text(a):
 def ohio_statement(a):
     s, county = a["subject"], a["county"]
     head = (f"I am filing a complaint against the tax year {VALUE_YEAR} market value of {esc(a['label'])}, "
-            f"parcel {esc(str(s['acct']))}. The {esc(county['district'])} values the property at "
+            f"parcel {esc(parcel_number(s) or '(see tax bill)')}. The {esc(county['district'])} values the property at "
             f"{money(s['value'])}. ")
     if a["basis"] == "own_sale":
         own = a["own_sale"]
@@ -235,10 +236,7 @@ def ohio_statement(a):
             body += (f"Recent sales of comparable homes nearby, listed in this packet, sold for a median of "
                      f"${a['median_psf']:,.0f} per square foot, which supports this value. ")
     else:
-        body = (f"That is ${s['psf']:,.0f} per square foot of living area. The {len(a['comps'])} valid, arm's-length "
-                f"sales of comparable homes listed in this packet sold for a median of ${a['median_psf']:,.0f} per "
-                f"square foot, adjusted to January 1, {VALUE_YEAR}. Applying that to the property's "
-                f"{s['sqft']:,.0f} square feet gives {money(a['target'])}. ")
+        body = (f"That is ${s['psf']:,.0f} per square foot of living area. In this packet, " + sales_math(a) + " ")
     return head + body + (f"I request that the market value as of January 1, {VALUE_YEAR} be set at "
                           f"{money(a['target'])}.")
 
@@ -249,7 +247,8 @@ def hearing_script(a):
     s = a["subject"]
     comps = a.get("comps") or []
     own = a["basis"] == "own_sale"
-    open_ = (f"\"Good morning. I own {esc(a['label'])}, parcel {esc(str(s['acct']))}. The county values my home "
+    open_ = (f"\"Good morning. I own {esc(a['label'])}" + (f", parcel {esc(parcel_number(s))}" if parcel_number(s) else "")
+             + f". The county values my home "
              f"at {money(s['value'])}. I'm asking the board to set its January 1, {VALUE_YEAR} value at "
              f"{money(a['target'])}. ")
     if own:
@@ -258,11 +257,9 @@ def hearing_script(a):
                   f"open market. The closing statement is in my packet. That sale, close to the January 1 value "
                   f"date, is the best evidence of what the home was worth.")
     else:
-        open_ += (f"My evidence is {len(comps)} valid, arm's-length sales of similar homes in my neighborhood, all "
-                  f"from the auditor's own sales records. Adjusted to January 1, they sold for a median of "
-                  f"${a['median_psf']:,.0f} per square foot. My home is valued at ${s['psf']:,.0f} per square foot, "
-                  f"higher than {a['lower_count']} of those {len(comps)} sales. At the median, my "
-                  f"{s['sqft']:,.0f} square feet comes to {money(a['target'])}.")
+        open_ += (f"My home is valued at ${s['psf']:,.0f} per square foot, higher than {a['lower_count']} of "
+                  f"{len(comps)} recent sales of similar homes in my neighborhood, all from the auditor's own "
+                  f"records. Those " + sales_math(a, first_person=True))
     open_ += " Thank you.\""
     walk = [f"Sale {i}: {esc(r['address'])}, {r['sqft']:,.0f} sq ft, built {r['year']:.0f}, sold "
             f"{nice_date(r['sale_date'])} for {money(r['sale_price'])} (${r['psf']:,.0f} per sq ft after adjusting "
@@ -337,7 +334,7 @@ def build_ohio(a, order_ref=""):
 
     facts = [
         ["Property", a["label"]],
-        ["Parcel", str(s["acct"])],
+        ["Parcel", parcel_number(s) or "On your tax bill (add it here)"],
         ["Board", county["board"]],
         [f"Tax year {VALUE_YEAR} market value", f"{money(s['value'])}  (${s['psf']:,.0f} per sq ft)"],
         ["Living area / year built", f"{s['sqft']:,.0f} sq ft / {s['year']:.0f}"],
@@ -346,6 +343,9 @@ def build_ohio(a, order_ref=""):
         facts.append(["Your purchase", f"{money(a['own_sale']['price'])} on {nice_date(a['own_sale']['date'])}"])
     if a.get("median_psf"):
         facts.append(["Median of recent sales", f"${a['median_psf']:,.0f} per sq ft ({len(a['comps'])} sales)"])
+    if a.get("target_basis") == "conservative" and a["basis"] == "sales":
+        facts.append(["Requested at", f"${a['target_psf']:,.0f} per sq ft (conservative: sales vary, "
+                                      f"{a['above_target']} of {len(a['comps'])} higher)"])
     if s.get("record"):
         facts.append(["Source", f"Owner's notice (county record {money(s['record']['value'])}, "
                                 f"{s['record']['sqft']:,.0f} sq ft)"])

@@ -275,6 +275,7 @@ def analyze(pid, fix=None):
         a["status"] = "capped" if a["limit"] else "ok"
     else:
         a["status"] = "flag"
+    a["strength"] = case_strength(a)
     return a
 
 
@@ -325,9 +326,20 @@ def analyze_sales(c, s, pid, county):
     a["own_sale"] = {"price": s["sale_price"], "date": s["sale_date"]} if own else None
 
     if len(comps) >= C.OH_MIN_SALES:
-        med = st.median(r["psf"] for r in comps)
-        a.update(median_psf=med, target=round(med * s["sqft"], -3),
-                 lower_count=sum(r["psf"] < s["psf"] for r in comps))
+        psfs = sorted(r["psf"] for r in comps)
+        med = st.median(psfs)
+        q1, _, q3 = st.quantiles(psfs, n=4, method="inclusive")
+        spread = (q3 - q1) / med
+        # Widely scattered sales invite "were those fixer-uppers?" from the board, and a partial win. Then ask
+        # for a value halfway between the median and the upper quartile: still backed by most of the sales, and
+        # far more likely to be accepted than the bare median.
+        scattered = spread > C.OH_SCATTER
+        target_psf = med + (q3 - med) / 2 if scattered else med
+        a.update(median_psf=med, q3_psf=q3, spread=spread, target_psf=target_psf,
+                 target_basis="conservative" if scattered else "median",
+                 target=round(target_psf * s["sqft"], -3),
+                 lower_count=sum(r["psf"] < s["psf"] for r in comps),
+                 above_target=sum(r["psf"] > target_psf for r in comps))
     if own and s["sale_price"] < s["value"] * (1 - C.OH_OWN_SALE_PCT):
         a.update(basis="own_sale", target=round(s["sale_price"], -2))
     elif own and s["sale_price"] > s["value"] * (1 + C.OH_OWN_SALE_PCT):
@@ -351,9 +363,53 @@ def analyze_sales(c, s, pid, county):
     elif (a["status"] == "ok" and a["basis"] == "sales" and matched != "wide"
           and a["pct"] >= C.OH_BORDER_PCT and high >= MIN_SAVINGS):
         a["status"] = "borderline"
+    a["strength"] = case_strength(a)
     return a
+
+
+def case_strength(a):
+    """'strong' or 'good', for a flagged home: how well the evidence should hold up at a hearing."""
+    if a.get("status") != "flag":
+        return None
+    if a["basis"] == "own_sale":
+        return "strong"  # the owner's own recent arm's-length purchase is the best evidence there is
+    comps = a.get("comps") or []
+    if a["basis"] == "sales":
+        ok = (len(comps) >= C.OH_STRONG_SALES and a.get("target_basis") == "median"
+              and a["lower_count"] >= 0.75 * len(comps) and a.get("matched") != "wide")
+    else:  # Texas unequal appraisal
+        ok = len(comps) >= C.MIN_COMPS + 3 and a.get("lower_count", 0) >= 0.75 * len(comps)
+    return "strong" if ok else "good"
 
 
 def county_stats(county_slug):
     rows = connect().execute("select * from county_stats where county=?", (county_slug,)).fetchall()
     return {r["kind"]: dict(r) for r in rows}
+
+
+def sales_math(a, first_person=False):
+    """The sales argument in one or two sentences, for the statement, the DTE 1 and the hearing script."""
+    s, n = a["subject"], len(a["comps"])
+    who = "my home's" if first_person else "the property's"
+    base = (f"{n} valid, arm's-length sales of comparable homes sold for a median of ${a['median_psf']:,.0f} per "
+            f"square foot, adjusted to January 1, {C.VALUE_YEAR}.")
+    if a.get("target_basis") == "conservative":
+        return (base + f" Because these sales vary, the requested value uses a conservative ${a['target_psf']:,.0f} "
+                f"per square foot, above the median, with only {a['above_target']} of the {n} sales higher. "
+                f"Applied to {who} {s['sqft']:,.0f} square feet, that is ${a['target']:,.0f}.")
+    return base + f" Applied to {who} {s['sqft']:,.0f} square feet, the median gives ${a['target']:,.0f}."
+
+
+def parcel_number(s):
+    """The parcel number as the county prints it on the tax bill, or "" when our data doesn't carry it."""
+    acct, county = str(s.get("acct") or ""), s.get("county")
+    d = re.sub(r"\D", "", acct)
+    if county == "hamilton-oh" and len(d) == 13:
+        return f"{d[:3]}-{d[3:7]}-{d[7:11]}-{d[11:]}"
+    if county == "cuyahoga-oh" and len(d) == 8:
+        return f"{d[:3]}-{d[3:5]}-{d[5:]}"
+    if county == "summit-oh" and len(d) == 7:
+        return f"{d[:2]}-{d[2:]}"
+    if county == "delaware-oh":
+        return ""  # the county's public layer has only part of the parcel number
+    return acct
