@@ -318,3 +318,11 @@ footer a { color: #D4DFDB; }
 .stack-form input { font: inherit; font-weight: 400; padding: 11px 12px; border: 1.5px solid var(--rule, #c9d3d1);
   border-radius: 8px; background: var(--white); color: inherit; width: 100%; box-sizing: border-box; }
 .stack-form .btn { justify-self: start; }
+
+/* Result: strong case */
+.strong-case { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; padding: 6px 14px 6px 10px; }
+.strong-case svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.savings-head { font-weight: 800; font-size: clamp(32px, 5vw, 52px); line-height: 1.05; letter-spacing: -0.03em; color: var(--lift-ink); margin: 0 0 10px; }
+.savings-head small { font-size: .5em; font-weight: 700; letter-spacing: 0; }
+.case-line { font-size: 18px; margin: 0 0 4px; }
+.nowrap { white-space: nowrap; }

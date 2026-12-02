@@ -35,15 +35,14 @@
   {% if a.status == 'flag' %}
     <div class="verdict">
       <div class="panel">
-        {% if a.basis == 'own_sale' %}
-        <span class="status warn">Valued {{ (a.pct * 100)|round|int }}% above what you paid</span>
-        {% elif sales %}
-        <span class="status warn">Valued {{ (a.pct * 100)|round|int }}% above recent sales of similar homes</span>
-        {% else %}
-        <span class="status warn">Appraised {{ (a.pct * 100)|round|int }}% above similar homes</span>
-        {% endif %}
-        <p class="mock-label">Estimated savings if the {{ 'board' if sales else 'district' }} agrees</p>
-        <p class="savings">{{ a.low|usd }} to {{ a.high|usd }}<small> / yr</small></p>
+        <span class="status good strong-case"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>You have a strong case</span>
+        <p class="savings-head">You could save <span class="nowrap">{{ a.low|usd }}&ndash;{{ a.high|usd }}</span><small> a year</small></p>
+        <p class="case-line">
+        {% if a.basis == 'own_sale' %}Your home is valued {{ (a.pct * 100)|round|int }}% above what you paid for it.
+        {% elif sales %}Your home is valued {{ (a.pct * 100)|round|int }}% above what {{ a.comps|length }} similar homes sold for.
+        {% else %}Your home is appraised {{ (a.pct * 100)|round|int }}% above {{ a.comps|length }} similar homes nearby.
+        {% endif %}</p>
+        <p class="fine">Estimated yearly savings if the {{ 'board' if sales else 'district' }} agrees. Not guaranteed.</p>
         {% if svg %}{{ svg|safe }}{% endif %}
         <div class="mini-stats">
           {% if a.basis == 'own_sale' %}
@@ -85,8 +84,14 @@
           <li>{{ a.comps|length }} comparable homes with addresses</li>
           {% endif %}
           <li>Requested value: {{ a.target|usd }}</li>
-          <li>A statement written for your {{ 'hearing' if st.code == 'OH' else 'protest' }}</li>
-          <li>{{ a.county.name }} filing steps{% if st.code == 'OH' %} and form DTE 1 help{% endif %}</li>
+          {% if st.code == 'OH' %}
+          <li>Your complaint form (DTE 1), filled in and ready to sign</li>
+          <li>A hearing script: what to say and how to answer the board</li>
+          <li>{{ a.county.name }} filing steps</li>
+          {% else %}
+          <li>A statement written for your protest</li>
+          <li>{{ a.county.name }} filing steps</li>
+          {% endif %}
         </ul>
         <form method="post" action="{{ url_for('checkout', pid=s.id) }}">
           {% for k, v in (a.fix or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
