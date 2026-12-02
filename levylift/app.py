@@ -307,7 +307,9 @@ def healthz():
     price. Shows no data or secrets."""
     info = {"storage": "postgres" if store.PG else ("misconfigured" if store.MISCONFIGURED else "sqlite"),
             "demo": C.DEMO_MODE, "stripe_configured": bool(C.STRIPE_SECRET_KEY and C.STRIPE_PRICE_ID),
-            "webhook_configured": bool(C.STRIPE_WEBHOOK_SECRET), "price_matches": price_matches()}
+            "webhook_configured": bool(C.STRIPE_WEBHOOK_SECRET), "price_matches": price_matches(),
+            "stripe_mode": ("live" if "_live_" in C.STRIPE_SECRET_KEY[:8] else
+                            "test" if "_test_" in C.STRIPE_SECRET_KEY[:8] else "none")}
     try:
         store.counts()
     except Exception as e:
