@@ -2,6 +2,7 @@
 import re
 import secrets
 from datetime import datetime
+from io import BytesIO
 from urllib.parse import urlencode
 
 from flask import (Flask, abort, flash, jsonify, redirect, render_template, request, send_file,
@@ -10,6 +11,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 import chart
 import config as C
+import store
 from data import connect, covered, norm
 from engine import analyze, find, fix_from_str, fix_str, parse_fix, place_hint, suggest
 from packet import build
@@ -71,15 +73,49 @@ def stripe_client():
 
 
 def record_order(sid, pid, email, amount, fix=""):
-    c = connect()
-    c.execute("insert or ignore into orders(session_id, pid, email, amount, fix) values(?,?,?,?,?)",
-              (sid, pid, email, amount, fix or ""))
-    c.commit()
+    store.add_order(sid, pid, email, amount, fix)
+    order = store.get_order(sid)
+    ensure_packet(order)
+    return order
 
 
 def get_order(sid):
-    r = connect().execute("select * from orders where session_id=?", (sid,)).fetchone()
-    return dict(r) if r else None
+    return store.get_order(sid) if sid else None
+
+
+def ensure_packet(order):
+    """The PDF for a paid order. Made once, at purchase, and kept, so later data rebuilds can't change it."""
+    if not order:
+        return None
+    if order.get("packet"):
+        return order["packet"]
+    a = analyze(order["pid"], fix_from_str(order.get("fix")))
+    if not a or a["status"] in ("few", "unavailable"):
+        app.logger.error("Order %s: couldn't build a packet (status %s)", order["session_id"],
+                         a["status"] if a else "missing home")
+        return None
+    pdf = build(a, order_ref=order["session_id"][-8:]).getvalue()
+    store.save_packet(order["session_id"], pdf, a["label"])
+    order["packet"], order["label"] = pdf, a["label"]
+    return pdf
+
+
+_price_checked = False
+
+
+def check_price(stripe):
+    """Log loudly if the Stripe price doesn't match the price shown on the site."""
+    global _price_checked
+    if _price_checked:
+        return
+    _price_checked = True
+    try:
+        p = stripe.Price.retrieve(C.STRIPE_PRICE_ID)
+        if p.unit_amount != C.PRICE * 100:
+            app.logger.error("Stripe price %s is %s cents but the site shows $%s", C.STRIPE_PRICE_ID,
+                             p.unit_amount, C.PRICE)
+    except Exception as e:
+        app.logger.error("Couldn't read the Stripe price: %s", e)
 
 
 # Pages
@@ -130,6 +166,7 @@ def checkout(pid):
         record_order(sid, pid, None, C.PRICE * 100, fix_str(fix))
         return redirect(url_for("success", session_id=sid))
     stripe = stripe_client()
+    check_price(stripe)
     session = stripe.checkout.Session.create(
         mode="payment",
         line_items=[{"price": C.STRIPE_PRICE_ID, "quantity": 1}],
@@ -153,8 +190,8 @@ def success():
             s = None
         if s is not None and s.payment_status == "paid":
             email = s.customer_details.email if s.customer_details else None
-            record_order(sid, s.client_reference_id, email, s.amount_total, (s.metadata or {}).get("fix", ""))
-            order = get_order(sid)
+            order = record_order(sid, s.client_reference_id, email, s.amount_total,
+                                 (s.metadata or {}).get("fix", ""))
     if not order:
         return render_template("message.html", title="We couldn't confirm that payment",
                                body="If you were charged, reply to your Stripe receipt or email us and we'll "
@@ -171,12 +208,12 @@ def packet(token):
     except (BadSignature, SignatureExpired):
         abort(404)
     order = get_order(data.get("sid", ""))
-    a = analyze(order["pid"], fix_from_str(order.get("fix"))) if order else None
-    if not a or a["status"] in ("few", "unavailable"):
+    pdf = ensure_packet(order)
+    if not pdf:
         abort(404)
-    name = re.sub(r"[^a-z0-9]+", "-", a["subject"]["address"].lower()).strip("-")
-    return send_file(build(a, order_ref=order["session_id"][-8:]), mimetype="application/pdf",
-                     as_attachment=True, download_name=f"levy-lift-{name}.pdf")
+    name = re.sub(r"[^a-z0-9]+", "-", (order.get("label") or "packet").split(",")[0].lower()).strip("-")
+    return send_file(BytesIO(pdf), mimetype="application/pdf", as_attachment=True,
+                     download_name=f"levy-lift-{name}.pdf")
 
 
 @app.post("/stripe/webhook")
@@ -207,13 +244,20 @@ def remind():
     if not EMAIL.match(email):
         flash("That email address doesn't look right. Check it and try again.", "error")
         return redirect(back)
-    c = connect()
-    c.execute("insert into leads(email, pid, area, kind) values(?,?,?,?)",
-              (email, request.form.get("pid"), request.form.get("area", "").strip()[:80],
-               request.form.get("kind", "reminder")))
-    c.commit()
+    store.add_lead(email, request.form.get("pid"), request.form.get("area", "").strip()[:80],
+                   request.form.get("kind", "reminder"))
     flash("You're on the list. We'll email you when new appraisal values come out.", "ok")
     return redirect(back + ("#signed-up" if "#" not in back else ""))
+
+
+@app.get("/healthz")
+def healthz():
+    """Shows where orders and signups are being saved (postgres in production), without any data."""
+    try:
+        return jsonify(ok=True, storage=store.counts()["backend"])
+    except Exception as e:
+        app.logger.error("Storage check failed: %s", e)
+        return jsonify(ok=False, storage="error"), 500
 
 
 @app.get("/texas")
