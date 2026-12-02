@@ -2,8 +2,9 @@
 import os, time, urllib.error, urllib.request
 os.makedirs("probe", exist_ok=True)
 lines = []
+time.sleep(240)  # let the new deploy go live first
 paths = ["/", "/healthz", "/home/hamilton-oh-0370002050400"]
-for rnd in range(6):
+for rnd in range(14):
     for p in paths:
         t = time.time()
         try:
@@ -17,4 +18,3 @@ for rnd in range(6):
         print(lines[-1], flush=True)
     time.sleep(60)
 open("probe/health.txt", "w").write("\n".join(lines) + "\n")
-# Wed Dec  2 09:30:12 PST 2026
