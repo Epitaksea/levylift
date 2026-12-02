@@ -17,6 +17,17 @@ from engine import analyze, covered_city, find, fix_from_str, fix_str, parse_fix
 from packet import build
 
 app = Flask(__name__)
+
+
+def _warm():  # builds the city list once in the background, so the first failed search isn't slow
+    try:
+        covered_city(None, "WARMUP")
+    except Exception:
+        app.logger.exception("City list warm-up failed")
+
+
+import threading  # noqa: E402
+threading.Thread(target=_warm, daemon=True).start()
 app.secret_key = C.SECRET_KEY
 signer = URLSafeTimedSerializer(C.SECRET_KEY, salt="packet")
 TOKEN_DAYS = 120
