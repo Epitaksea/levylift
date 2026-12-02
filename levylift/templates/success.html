@@ -8,14 +8,33 @@
   <p><a class="btn" href="{{ url_for('packet', token=token) }}">Download my evidence packet (PDF)</a></p>
   <p class="fine"><b>Save your packet now, and bookmark this page.</b> The download link works for 120 days.{% if order.email %} Your receipt went to {{ order.email }}.{% endif %} Lost the link? Email <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a> with your receipt and we'll send it again.</p>
 
+  {% if a.state.code == 'OH' %}
+  <div class="card strong" style="margin:22px 0">
+    <h2 style="margin-top:0">Your complaint form, filled in</h2>
+    <p>The official Ohio form DTE 1, with your parcel, values and reasons already filled in. Add your name and
+      contact details here to have them typed in too, or leave them blank and write them by hand. We don't save
+      them.</p>
+    <form method="post" action="{{ url_for('dte1_form', token=token) }}" class="stack-form">
+      <label>Owner's name, as on the tax bill<input type="text" name="name" maxlength="80" autocomplete="name"></label>
+      <label>Owner's mailing address<input type="text" name="address" maxlength="120" autocomplete="street-address"
+        placeholder="Street, City, State ZIP"></label>
+      <label>Phone and email for the board to contact you<input type="text" name="contact" maxlength="120"></label>
+      <button class="btn" type="submit">Download my filled DTE 1 (PDF)</button>
+    </form>
+    <p class="fine">Check every line, answer question 10 (whether the home sold in the last three years) and 13, sign it,
+      and file it with the packet attached. The packet includes a hearing script.</p>
+  </div>
+  {% endif %}
+
   <div class="prose">
     <h2>What to do next</h2>
     {% if a.state.code == 'OH' %}
     <ol>
       <li>Check the sales in the packet. If any home is very different from yours, cross it out before you file.</li>
-      <li>Fill out form DTE 1 and file it with the {{ a.county.board }} by {{ a.state.deadline }}. Attach the packet.</li>
+      <li>Download your filled DTE 1 above, check it, sign it, and file it with the {{ a.county.board }} by
+        {{ a.state.deadline }}. Attach the packet.</li>
       <li>If you bought your home recently, attach your closing statement too.</li>
-      <li>At your hearing, read the statement in the packet and ask for the requested value.</li>
+      <li>At your hearing, follow the hearing script in the packet and ask for the requested value.</li>
     </ol>
     <p>The full walkthrough is in our <a href="{{ url_for('guide', slug=a.county.guide) }}">{{ a.county.name }} guide</a>.</p>
     {% else %}

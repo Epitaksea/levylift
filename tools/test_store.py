@@ -2,6 +2,7 @@
 Builds a small fake database, buys a packet in demo mode, then changes the home's data and checks the
 customer still downloads the exact same PDF. Exits non-zero on any failure."""
 import os, re, sys, tempfile
+from io import BytesIO
 
 work = tempfile.mkdtemp()
 os.environ["DB_PATH"] = os.path.join(work, "test.db")
@@ -106,4 +107,26 @@ try:  # Stripe's own objects (not plain dicts in stripe-python 13+) must parse
            "unsigned webhook is refused")
 except ImportError:
     print("skip: stripe not installed")
+import dte1  # noqa: E402
+from pypdf import PdfReader  # noqa: E402
+oh = {"subject": {"acct": "037-0002-0504-00", "value": 240000, "psf": 150, "sqft": 1600, "year": 1950},
+      "comps": [{}] * 8, "label": "1 Test St, Cincinnati", "county": config.COUNTIES["hamilton-oh"],
+      "basis": "sales", "median_psf": 122, "target": 195200}
+got = PdfReader(BytesIO(dte1.fill(dte1.fields_for(oh), "Pat Owner", "1 Test St, Cincinnati, OH 45227"))).get_fields()
+expect(got["ColumnARow1"].get("/V") == "$195,200" and got["ColumnCRow1"].get("/V") == "-$44,800"
+       and got["NameRow1"].get("/V") == "Pat Owner" and got["Complaint"].get("/V") == "/Original",
+       "DTE 1 fills in values, change, owner and original complaint")
+expect(cl.post(f"/packet/{tok}/dte1").status_code == 404, "no DTE 1 for a Texas order")
+expect(cl.post("/packet/bad-token/dte1").status_code == 404, "DTE 1 needs a valid packet link")
+import json  # noqa: E402
+from app import signer  # noqa: E402
+store.add_order("cs_test_oh", "hamilton-oh-0370002050400", "oh@b.co", 4900)
+store.save_packet("cs_test_oh", b"%PDF-test", "1 Test St, Cincinnati", json.dumps(dte1.fields_for(oh)))
+otok = signer.dumps({"sid": "cs_test_oh"})
+h = cl.get("/success?session_id=cs_test_oh").data.decode()
+expect("Download my filled DTE 1" in h and "Hamilton County Board of Revision" in h, "Ohio order page offers the DTE 1")
+r = cl.post(f"/packet/{otok}/dte1", data={"name": "Pat Owner", "contact": "pat@example.com"})
+expect(r.status_code == 200 and r.data[:4] == b"%PDF"
+       and PdfReader(BytesIO(r.data)).get_fields()["NameRow1"].get("/V") == "Pat Owner",
+       "Ohio order downloads its filled DTE 1 with the owner's name")
 print("ALL PASSED on", store.counts()["backend"])

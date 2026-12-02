@@ -8,7 +8,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
-from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 import config as C
 from config import BRAND, DOMAIN, VALUE_YEAR
@@ -243,6 +243,83 @@ def ohio_statement(a):
                           f"{money(a['target'])}.")
 
 
+def hearing_script(a):
+    """What to say at the Board of Revision hearing, and answers to the questions boards usually ask,
+    filled in with this home's numbers."""
+    s = a["subject"]
+    comps = a.get("comps") or []
+    own = a["basis"] == "own_sale"
+    open_ = (f"\"Good morning. I own {esc(a['label'])}, parcel {esc(str(s['acct']))}. The county values my home "
+             f"at {money(s['value'])}. I'm asking the board to set its January 1, {VALUE_YEAR} value at "
+             f"{money(a['target'])}. ")
+    if own:
+        o = a["own_sale"]
+        open_ += (f"I bought the home on {nice_date(o['date'])} for {money(o['price'])} in an arm's-length sale on the "
+                  f"open market. The closing statement is in my packet. That sale, close to the January 1 value "
+                  f"date, is the best evidence of what the home was worth.")
+    else:
+        open_ += (f"My evidence is {len(comps)} valid, arm's-length sales of similar homes in my neighborhood, all "
+                  f"from the auditor's own sales records. Adjusted to January 1, they sold for a median of "
+                  f"${a['median_psf']:,.0f} per square foot. My home is valued at ${s['psf']:,.0f} per square foot, "
+                  f"higher than {a['lower_count']} of those {len(comps)} sales. At the median, my "
+                  f"{s['sqft']:,.0f} square feet comes to {money(a['target'])}.")
+    open_ += " Thank you.\""
+    walk = [f"Sale {i}: {esc(r['address'])}, {r['sqft']:,.0f} sq ft, built {r['year']:.0f}, sold "
+            f"{nice_date(r['sale_date'])} for {money(r['sale_price'])} (${r['psf']:,.0f} per sq ft after adjusting "
+            f"to January 1)." for i, r in enumerate(comps[:3], 1)]
+    qa = [
+        ("Have you made any improvements, or is anything wrong with the house?",
+         "Answer honestly. If something lowers the value, like an old roof, foundation cracks, a dated kitchen or "
+         "water problems, say so and show photos or repair quotes. That helps your case. If you've remodeled, say so "
+         "too: the board can find out, and hiding it hurts your credibility."),
+        ("Why are these sales comparable to your home?",
+         f"\"They're in my appraisal neighborhood, similar in size and age, and the auditor marked every one as a "
+         f"valid, arm's-length sale. They sold between {nice_date(C.OH_SALES_FROM)} and {nice_date(C.OH_SALES_TO)}, "
+         f"and each price is adjusted to January 1, {VALUE_YEAR}.\""),
+        ("Some of these homes are smaller or bigger than yours.",
+         "\"That's why I compare price per square foot, not total price. The median of the group is the fairest "
+         "single measure.\" If one sale really is different from your home, agree, and point to the rest."),
+        ("Have you had an appraisal? Is the home listed for sale?",
+         "Answer truthfully. A recent appraisal as of January 1 is strong evidence if you have one. If the home is "
+         "listed, the asking price may come up."),
+        ("Someone from the school district asks you a question.",
+         "That's normal: school districts can take part in hearings. Stay calm, stick to the sales and your home's "
+         "condition, and it's fine to say \"I don't know\" rather than guess."),
+    ]
+    if own:
+        qa.insert(0, ("Was your purchase an arm's-length sale?",
+                      "\"Yes. The seller and I weren't related, the home was on the open market, and neither of us "
+                      "was under pressure.\" If any of that isn't true, for example a family sale or a foreclosure, "
+                      "tell the board."))
+    return open_, walk, qa
+
+
+def hearing_story(a, P):
+    open_, walk, qa = hearing_script(a)
+    box = Table([[P(open_, S["statement"])]], colWidths=[7.0 * inch])
+    box.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1, INK), ("BACKGROUND", (0, 0), (-1, -1), PAPER),
+                             ("LEFTPADDING", (0, 0), (-1, -1), 12), ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                             ("TOPPADDING", (0, 0), (-1, -1), 10), ("BOTTOMPADDING", (0, 0), (-1, -1), 10)]))
+    n = iter(range(1, 9))
+    story = [PageBreak(), P("Your hearing: what to say", S["title"]), Spacer(1, 4),
+             P("Hearings are short, usually 10 to 15 minutes, in front of a small panel. You'll be sworn in, give "
+               "your evidence, then answer questions. You don't need a lawyer. Check your hearing notice for how many "
+               "copies of your evidence to bring, and bring one more for yourself.", S["body"]),
+             KeepTogether([P(f"{next(n)}. Your opening (about one minute)", S["h2"]),
+                           P("Read it as written, or put it in your own words.", S["small"]), Spacer(1, 6), box])]
+    if walk:
+        story += [KeepTogether([P(f"{next(n)}. Walk them through your closest sales", S["h2"]),
+                                P("Point to the comparable sales table and start with these:", S["body"]),
+                                Spacer(1, 4)] + [P(f"&bull;&nbsp;&nbsp;{w}", S["step"]) for w in walk])]
+    story += [P(f"{next(n)}. Questions the board may ask, and how to answer", S["h2"])]
+    for q, ans in qa:
+        story += [KeepTogether([P(f"<b>{esc(q)}</b>", S["body"]), P(ans, S["step"]), Spacer(1, 4)])]
+    story += [KeepTogether([P(f"{next(n)}. Close", S["h2"]),
+                            P(f"\"Based on this evidence, I ask the board to set the value at {money(a['target'])}. "
+                              f"Thank you.\" Then stop talking. The decision comes by mail.", S["body"])])]
+    return story
+
+
 def build_ohio(a, order_ref=""):
     s, county, buf = a["subject"], a["county"], BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=letter, title=f"Evidence packet: {a['label']}", author=BRAND,
@@ -321,8 +398,11 @@ def build_ohio(a, order_ref=""):
                               "hearing. Edit it to fit your words.", S["small"]),
                             Spacer(1, 6), box])]
 
-    form = [P(f"<b>Opinion of value.</b> Enter {money(a['target'])} as your opinion of the property's total "
-              f"market value as of January 1, {VALUE_YEAR}.", S["body"]), Spacer(1, 4),
+    form = [P("<b>Your DTE 1 comes filled in.</b> Download it from your order page (the link you bought "
+              "through): parcel, values, change and reasons are already on it. Check it, add anything missing, "
+              "and sign.", S["body"]), Spacer(1, 4),
+            P(f"<b>Opinion of value.</b> {money(a['target'])}, the property's total market value as of January 1, "
+              f"{VALUE_YEAR}.", S["body"]), Spacer(1, 4),
             P("<b>Reason.</b> For example: \"Recent arm's-length sales of comparable homes show a lower market "
               "value. See attached evidence.\"", S["body"]), Spacer(1, 4),
             P("<b>Recent sale.</b> The form asks whether the property sold in the last three years. Answer "
@@ -347,6 +427,7 @@ def build_ohio(a, order_ref=""):
                 f"advice or tax advice, and a reduction is not guaranteed. You file your own complaint. {BRAND} is "
                 f"not affiliated with any county auditor or Board of Revision.", S["small"])]
 
+    story += hearing_story(a, P)
     doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
     buf.seek(0)
     return buf

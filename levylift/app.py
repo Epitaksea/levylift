@@ -1,4 +1,5 @@
 """Levy Lift web app."""
+import json
 import re
 import secrets
 from datetime import datetime
@@ -10,6 +11,7 @@ from flask import (Flask, abort, flash, jsonify, redirect, render_template, requ
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 import chart
+import dte1
 import config as C
 import store
 from data import connect, covered, norm
@@ -123,9 +125,25 @@ def ensure_packet(order):
                          a["status"] if a else "missing home")
         return None
     pdf = build(a, order_ref=order["session_id"][-8:]).getvalue()
-    store.save_packet(order["session_id"], pdf, a["label"])
-    order["packet"], order["label"] = pdf, a["label"]
+    form = json.dumps(dte1.fields_for(a)) if a["state"]["code"] == "OH" else None
+    store.save_packet(order["session_id"], pdf, a["label"], form)
+    order["packet"], order["label"], order["form"] = pdf, a["label"], form
     return pdf
+
+
+def order_form(order):
+    """The pre-filled DTE 1 fields for an Ohio order (saved at purchase; older orders: worked out now)."""
+    if order.get("form"):
+        return json.loads(order["form"])
+    try:
+        a = analyze(order["pid"], fix_from_str(order.get("fix")))
+    except Exception:
+        a = None
+    if not a or a["state"]["code"] != "OH" or a["status"] in ("few", "unavailable"):
+        return None
+    form = json.dumps(dte1.fields_for(a))
+    store.save_form(order["session_id"], form)
+    return json.loads(form)
 
 
 _price_checked = False
@@ -251,6 +269,25 @@ def packet(token):
     name = re.sub(r"[^a-z0-9]+", "-", (order.get("label") or "packet").split(",")[0].lower()).strip("-")
     return send_file(BytesIO(pdf), mimetype="application/pdf", as_attachment=True,
                      download_name=f"levy-lift-{name}.pdf")
+
+
+@app.route("/packet/<token>/dte1", methods=["GET", "POST"])
+def dte1_form(token):
+    """The official DTE 1, filled in. The owner's name, address and contact are optional (POSTed, never
+    stored or put in a URL); without them those lines are left blank to fill in by hand."""
+    try:
+        data = signer.loads(token, max_age=TOKEN_DAYS * 86400)
+    except (BadSignature, SignatureExpired):
+        abort(404)
+    order = get_order(data.get("sid", ""))
+    fields = order_form(order) if order else None
+    if not fields:
+        abort(404)
+    f = request.form
+    pdf = dte1.fill(fields, f.get("name", "").strip()[:80], f.get("address", "").strip()[:120],
+                    f.get("contact", "").strip()[:120])
+    return send_file(BytesIO(pdf), mimetype="application/pdf", as_attachment=True,
+                     download_name="DTE-1-complaint-filled.pdf")
 
 
 @app.post("/stripe/webhook")

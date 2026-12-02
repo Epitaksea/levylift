@@ -87,12 +87,15 @@ def _schema(c):
     blob = "bytea" if PG else "blob"
     c.execute(f"""create table if not exists orders(session_id text primary key, pid text, email text,
                   amount integer, created timestamp default current_timestamp, fix text, packet {blob},
-                  label text, viewed integer)""")
+                  label text, viewed integer, form text)""")
     c.execute("""create table if not exists leads(email text, pid text, area text, kind text,
                  created timestamp default current_timestamp)""")
+    if PG:  # tables made before a column existed
+        c.execute("alter table orders add column if not exists form text")
     if not PG:  # older SQLite files: add the newer columns in place
         cols = [r[1] for r in c.execute("pragma table_info(orders)")]
-        for col, kind in (("fix", "text"), ("packet", "blob"), ("label", "text"), ("viewed", "integer")):
+        for col, kind in (("fix", "text"), ("packet", "blob"), ("label", "text"), ("viewed", "integer"),
+                          ("form", "text")):
             if col not in cols:
                 c.execute(f"alter table orders add column {col} {kind}")
         c.commit()
@@ -114,9 +117,15 @@ def get_order(sid):
     return o
 
 
-def save_packet(sid, pdf, label):
-    """Keep the first packet generated for an order; later calls don't overwrite it."""
-    _run("update orders set packet=?, label=? where session_id=? and packet is null", (pdf, label, sid))
+def save_packet(sid, pdf, label, form=None):
+    """Keep the first packet generated for an order; later calls don't overwrite it. `form` is the
+    pre-filled DTE 1 fields (JSON text) for Ohio orders."""
+    _run("update orders set packet=?, label=?, form=? where session_id=? and packet is null",
+         (pdf, label, form, sid))
+
+
+def save_form(sid, form):
+    _run("update orders set form=? where session_id=? and form is null", (form, sid))
 
 
 def first_view(sid):

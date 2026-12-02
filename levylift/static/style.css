@@ -311,3 +311,10 @@ footer a { color: #D4DFDB; }
 .comp-list td { padding: 6px 8px 6px 0; border-bottom: 1px solid rgba(0,0,0,.08); }
 .comp-list td:not(:first-child), .comp-list th:not(:first-child) { text-align: right; white-space: nowrap; }
 @media (max-width: 600px) { .comp-list th:nth-child(3), .comp-list td:nth-child(3) { display: none; } }
+
+/* Stacked form (filled DTE 1 on the order page) */
+.stack-form { display: grid; gap: 12px; margin: 14px 0 6px; }
+.stack-form label { display: grid; gap: 4px; font-weight: 600; font-size: 15px; }
+.stack-form input { font: inherit; font-weight: 400; padding: 11px 12px; border: 1.5px solid var(--rule, #c9d3d1);
+  border-radius: 8px; background: var(--white); color: inherit; width: 100%; box-sizing: border-box; }
+.stack-form .btn { justify-self: start; }
