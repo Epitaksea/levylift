@@ -114,8 +114,13 @@ def save_homes(county, rows):
 
 
 def covered():
-    """Slugs of counties that have data loaded."""
-    return [r[0] for r in connect().execute("select distinct county from homes")]
+    """Slugs of counties that have data loaded. Reads the small city list written at download time when
+    it's there (instant), otherwise asks the database."""
+    import json
+    try:
+        return sorted({row[0] for row in json.load(open(CITIES))})
+    except (OSError, ValueError, NameError):
+        return [r[0] for r in connect().execute("select distinct county from homes")]
 
 
 def nice(s):

@@ -41,11 +41,12 @@ _covered = {"at": 0, "list": []}
 
 
 def covered_counties():
-    """Counties with data loaded, cached for a minute."""
-    import time
-    if time.time() - _covered["at"] > 60:
-        _covered["list"] = [C.COUNTIES[k] for k in C.COUNTIES if k in set(covered())]
-        _covered["at"] = time.time()
+    """Counties with data loaded. The data only changes with a deploy, so this is worked out once per
+    process (it used to rescan every home's county index once a minute, per county, which froze the site)."""
+    if not _covered["at"]:
+        have = set(covered())
+        _covered["list"] = [C.COUNTIES[k] for k in C.COUNTIES if k in have]
+        _covered["at"] = 1
     return _covered["list"]
 
 
