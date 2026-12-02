@@ -339,3 +339,9 @@ footer a { color: #D4DFDB; }
 .cond-photos { display: grid; gap: 6px; font-weight: 600; font-size: 15px; margin-top: 6px; }
 .cond-form .btn { justify-self: start; }
 @media (max-width: 560px) { .cond-more { grid-template-columns: 1fr; margin-left: 0; } }
+.cond-list { display: grid; gap: 10px; }
+.cond-photo { display: grid; grid-template-columns: 88px 1fr; gap: 10px; align-items: start; }
+.cond-photo img { width: 88px; height: 88px; object-fit: cover; border-radius: 8px; }
+.cond-photo label, .cond-summary { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+.cond-photo textarea, .cond-summary textarea { font: inherit; font-weight: 400; padding: 8px 10px; border: 1.5px solid var(--rule, #c9d3d1);
+  border-radius: 8px; width: 100%; box-sizing: border-box; resize: vertical; }

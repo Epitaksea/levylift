@@ -39,7 +39,9 @@ MODEL = os.getenv("CONDITION_MODEL", "claude-sonnet-5-5")
 def _jpeg(raw, size=1600):
     """A phone photo, upright and shrunk, as JPEG bytes (or None if it isn't an image we can read)."""
     try:
-        im = ImageOps.exif_transpose(Image.open(BytesIO(raw)))
+        im = Image.open(BytesIO(raw))
+        im.draft("RGB", (size, size))  # JPEGs decode straight at reduced size: far less memory
+        im = ImageOps.exif_transpose(im)
         im = im.convert("RGB")
         im.thumbnail((size, size))
         buf = BytesIO()
@@ -83,7 +85,7 @@ def ai_captions(photos, issues, label):
 
 
 def build(label, parcel, issues, photos, ai=None):
-    """issues: [(key, text, note, cost)]; photos: [(jpeg_bytes, (w, h), owner_caption)]."""
+    """issues: [(key, text, note, cost)]; photos: [(jpeg_bytes, (w, h), caption)]; ai: {"summary", "ai"}."""
     buf = BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=letter, title=f"Condition evidence: {label}", author=BRAND,
                             leftMargin=0.75 * inch, rightMargin=0.75 * inch, topMargin=0.7 * inch,
@@ -113,8 +115,10 @@ def build(label, parcel, issues, photos, ai=None):
             story.append(P("Written contractor estimates or inspection reports are the strongest support for "
                            "these figures; attach them if you have them.", S["small"]))
     if ai and ai.get("summary"):
-        story += [P("Summary of the photos", S["h2"]), P(esc(ai["summary"]), S["statement"]),
-                  P("Drafted from the owner's photos with AI assistance and reviewed by the owner.", S["small"])]
+        story += [P("Summary of the photos", S["h2"]), P(esc(ai["summary"]), S["statement"])]
+    if ai and ai.get("ai"):
+        story.append(P("Photo descriptions were drafted with AI from the owner's photos, then checked and edited "
+                       "by the owner.", S["small"]))
     if photos:
         story.append(P("Photos", S["h2"]))
         cells = []
@@ -123,8 +127,6 @@ def build(label, parcel, issues, photos, ai=None):
             bh = min(bw * h / w, 3.0 * inch)
             img = RLImage(BytesIO(jpg), width=bh * w / h, height=bh)
             text = cap or ""
-            if ai and ai["captions"][i]:
-                text = (text + ". " if text else "") + ai["captions"][i]
             cells.append([img, Spacer(1, 3), P(f"<b>Photo {i + 1}.</b> {esc(text)}", S["small"])])
         grid = [cells[i:i + 2] + [""] * (2 - len(cells[i:i + 2])) for i in range(0, len(cells), 2)]
         g = Table(grid, colWidths=[3.5 * inch, 3.5 * inch])
@@ -136,8 +138,7 @@ def build(label, parcel, issues, photos, ai=None):
     return buf.getvalue()
 
 
-def from_request(form, files, label, parcel):
-    """Build the PDF from the order page's form. Returns (pdf_bytes, error_message)."""
+def _issues(form):
     issues = []
     for key, text in ISSUES:
         if form.get(f"i_{key}"):
@@ -147,12 +148,45 @@ def from_request(form, files, label, parcel):
             except ValueError:
                 cost = 0
             issues.append((key, text, note, max(0, min(cost, 2_000_000))))
-    photos = []
+    return issues
+
+
+def _photos(files, captions=()):
+    """(photos, unreadable count). Files are read and shrunk one at a time to keep memory low."""
+    photos, bad = [], 0
+    caps = list(captions) + [""] * MAX_PHOTOS
     for i, f in enumerate(files.getlist("photos")[:MAX_PHOTOS]):
         raw = f.read(15 * 1024 * 1024)
-        got = _jpeg(raw) if raw else None
+        if not raw:
+            continue
+        got = _jpeg(raw)
+        del raw
         if got:
-            photos.append((got[0], got[1], (form.getlist("caption") + [""] * MAX_PHOTOS)[i].strip()[:200]))
+            photos.append((got[0], got[1], caps[i].strip()[:300]))
+        else:
+            bad += 1
+    return photos, bad
+
+
+BAD_PHOTOS = ("We couldn't read {n} of your photos. Use JPEG or PNG photos (on a Mac, open HEIC photos in "
+              "Preview and choose File > Export as JPEG).")
+
+
+def draft(form, files, label):
+    """AI drafts of the photo descriptions, for the owner to edit before making the PDF."""
+    photos, bad = _photos(files)
+    out = ai_captions(photos, _issues(form), label) or {}
+    out["unreadable"] = bad
+    return out
+
+
+def from_request(form, files, label, parcel):
+    """Build the PDF from the order page's form, using the descriptions exactly as the owner left them.
+    Returns (pdf_bytes, error_message)."""
+    issues = _issues(form)
+    photos, bad = _photos(files, form.getlist("caption"))
     if not issues and not photos:
-        return None, "Check at least one problem or add a photo."
-    return build(label, parcel, issues, photos, ai_captions(photos, issues, label)), None
+        return None, BAD_PHOTOS.format(n=bad) if bad else "Check at least one problem or add a photo."
+    summary = (form.get("summary") or "").strip()[:1500]
+    notes = {"summary": summary, "ai": bool(form.get("ai_used"))} if summary or form.get("ai_used") else None
+    return build(label, parcel, issues, photos, notes), None

@@ -48,9 +48,15 @@ def fields_for(a):
         f["Unknown  If yes show date of sale"] = _date(own["date"])
         f["and sale price"] = f"{own['price']:,.0f}"
     else:
-        from engine import sales_math
+        n, med = len(a["comps"]), a["median_psf"]
+        why = (f"{n} recent valid, arm's-length sales of comparable homes sold for a median of ${med:,.0f}/sq ft "
+               f"(adjusted to 1/1/{VALUE_YEAR}). ")
+        if a.get("target_basis") == "conservative":
+            why += f"Requested value uses a conservative ${a['target_psf']:,.0f}/sq ft "
+        else:
+            why += f"At the median, ${med:,.0f}/sq ft "
         f["9 The requested change in value is justified for the following reasons"] = (
-            "Recent sales: " + sales_math(a) + " See attached evidence.")
+            why + f"x {s['sqft']:,.0f} sq ft = {_money(target)}. See attached evidence.")
     return f
 
 

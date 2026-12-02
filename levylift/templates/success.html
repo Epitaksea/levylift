@@ -30,8 +30,9 @@
     <h2 style="margin-top:0">Make your case stronger: show the board your home's condition</h2>
     <p>The county's value assumes your home is in typical shape. If it isn't, that's evidence the sales
       can't show. Check what applies, add notes or repair quotes, and upload photos. You'll get a condition
-      page to attach to your packet.{% if ai_photos %} We'll describe what each photo shows for you to check.{% endif %}
-      Your photos aren't saved.</p>
+      page to attach to your packet.{% if ai_photos %} We can draft a description of each photo for you to check
+      and edit.{% endif %} Your photos aren't saved{% if ai_photos %}; if you use the AI descriptions, they're sent
+      to our AI provider to be described{% endif %}.</p>
     <form method="post" action="{{ url_for('condition_pdf', token=token) }}" enctype="multipart/form-data" class="cond-form">
       {% for key, text in issues %}
       <div class="cond-row">
@@ -42,11 +43,61 @@
         </div>
       </div>
       {% endfor %}
-      <label class="cond-photos">Photos (up to 12)<input type="file" name="photos" accept="image/*" multiple></label>
+      <label class="cond-photos">Photos (up to 12)<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple id="cond-files"></label>
+      <div id="cond-list" class="cond-list"></div>
+      {% if ai_photos %}
+      <div id="cond-ai" hidden>
+        <button class="btn secondary" type="button" id="cond-draft">Describe my photos with AI</button>
+        <p class="fine" id="cond-status" aria-live="polite"></p>
+      </div>
+      <label class="cond-summary" id="cond-summary-wrap" hidden>Summary for the board (edit as needed)
+        <textarea name="summary" rows="3" maxlength="1500" id="cond-summary"></textarea></label>
+      <input type="hidden" name="ai_used" id="cond-ai-used" value="">
+      {% endif %}
       <button class="btn" type="submit">Make my condition page (PDF)</button>
     </form>
+    <script>
+    (function () {
+      var files = document.getElementById('cond-files'), list = document.getElementById('cond-list');
+      var ai = document.getElementById('cond-ai');
+      files.addEventListener('change', function () {
+        list.innerHTML = '';
+        Array.prototype.slice.call(files.files, 0, 12).forEach(function (f, i) {
+          var row = document.createElement('div'); row.className = 'cond-photo';
+          var img = document.createElement('img'); img.src = URL.createObjectURL(f); img.alt = '';
+          var lab = document.createElement('label'); lab.textContent = 'Photo ' + (i + 1) + ': what it shows';
+          var ta = document.createElement('textarea'); ta.name = 'caption'; ta.rows = 2; ta.maxLength = 300;
+          ta.placeholder = 'For example: water stains on the basement wall';
+          lab.appendChild(ta); row.appendChild(img); row.appendChild(lab); list.appendChild(row);
+        });
+        if (ai) ai.hidden = !files.files.length;
+      });
+      var btn = document.getElementById('cond-draft');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        var st = document.getElementById('cond-status');
+        btn.disabled = true; st.textContent = 'Looking at your photos... this takes about 20 seconds.';
+        fetch('{{ url_for("condition_draft", token=token) }}', {method: 'POST', body: new FormData(btn.form)})
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            var tas = list.querySelectorAll('textarea');
+            (d.captions || []).forEach(function (c, i) { if (tas[i] && c) tas[i].value = c; });
+            if (d.summary) {
+              document.getElementById('cond-summary').value = d.summary;
+              document.getElementById('cond-summary-wrap').hidden = false;
+            }
+            if (d.captions) document.getElementById('cond-ai-used').value = '1';
+            st.textContent = d.captions ? 'Done. Read each description and fix anything that is not accurate.'
+              : "We couldn't describe the photos just now. You can write the descriptions yourself.";
+            if (d.unreadable) st.textContent += ' ' + d.unreadable + ' photo(s) could not be read: use JPEG or PNG.';
+          })
+          .catch(function () { st.textContent = "We couldn't describe the photos just now. You can write them yourself."; })
+          .then(function () { btn.disabled = false; });
+      });
+    })();
+    </script>
     <p class="fine">Only include real problems you can show or explain. The board may ask about them, or
-      visit.{% if ai_photos %} Photo descriptions are drafted with AI: read them and fix anything that's off.{% endif %}</p>
+      visit.</p>
   </div>
 
   <div class="prose">

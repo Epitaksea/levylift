@@ -134,8 +134,18 @@ img = BytesIO()
 Image.new("RGB", (1200, 900), (150, 120, 90)).save(img, "JPEG")
 img.seek(0)
 r = cl.post(f"/packet/{otok}/condition", data={"i_roof": "1", "n_roof": "Original 1998 roof, leaks", "c_roof": "14,500",
-                                             "photos": [(img, "roof.jpg")]}, content_type="multipart/form-data")
+                                             "photos": [(img, "roof.jpg")], "caption": "Curled shingles",
+                                             "summary": "Old roof.", "ai_used": "1"},
+            content_type="multipart/form-data")
 expect(r.status_code == 200 and r.data[:4] == b"%PDF", "condition page builds from checklist and a photo")
+r = cl.post(f"/packet/{otok}/condition", data={"photos": [(BytesIO(b"not an image"), "x.heic")]},
+            content_type="multipart/form-data")
+expect(r.status_code == 400 and b"read 1 of your photos" in r.data, "unreadable photos are reported, not ignored")
+img = BytesIO()
+Image.new("RGB", (800, 600), (90, 90, 90)).save(img, "JPEG")
+img.seek(0)
+r = cl.post(f"/packet/{otok}/condition/draft", data={"photos": [(img, "a.jpg")]}, content_type="multipart/form-data")
+expect(r.status_code == 200 and r.json.get("unreadable") == 0, "AI draft endpoint answers (no key: no captions)")
 expect(cl.post(f"/packet/{otok}/condition", data={}).status_code == 400, "empty condition form asks for something")
 from engine import parcel_number  # noqa: E402
 expect(parcel_number({"acct": "0370002050400", "county": "hamilton-oh"}) == "037-0002-0504-00"

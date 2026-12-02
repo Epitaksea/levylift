@@ -293,6 +293,19 @@ def dte1_form(token):
                      download_name="DTE-1-complaint-filled.pdf")
 
 
+@app.post("/packet/<token>/condition/draft")
+def condition_draft(token):
+    """AI drafts of the photo descriptions (JSON), shown to the owner to edit. Nothing is stored."""
+    try:
+        data = signer.loads(token, max_age=TOKEN_DAYS * 86400)
+    except (BadSignature, SignatureExpired):
+        abort(404)
+    order = get_order(data.get("sid", ""))
+    if not order:
+        abort(404)
+    return jsonify(condition.draft(request.form, request.files, order.get("label") or "the home"))
+
+
 @app.post("/packet/<token>/condition")
 def condition_pdf(token):
     """Condition evidence (checklist + photos) as a PDF. Photos are processed in memory, never stored."""
