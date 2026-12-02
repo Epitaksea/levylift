@@ -187,14 +187,22 @@ def checkout(pid):
         return redirect(url_for("success", session_id=sid))
     stripe = stripe_client()
     check_price(stripe)
-    session = stripe.checkout.Session.create(
-        mode="payment",
-        line_items=[{"price": C.STRIPE_PRICE_ID, "quantity": 1}],
-        client_reference_id=pid,
-        metadata={"pid": pid, "fix": fix_str(fix)},
-        success_url=f"{C.BASE_URL}/success?session_id={{CHECKOUT_SESSION_ID}}",
-        cancel_url=f"{C.BASE_URL}/home/{pid}" + (f"?{urlencode(fix)}" if fix else ""),
-    )
+    try:
+        session = stripe.checkout.Session.create(
+            mode="payment",
+            line_items=[{"price": C.STRIPE_PRICE_ID, "quantity": 1}],
+            client_reference_id=pid,
+            metadata={"pid": pid, "fix": fix_str(fix)},
+            success_url=f"{C.BASE_URL}/success?session_id={{CHECKOUT_SESSION_ID}}",
+            cancel_url=f"{C.BASE_URL}/home/{pid}" + (f"?{urlencode(fix)}" if fix else ""),
+        )
+    except Exception as e:  # a Stripe setup problem: show a clear page, and the reason in the logs
+        reason = getattr(e, "user_message", None) or str(e)
+        app.logger.error("Stripe checkout failed for %s: %s", pid, reason)
+        return render_template("message.html", title="Checkout didn't open",
+                               body="Nothing was charged. Please try again in a few minutes, or email "
+                                    f"{C.CONTACT_EMAIL}. (Payment setup error: {type(e).__name__}: "
+                                    f"{reason[:160]})"), 502
     return redirect(session.url, code=303)
 
 
