@@ -7,6 +7,7 @@ or break a packet someone already paid for.
 """
 import os
 import sqlite3
+import threading
 
 import re
 
@@ -38,21 +39,48 @@ def _sql(q):
     return q.replace("?", "%s") if PG else q
 
 
+_local = threading.local()
+
+
+def _pg():
+    """One reused Postgres connection per thread. Opening a new one costs about a second (the database
+    is in another region), and a page can make several calls."""
+    c = getattr(_local, "c", None)
+    if c is None or c.closed:
+        c = _local.c = _conn()
+    return c
+
+
+def _exec(c, q, args, fetch):
+    global _ready
+    if not _ready:
+        _schema(c)
+        _ready = True
+    cur = c.execute(_sql(q), args)
+    rows = cur.fetchall() if fetch else None
+    if not PG:
+        c.commit()
+    return [dict(r) for r in rows] if fetch else cur.rowcount
+
+
 def _run(q, args=(), fetch=False):
     """Runs one statement. Returns the rows when fetch is true, otherwise how many rows changed."""
-    global _ready
-    c = _conn()
+    if not PG:
+        c = _conn()
+        try:
+            return _exec(c, q, args, fetch)
+        finally:
+            c.close()
+    import psycopg
     try:
-        if not _ready:
-            _schema(c)
-            _ready = True
-        cur = c.execute(_sql(q), args)
-        rows = cur.fetchall() if fetch else None
-        if not PG:
-            c.commit()
-        return [dict(r) for r in rows] if fetch else cur.rowcount
-    finally:
-        c.close()
+        return _exec(_pg(), q, args, fetch)
+    except psycopg.OperationalError:  # the saved connection went stale (idle timeout): reconnect once
+        try:
+            _local.c.close()
+        except Exception:
+            pass
+        _local.c = None
+        return _exec(_pg(), q, args, fetch)
 
 
 def _schema(c):
