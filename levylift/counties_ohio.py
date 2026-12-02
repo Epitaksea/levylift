@@ -581,7 +581,9 @@ def load_fairfield():
                                                 r.get("ADRSUF2")) if str(x or "").strip())
         # The layer has only the owner's mailing city. Trust it when the owner gets mail at the home itself;
         # other homes take their neighborhood's most common city below.
-        same = data.norm(r.get("MADDR1") or "") == data.norm(r.get("PADDR1") or "")
+        z = str(r.get("MZIP1") or "")[:5]
+        local = z.startswith("431") or z in ("43046", "43062", "43076")  # Fairfield County ZIP codes
+        same = local and data.norm(r.get("MADDR1") or "") == data.norm(r.get("PADDR1") or "")
         city = (r.get("MCITYNAME") or "").strip() if r.get("MSTATECODE") == "OH" and same else ""
         value = data.num(r.get("APPRVAL"))
         rows.append({"acct": r["PARID"], "addr": addr, "city": city, "nbhd": (r.get("NBHD") or "").strip(),
