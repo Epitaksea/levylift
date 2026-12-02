@@ -210,8 +210,7 @@ def checkout(pid):
         app.logger.error("Stripe checkout failed for %s: %s", pid, reason)
         return render_template("message.html", title="Checkout didn't open",
                                body="Nothing was charged. Please try again in a few minutes, or email "
-                                    f"{C.CONTACT_EMAIL}. (Payment setup error: {type(e).__name__}: "
-                                    f"{reason[:160]})"), 502
+                                    f"{C.CONTACT_EMAIL} and we'll sort it out."), 502
     return redirect(session.url, code=303)
 
 
