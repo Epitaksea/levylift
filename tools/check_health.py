@@ -1,18 +1,16 @@
-"""Wait for the new /healthz (the one with the setup checklist) on the live site and print it.
-Output: probe/health.txt"""
+"""Live site status: /healthz, the home page, and how long each takes. Output: probe/health.txt"""
 import os, time, urllib.error, urllib.request
 os.makedirs("probe", exist_ok=True)
-out = "unreachable"
-for _ in range(20):
+lines = []
+for path in ("/healthz", "/", "/admin?token=wrong", "/healthz"):
+    t = time.time()
     try:
-        with urllib.request.urlopen("https://levylift.com/healthz", timeout=30) as r:
-            out = f"HTTP {r.status} {r.read().decode()}"
+        with urllib.request.urlopen("https://levylift.com" + path, timeout=90) as r:
+            code = r.status
     except urllib.error.HTTPError as e:
-        out = f"HTTP {e.code} {e.read().decode()}"
+        code = e.code
     except Exception as e:
-        out = f"{type(e).__name__}: {e}"
-    if "demo" in out:
-        break
-    time.sleep(45)
-open("probe/health.txt", "w").write(out + "\n")
-print(out)
+        code = f"{type(e).__name__}: {e}"
+    lines.append(f"{path} -> {code} in {time.time() - t:.1f}s")
+open("probe/health.txt", "w").write("\n".join(lines) + "\n")
+print("\n".join(lines))
