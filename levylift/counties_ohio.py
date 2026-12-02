@@ -422,16 +422,16 @@ CUY_FIELDS = ["ObjectID", "parcel_id", "parcel_addr", "parcel_predir", "parcel_s
               "max_age", "parcel_acreage", "cur_tax_year"]
 
 
-def arcgis_rows(url, where, fields, page=2000):
-    """All rows of an ArcGIS table, paged by ObjectID so a changing table can't skip or repeat rows."""
+def arcgis_rows(url, where, fields, page=2000, oid="ObjectID"):
+    """All rows of an ArcGIS table, paged by object ID so a changing table can't skip or repeat rows."""
     import json
     import time
     import urllib.parse
     import urllib.request
     last = -1
     while True:
-        q = urllib.parse.urlencode({"where": f"({where}) AND ObjectID > {last}", "outFields": ",".join(fields),
-                                    "orderByFields": "ObjectID", "resultRecordCount": page,
+        q = urllib.parse.urlencode({"where": f"({where}) AND {oid} > {last}", "outFields": ",".join(fields),
+                                    "orderByFields": oid, "resultRecordCount": page,
                                     "returnGeometry": "false", "f": "json"})
         for attempt in range(5):
             try:
@@ -451,7 +451,7 @@ def arcgis_rows(url, where, fields, page=2000):
             return
         for f in feats:
             yield f["attributes"]
-        last = feats[-1]["attributes"]["ObjectID"]
+        last = feats[-1]["attributes"][oid]
 
 
 def load_cuyahoga():
@@ -501,5 +501,85 @@ def load_cuyahoga():
                                 round(rate, 5) if rate and rate < 0.06 else None))
 
 
+def ms_date(ms):
+    return datetime.utcfromtimestamp(ms / 1000).strftime("%Y-%m-%d") if ms and ms > 0 else ""
+
+
+def screened_sale(price, d, value, seller="", buyer=""):
+    """For counties whose data has no valid-sale flag: keep sales that look arm's-length."""
+    if not d or price < 30000 or not value or not in_window(d):
+        return False
+    same = seller and buyer and seller.split()[0].upper() == buyer.split()[0].upper()
+    return not same and 0.6 <= price / value <= 2.0
+
+
+def write_rows(county, rows, sales):
+    """rows: dicts with acct, addr, city, nbhd, sqft, year, value, style, lot, hs, taxes."""
+    index = time_index(sales, {r["acct"]: r["value"] for r in rows})
+    with data.CountyWriter(county) as w:
+        for r in rows:
+            if not r["sqft"] or not r["value"] or not re.match(r"^\d+\s+\S", r["addr"] or ""):
+                w.add(None)
+                continue
+            sale = sales.get(r["acct"])
+            sp, sd = sale if sale else (None, None)
+            rate = r["taxes"] / r["value"] if r.get("taxes") else None
+            w.add(data.home_row(r["acct"], r["addr"], r["city"], r["nbhd"], r["sqft"], r["year"], r["value"],
+                                r.get("style", ""), 0, r.get("lot", 0), r["value"], r.get("hs", 0), "", "",
+                                sp, sd, adjust(sp, sd, index) if sp else None,
+                                round(rate, 5) if rate and rate < 0.06 else None))
+
+
+# Delaware County (north of Columbus): the auditor's public parcel layer. No valid-sale flag, so screened.
+DELAWARE = "https://services2.arcgis.com/ziXVKVy3BiopMCCU/arcgis/rest/services/Parcel/FeatureServer/0"
+
+
+def load_delaware():
+    fields = ["OBJECTID", "MAPSHEET", "SUBPARCEL", "NGHBRHDCD", "ADDR1", "ADDR2", "CLASS", "ACRES", "MARKET_TOT",
+              "ANNUALTAX", "YRBUILT", "STORYHGT", "SALE_DATE", "SALE_AMNT", "SQFT", "OWNER1"]
+    raw = list(arcgis_rows(DELAWARE, "CLASS IN ('510','511')", fields, oid="OBJECTID"))
+    print(f"  {len(raw):,} single-family parcels")
+    rows, sales = [], {}
+    for r in raw:
+        acct = f"{r['MAPSHEET']}-{r['SUBPARCEL']}"
+        city = (r.get("ADDR2") or "").split(",")[0].strip()
+        value = data.num(r.get("MARKET_TOT"))
+        rows.append({"acct": acct, "addr": (r.get("ADDR1") or "").strip(), "city": city, "nbhd": r.get("NGHBRHDCD") or "",
+                     "sqft": data.num(r.get("SQFT")), "year": data.num(r.get("YRBUILT")), "value": value,
+                     "style": str(r.get("STORYHGT") or ""), "lot": data.num(r.get("ACRES")) * 43560,
+                     "taxes": data.num(r.get("ANNUALTAX"))})
+        price, d = data.num(r.get("SALE_AMNT")), ms_date(r.get("SALE_DATE"))
+        if screened_sale(price, d, value):
+            sales[acct] = (price, d)
+    print(f"  {len(sales):,} usable sales in the window")
+    write_rows("delaware-oh", rows, sales)
+
+
+# Fairfield County (Lancaster, Pickerington): the auditor's public parcel layer (iasWorld fields).
+FAIRFIELD = "https://services2.arcgis.com/L7YSCDUQyC7Biss6/arcgis/rest/services/ParcelBoundaries/FeatureServer/0"
+
+
+def load_fairfield():
+    fields = ["FID", "PARID", "ADRNO", "ADRDIR", "ADRSTR", "ADRSUF", "ADRSUF2", "MCITYNAME", "MSTATECODE", "LUC", "NBHD",
+              "STYLE", "SFLA", "YRBLT", "SALEDT", "PRICE", "SALEVAL", "SALETYPE", "APPRVAL", "ACRES"]
+    raw = list(arcgis_rows(FAIRFIELD, "LUC IN ('510','511')", fields, oid="FID"))
+    print(f"  {len(raw):,} single-family parcels")
+    rows, sales = [], {}
+    for r in raw:
+        addr = " ".join(str(x).strip() for x in (r.get("ADRNO"), r.get("ADRDIR"), r.get("ADRSTR"), r.get("ADRSUF"),
+                                                r.get("ADRSUF2")) if str(x or "").strip())
+        city = (r.get("MCITYNAME") or "").strip() if r.get("MSTATECODE") == "OH" else ""  # mailing city
+        value = data.num(r.get("APPRVAL"))
+        rows.append({"acct": r["PARID"], "addr": addr, "city": city, "nbhd": (r.get("NBHD") or "").strip(),
+                     "sqft": data.num(r.get("SFLA")), "year": data.num(r.get("YRBLT")), "value": value,
+                     "style": str(r.get("STYLE") or ""), "lot": data.num(r.get("ACRES")) * 43560})
+        price, d = data.num(r.get("PRICE")), ms_date(r.get("SALEDT"))
+        if str(r.get("SALEVAL")).strip() == "0" and str(r.get("SALETYPE")).strip() == "2" and price >= 20000 \
+                and in_window(d):  # 0 = valid sale, 2 = land and building
+            sales[r["PARID"]] = (price, d)
+    print(f"  {len(sales):,} valid sales in the window")
+    write_rows("fairfield-oh", rows, sales)
+
+
 LOADERS = {"franklin-oh": load_franklin, "hamilton-oh": load_hamilton, "summit-oh": load_summit,
-           "cuyahoga-oh": load_cuyahoga}
+           "cuyahoga-oh": load_cuyahoga, "delaware-oh": load_delaware, "fairfield-oh": load_fairfield}

@@ -106,6 +106,21 @@ COUNTIES = {
                               "no notary needed) or by mail on a notarized form, postmarked by March 31. "
                               "Questions: 216-443-7195.",
                     "bor_url": "https://cuyahogacounty.gov/bor/forms"},
+    "delaware-oh": {"name": "Delaware County", "state": "OH", "city": "Delaware",
+                    "district": "Delaware County Auditor", "board": "Delaware County Board of Revision",
+                    "tax_rate": 0.02, "nbhd_wide": 3,
+                    "sales_note": "Delaware County's public data doesn't mark which sales were arm's-length, so "
+                                  "check each sale before you file.",
+                    "filing": "Delaware County takes complaints by mail (postmarked by March 31) or in person at the "
+                              "Auditor's office, 145 N Union St, Delaware. Call 740-833-2900 to ask about email.",
+                    "bor_url": "https://auditor.co.delaware.oh.us/board-of-revision/"},
+    "fairfield-oh": {"name": "Fairfield County", "state": "OH", "city": "Lancaster",
+                     "district": "Fairfield County Auditor", "board": "Fairfield County Board of Revision",
+                     "tax_rate": 0.018,  # no per-home tax data in the layer: a county-typical estimate
+                     "nbhd_wide": 5,  # 00060.029 -> 00060
+                     "filing": "Fairfield County takes complaints by email at boardofrevision@fairfieldcountyohio.gov, "
+                               "by mail (postmarked by March 31) or in person at 108 N High St, Lancaster.",
+                     "bor_url": "https://www.co.fairfield.oh.us/auditor/fc-board-of-revision.html"},
 }
 for _slug, _c in COUNTIES.items():
     _c["slug"] = _slug
