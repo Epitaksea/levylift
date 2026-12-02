@@ -404,8 +404,9 @@ def parcel_number(s):
     """The parcel number as the county prints it on the tax bill, or "" when our data doesn't carry it."""
     acct, county = str(s.get("acct") or ""), s.get("county")
     d = re.sub(r"\D", "", acct)
-    if county == "hamilton-oh" and len(d) == 13:
-        return f"{d[:3]}-{d[3:7]}-{d[7:11]}-{d[11:]}"
+    a = re.sub(r"[^0-9A-Za-z]", "", acct).upper()
+    if county == "hamilton-oh" and len(a) == 13:  # book-page-parcel-multi; pages can carry a letter (0A06)
+        return f"{a[:3]}-{a[3:7]}-{a[7:11]}-{a[11:]}"
     if county == "cuyahoga-oh" and len(d) == 8:
         return f"{d[:3]}-{d[3:5]}-{d[5:]}"
     if county == "summit-oh" and len(d) == 7:

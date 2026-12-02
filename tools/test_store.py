@@ -139,6 +139,7 @@ expect(r.status_code == 200 and r.data[:4] == b"%PDF", "condition page builds fr
 expect(cl.post(f"/packet/{otok}/condition", data={}).status_code == 400, "empty condition form asks for something")
 from engine import parcel_number  # noqa: E402
 expect(parcel_number({"acct": "0370002050400", "county": "hamilton-oh"}) == "037-0002-0504-00"
+       and parcel_number({"acct": "0390A06034000", "county": "hamilton-oh"}) == "039-0A06-0340-00"
        and parcel_number({"acct": "13812015", "county": "cuyahoga-oh"}) == "138-12-015"
        and parcel_number({"acct": "x-y-z", "county": "delaware-oh"}) == "", "parcel numbers in county format")
 print("ALL PASSED on", store.counts()["backend"])
