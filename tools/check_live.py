@@ -22,7 +22,7 @@ def text(html, pattern):
 
 os.makedirs("probe", exist_ok=True)
 for _ in range(12):  # wait for a fresh deploy to finish
-    if "Fairfield" in get("/ohio")[1]:
+    if "delaware-oh" in get("/api/suggest?q=7712%20Paradisio")[1]:
         break
     time.sleep(60)
 out = open("probe/live_site.txt", "w")
