@@ -79,4 +79,8 @@ from app import app as _a, order_view  # noqa: E402
 with _a.app_context():
     v = order_view({"pid": "hamilton-oh-0123456789", "session_id": "x", "label": "1 Main St"})
 expect(v["state"]["code"] == "OH" and v["county"]["name"].startswith("Hamilton"), "a missing Ohio home keeps Ohio steps")
+h = cl.get("/check", query_string={"q": "99999 Nowhere Ln, Plano, TX 75024"}).data.decode()
+expect("find that address" in h and "don.t cover" not in h, "a miss in a covered city isn't called uncovered")
+h = cl.get("/check", query_string={"q": "99999 Nowhere Ln, Plano, OH 45506"}).data.decode()
+expect("don't cover" in h, "a same-named city elsewhere (by ZIP) is still called uncovered")
 print("ALL PASSED on", store.counts()["backend"])

@@ -14,12 +14,19 @@
     </ul>
   {% else %}
     {% set cs = (by_state|selectattr('0.code', 'equalto', hint_state.code)|list|first or [None, []])[1] if hint_state else [] %}
+    {% if known %}
+    <h1 style="font-size:clamp(30px,4.6vw,44px)">We couldn't find that address</h1>
+    <p>We do cover {{ hint_city }} ({{ known.name }}), but this address isn't in our list. Try just the street number and name, like "4821 Ridgeview", and pick your home from the suggestions.</p>
+    <p class="fine">We check single-family houses only. Condos, apartments, duplexes and other multi-family buildings aren't included yet, and a home finished in the last year may not be in the county's records.</p>
+    {% else %}
     <h1 style="font-size:clamp(30px,4.6vw,44px)">{% if other_state %}We only cover Ohio and Texas right now{% elif hint_state %}We don't cover {{ (hint_city ~ ', ') if hint_city }}{{ hint_state.name }} yet{% else %}We couldn't find that address{% endif %}</h1>
     {% if hint_state %}
     <p>In {{ hint_state.name }} we cover {% for c in cs %}{{ c.name }}{% if c.city %} ({{ c.city }}){% endif %}{{ ", " if not loop.last }}{% endfor %} for now. If your home is in one of those, try just the street number and name, like "4821 Ridgeview".</p>
     {% else %}
     <p>Try just the street number and street name, like "4821 Ridgeview". Levy Lift covers homes in {% for st, _ in by_state %}{{ st.name }}{{ " and " if not loop.last }}{% endfor %}, in these counties: {% for st, cs in by_state %}{% for c in cs %}{{ c.name }}{{ ", " if not loop.last }}{% endfor %} ({{ st.name }}){{ "; " if not loop.last }}{% endfor %}.</p>
     {% endif %}
+    {% endif %}
+    {% if not known %}
     <div class="card strong" style="margin:18px 0">
       <p style="margin-top:0"><b>Want us to cover your county?</b> We'll email you when it's added.</p>
       <form method="post" action="{{ url_for('remind') }}" class="inline-form">
@@ -30,6 +37,7 @@
         <button class="btn secondary" type="submit" data-track="Lead">Notify me</button>
       </form>
     </div>
+    {% endif %}
   {% endif %}
   <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off">
     <label for="q">Search again</label>

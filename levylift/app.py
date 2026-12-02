@@ -13,7 +13,7 @@ import chart
 import config as C
 import store
 from data import connect, covered, norm
-from engine import analyze, find, fix_from_str, fix_str, parse_fix, place_hint, suggest
+from engine import analyze, covered_city, find, fix_from_str, fix_str, parse_fix, place_hint, suggest
 from packet import build
 
 app = Flask(__name__)
@@ -158,9 +158,11 @@ def check():
     elsewhere = bool(city and matches and all(norm(m.get("city") or "") != city for m in matches))
     if len(matches) == 1 and not elsewhere:
         return redirect(url_for("result", pid=matches[0]["id"]))
+    z = re.search(r"\b(\d{5})(?:-\d{4})?\s*$", q)
+    known = covered_city(state, city, z.group(1) if z else None) if not matches and state != "other" else None
     return render_template("choose.html", q=q, matches=matches, hint_state=C.STATES.get(state),
                            hint_city=city.title() if city else None, elsewhere=elsewhere,
-                           other_state=state == "other"), (200 if matches else 404)
+                           other_state=state == "other", known=known), (200 if matches else 404)
 
 
 @app.get("/home/<pid>")

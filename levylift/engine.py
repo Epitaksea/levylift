@@ -51,6 +51,37 @@ def place_hint(q):
     return state, city
 
 
+_cities = None
+
+
+# First three ZIP digits each county's homes use, so "Springfield, OH 45506" (Clark County) isn't taken for
+# Springfield Township in Hamilton County.
+ZIP3 = {"collin": "750", "dallas": "750 751 752 753", "harris": "770 772 773 774 775", "tarrant": "760 761",
+        "travis": "786 787", "franklin-oh": "430 432", "hamilton-oh": "450 452", "summit-oh": "440 442 443",
+        "cuyahoga-oh": "440 441", "delaware-oh": "430 433", "fairfield-oh": "430 431"}
+
+
+def covered_city(state, city, zipcode=None):
+    """The county we cover for a city name typed in a search ("CINCINNATI" -> Hamilton), or None.
+    Lets a failed search say "we couldn't find that address" instead of "we don't cover your city"."""
+    global _cities
+    if not city:
+        return None
+    if _cities is None:
+        found = {}
+        for r in connect().execute("select county, city, count(*) n from homes group by county, city"):
+            if r["city"] and r["n"] >= 20:
+                found.setdefault((COUNTIES[r["county"]]["state"], norm(r["city"])), r["county"])
+        _cities = found
+    if state:
+        slug = _cities.get((state, city))
+    else:
+        slug = next((v for (st, c), v in _cities.items() if c == city), None)
+    if slug and zipcode and slug in ZIP3 and zipcode[:3] not in ZIP3[slug].split():
+        return None
+    return COUNTIES[slug] if slug else None
+
+
 def find(q):
     """Match the street address. Drops trailing words (a unit or a typo) but never below the house number and
     street name, and keeps to the state and city the person typed, when they typed one."""
