@@ -87,15 +87,16 @@ def _schema(c):
     blob = "bytea" if PG else "blob"
     c.execute(f"""create table if not exists orders(session_id text primary key, pid text, email text,
                   amount integer, created timestamp default current_timestamp, fix text, packet {blob},
-                  label text, viewed integer, form text)""")
+                  label text, viewed integer, form text, guide {blob})""")
     c.execute("""create table if not exists leads(email text, pid text, area text, kind text,
                  created timestamp default current_timestamp)""")
     if PG:  # tables made before a column existed
         c.execute("alter table orders add column if not exists form text")
+        c.execute("alter table orders add column if not exists guide bytea")
     if not PG:  # older SQLite files: add the newer columns in place
         cols = [r[1] for r in c.execute("pragma table_info(orders)")]
         for col, kind in (("fix", "text"), ("packet", "blob"), ("label", "text"), ("viewed", "integer"),
-                          ("form", "text")):
+                          ("form", "text"), ("guide", "blob")):
             if col not in cols:
                 c.execute(f"alter table orders add column {col} {kind}")
         c.commit()
@@ -112,16 +113,17 @@ def get_order(sid):
     if not rows:
         return None
     o = rows[0]
-    if o.get("packet") is not None:
-        o["packet"] = bytes(o["packet"])
+    for k in ("packet", "guide"):
+        if o.get(k) is not None:
+            o[k] = bytes(o[k])
     return o
 
 
-def save_packet(sid, pdf, label, form=None):
-    """Keep the first packet generated for an order; later calls don't overwrite it. `form` is the
-    pre-filled DTE 1 fields (JSON text) for Ohio orders."""
-    _run("update orders set packet=?, label=?, form=? where session_id=? and packet is null",
-         (pdf, label, form, sid))
+def save_packet(sid, pdf, label, form=None, guide=None):
+    """Keep the first packet generated for an order; later calls don't overwrite it. Ohio orders also keep
+    the pre-filled DTE 1 fields (`form`, JSON text) and the owner's step-by-step guide (`guide`, PDF)."""
+    _run("update orders set packet=?, label=?, form=?, guide=? where session_id=? and packet is null",
+         (pdf, label, form, guide, sid))
 
 
 def save_form(sid, form):

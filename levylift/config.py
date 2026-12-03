@@ -132,6 +132,33 @@ for _slug, _c in COUNTIES.items():
     _c["steps"] = [s.format(district=_c["district"], board=_c["board"], filing=_c.get("filing", ""),
                             year=VALUE_YEAR).strip() for s in _st["steps"]]
 
+# How each Ohio board takes a signed DTE 1, easiest way first. Checked on each county's site, Dec 2026;
+# re-check every January. "send" is the step-by-step guide's main instruction.
+FILE_HOW = {
+    "franklin-oh": {"send": "Email the signed form to BOR@franklincountyohio.gov (scan or phone photos of each page "
+                            "are fine), or mail it to Franklin County Board of Revision, 373 S. High St., 20th Floor, "
+                            "Columbus, OH 43215.",
+                    "phone": "614-525-3913"},
+    "hamilton-oh": {"send": "Mail it to Hamilton County Board of Revision, 138 E. Court St., Cincinnati, OH 45202, "
+                            "or drop it off there. Hamilton County doesn't take complaints by email.",
+                    "phone": "513-946-4035"},
+    "summit-oh": {"send": "Mail it to the Summit County Board of Revision at the Fiscal Office, 175 S. Main St., Akron, "
+                          "OH 44308, or drop it off there. You can also file online with Summit's SmartFile system.",
+                  "phone": "330-926-2559"},
+    "cuyahoga-oh": {"send": "File online at the Cuyahoga County Board of Revision website, copying the numbers from "
+                            "your filled form and attaching the PDF. That's free and needs no notary. Mailed forms "
+                            "must be notarized and go to 2079 East 9th St., 2nd Floor, Cleveland, OH 44115.",
+                    "phone": "216-443-7195"},
+    "delaware-oh": {"send": "Mail it to Delaware County Board of Revision, Delaware County Auditor, 145 N. Union St., "
+                            "Delaware, OH 43015, or drop it off there.",
+                    "phone": "740-833-2900"},
+    "fairfield-oh": {"send": "Email the signed form to boardofrevision@fairfieldcountyohio.gov, or mail it to Board "
+                             "of Revision, 108 N. High St., Lancaster, OH 43130.",
+                     "phone": "740-652-7030"},
+}
+for _slug, _f in FILE_HOW.items():
+    COUNTIES[_slug]["file_how"] = _f
+
 # When to recommend a protest (Texas: appraised values of similar homes)
 MIN_COMPS = 5        # need at least this many similar homes
 MIN_PCT = 0.05       # appraised at least 5% above the median of similar homes

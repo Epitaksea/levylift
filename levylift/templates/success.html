@@ -1,39 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Your evidence packet | Levy Lift{% endblock %}
 {% block pixel %}{% if count_sale %}fbq('track', 'Purchase', {value: {{ (order.amount or C.PRICE * 100) / 100 }}, currency: 'USD'}, {eventID: '{{ order.session_id }}'});{% endif %}{% endblock %}
-{% block main %}
-<div class="narrow">
-  <h1 style="font-size:clamp(30px,4.6vw,46px)">Your packet is ready.</h1>
-  <p class="lede">{{ a.label }}</p>
-  <p><a class="btn" href="{{ url_for('packet', token=token) }}">Download my evidence packet (PDF)</a></p>
-  <p class="fine"><b>Save your packet now, and bookmark this page.</b> The download link works for 120 days.{% if order.email %} Your receipt went to {{ order.email }}.{% endif %} Lost the link? Email <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a> with your receipt and we'll send it again.</p>
-
-  {% if a.state.code == 'OH' %}
-  <div class="card strong" style="margin:22px 0">
-    <h2 style="margin-top:0">Your complaint form, filled in</h2>
-    <p>The official Ohio form DTE 1, with your parcel, values and reasons already filled in. Add your name and
-      contact details here to have them typed in too, or leave them blank and write them by hand. We don't save
-      them.</p>
-    <form method="post" action="{{ url_for('dte1_form', token=token) }}" class="stack-form">
-      <label>Owner's name, as on the tax bill<input type="text" name="name" maxlength="80" autocomplete="name"></label>
-      <label>Owner's mailing address<input type="text" name="address" maxlength="120" autocomplete="street-address"
-        placeholder="Street, City, State ZIP"></label>
-      <label>Phone and email for the board to contact you<input type="text" name="contact" maxlength="120"></label>
-      <button class="btn" type="submit">Download my filled DTE 1 (PDF)</button>
-    </form>
-    <p class="fine">Check every line, answer question 10 (whether the home sold in the last three years) and 13, sign it,
-      and file it with the packet attached. The packet includes a hearing script.</p>
-  </div>
-  {% endif %}
-
-  <div class="card strong" style="margin:22px 0">
-    <h2 style="margin-top:0">Make your case stronger: show the board your home's condition</h2>
-    <p>The county's value assumes your home is in typical shape. If it isn't, that's evidence the sales
-      can't show. Check what applies, add notes or repair quotes, and upload photos. You'll get a condition
-      page to attach to your packet.{% if ai_photos %} We can draft a description of each photo for you to check
-      and edit.{% endif %} Your photos aren't saved{% if ai_photos %}; if you use the AI descriptions, they're sent
-      to our AI provider to be described{% endif %}.</p>
-    <form method="post" action="{{ url_for('condition_pdf', token=token) }}" enctype="multipart/form-data" class="cond-form">
+{% macro condition_fields() %}
       {% for key, text in issues %}
       <div class="cond-row">
         <label class="cond-check"><input type="checkbox" name="i_{{ key }}" value="1"> {{ text }}</label>
@@ -54,8 +22,6 @@
         <textarea name="summary" rows="3" maxlength="1500" id="cond-summary"></textarea></label>
       <input type="hidden" name="ai_used" id="cond-ai-used" value="">
       {% endif %}
-      <button class="btn" type="submit">Make my condition page (PDF)</button>
-    </form>
     <script>
     (function () {
       var files = document.getElementById('cond-files'), list = document.getElementById('cond-list');
@@ -96,22 +62,94 @@
       });
     })();
     </script>
-    <p class="fine">Only include real problems you can show or explain. The board may ask about them, or
-      visit.</p>
-  </div>
+{% endmacro %}
+{% block main %}
+<div class="narrow">
+{% if a.state.code == 'OH' %}
+  <h1 style="font-size:clamp(30px,4.6vw,46px)">You're almost done.</h1>
+  <p class="lede">{{ a.label }}. Filing takes about 10 minutes: confirm a few details, download your two PDFs,
+    sign, and send.</p>
 
+  <form method="post" action="{{ url_for('filing_kit', token=token) }}" enctype="multipart/form-data" class="kit-form">
+    <section class="card strong kit-step">
+      <h2><span class="kit-num">1</span>A few details for your form</h2>
+      <p class="fine">These go on your complaint form. They're used to fill it in and aren't saved.</p>
+      <div class="stack-form">
+        <label>Owner's name, as on the tax bill<input type="text" name="name" maxlength="80" autocomplete="name"></label>
+        <label>Owner's mailing address<input type="text" name="address" maxlength="120" autocomplete="street-address"
+          placeholder="Street, City, State ZIP"></label>
+        <label>Phone and email the board can reach you at<input type="text" name="contact" maxlength="120"
+          value="{{ order.email or '' }}"></label>
+      </div>
+      <fieldset class="kit-q">
+        <legend>Has the home sold in the last three years?</legend>
+        {% set sold = form.get('_q10') %}
+        <label><input type="radio" name="q10" value="no" required {{ 'checked' if sold == 'no' }}> No</label>
+        <label><input type="radio" name="q10" value="yes" {{ 'checked' if sold == 'yes' }}> Yes</label>
+        <div class="kit-more">
+          <input type="text" name="q10_date" placeholder="Date of sale" value="{{ form.get('_q10_date', '') }}" aria-label="Date of sale">
+          <input type="text" name="q10_price" placeholder="Sale price $" value="{{ form.get('_q10_price', '') }}" aria-label="Sale price">
+        </div>
+        {% if sold == 'yes' %}<p class="fine">The county's records show a sale on {{ form.get('_q10_date') }}. Attach your closing statement if you have it.</p>{% endif %}
+      </fieldset>
+      <fieldset class="kit-q">
+        <legend>Any major improvements in the last three years (addition, finished basement, remodel)?</legend>
+        <label><input type="radio" name="q12" value="no" checked> No</label>
+        <label><input type="radio" name="q12" value="yes"> Yes</label>
+        <div class="kit-more">
+          <input type="text" name="q12_date" placeholder="When" aria-label="When the improvement was finished">
+          <input type="text" name="q12_cost" placeholder="Total cost $" aria-label="Total cost">
+        </div>
+      </fieldset>
+      <input type="hidden" name="q13" value="no">
+    </section>
+
+    <details class="card kit-step kit-optional">
+      <summary><h2><span class="kit-num">2</span>Optional: problems with the house? <small>About 5 minutes</small></h2></summary>
+      <p>The county's value assumes your home is in typical shape. An old roof, water in the basement or an
+        original kitchen is evidence the sales can't show. Check what applies and add photos; it becomes a page
+        in what you file.{% if ai_photos %} We can draft a description of each photo for you to check and edit.{% endif %}
+        Photos aren't saved{% if ai_photos %}; if you use the AI descriptions, they're sent to our AI provider to be
+        described{% endif %}.</p>
+      <div class="cond-form">{{ condition_fields() }}</div>
+      <p class="fine">Only include real problems you can show or explain. The board may ask about them.</p>
+    </details>
+
+    <section class="card strong kit-step">
+      <h2><span class="kit-num">3</span>Download your two PDFs</h2>
+      <div class="kit-downloads">
+        <div>
+          <button class="btn" type="submit">Download what you file</button>
+          <p class="fine">Your filled-in complaint form and your evidence, plus your condition page if you added one.
+            Print it, sign the form, and send it.</p>
+        </div>
+        <div>
+          <a class="btn secondary" href="{{ url_for('filing_guide', token=token) }}">Download your step-by-step guide</a>
+          <p class="fine">Exactly where to send it by {{ a.state.deadline }}, what happens next, and what to say at
+            your hearing. This one's for you; don't send it.</p>
+        </div>
+      </div>
+      <p class="fine"><b>Bookmark this page.</b> It works for 120 days, so you can come back and download again.
+        {% if order.email %}Your receipt went to {{ order.email }}. {% endif %}Questions? Email
+        <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a>.</p>
+    </section>
+  </form>
+{% else %}
+  <h1 style="font-size:clamp(30px,4.6vw,46px)">Your packet is ready.</h1>
+  <p class="lede">{{ a.label }}</p>
+  <p><a class="btn" href="{{ url_for('packet', token=token) }}">Download my evidence packet (PDF)</a></p>
+  <p class="fine"><b>Save your packet now, and bookmark this page.</b> The download link works for 120 days.{% if order.email %} Your receipt went to {{ order.email }}.{% endif %} Lost the link? Email <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a> with your receipt and we'll send it again.</p>
+  <div class="card strong" style="margin:22px 0">
+    <h2 style="margin-top:0">Make your case stronger: show your home's condition</h2>
+    <p>The district's value assumes your home is in typical shape. If it isn't, that's evidence. Check what
+      applies and upload photos for a condition page to add to your protest. Photos aren't saved.</p>
+    <form method="post" action="{{ url_for('condition_pdf', token=token) }}" enctype="multipart/form-data" class="cond-form">
+      {{ condition_fields() }}
+      <button class="btn" type="submit">Make my condition page (PDF)</button>
+    </form>
+  </div>
   <div class="prose">
     <h2>What to do next</h2>
-    {% if a.state.code == 'OH' %}
-    <ol>
-      <li>Check the sales in the packet. If any home is very different from yours, cross it out before you file.</li>
-      <li>Download your filled DTE 1 above, check it, sign it, and file it with the {{ a.county.board }} by
-        {{ a.state.deadline }}. Attach the packet.</li>
-      <li>If you bought your home recently, attach your closing statement too.</li>
-      <li>At your hearing, follow the hearing script in the packet and ask for the requested value.</li>
-    </ol>
-    <p>The full walkthrough is in our <a href="{{ url_for('guide', slug=a.county.guide) }}">{{ a.county.name }} guide</a>.</p>
-    {% else %}
     <ol>
       <li>Check the values in the packet against your appraisal notice when it arrives.</li>
       <li>File your protest by the deadline: {{ a.state.deadline }}.</li>
@@ -119,7 +157,7 @@
       <li>At your review, read the statement in the packet and ask for the requested value.</li>
     </ol>
     <p>The full walkthrough is in our <a href="{{ url_for('guide', slug=a.county.guide) }}">{{ a.county.name }} protest guide</a>.</p>
-    {% endif %}
   </div>
+{% endif %}
 </div>
 {% endblock %}

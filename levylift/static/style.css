@@ -345,3 +345,25 @@ footer a { color: #D4DFDB; }
 .cond-photo label, .cond-summary { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
 .cond-photo textarea, .cond-summary textarea { font: inherit; font-weight: 400; padding: 8px 10px; border: 1.5px solid var(--rule, #c9d3d1);
   border-radius: 8px; width: 100%; box-sizing: border-box; resize: vertical; }
+
+/* Order page: three-step filing kit (Ohio) */
+.kit-form { display: grid; gap: 18px; margin: 22px 0; }
+.kit-step h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 22px; }
+.kit-step h2 small { font-size: 14px; font-weight: 500; color: var(--muted, #5b6b70); }
+.kit-num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--lift); color: #fff;
+  display: inline-grid; place-items: center; font-size: 16px; }
+.kit-q { border: 0; padding: 0; margin: 16px 0 0; }
+.kit-q legend { font-weight: 600; font-size: 15px; margin-bottom: 6px; padding: 0; }
+.kit-q > label { display: inline-flex; align-items: center; gap: 6px; margin-right: 18px; font-size: 15px; }
+.kit-q input[type=radio] { width: 18px; height: 18px; accent-color: var(--lift); }
+.kit-more { display: none; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.kit-q:has(input[value=yes]:checked) .kit-more { display: grid; }
+.kit-more input { font: inherit; padding: 9px 10px; border: 1.5px solid var(--rule, #c9d3d1); border-radius: 8px;
+  width: 100%; box-sizing: border-box; }
+.kit-optional summary { list-style: none; cursor: pointer; }
+.kit-optional summary::-webkit-details-marker { display: none; }
+.kit-optional summary h2::after { content: "+"; margin-left: auto; font-size: 24px; color: var(--lift); }
+.kit-optional[open] summary h2::after { content: "\2212"; }
+.kit-downloads { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 8px 0 14px; }
+.kit-downloads .btn { width: 100%; text-align: center; box-sizing: border-box; }
+@media (max-width: 640px) { .kit-downloads { grid-template-columns: 1fr; } }

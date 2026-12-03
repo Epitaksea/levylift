@@ -45,6 +45,7 @@ def fields_for(a):
             f"the January 1, {VALUE_YEAR} tax lien date. Recent sales of comparable homes support this value. "
             f"See the attached closing statement and evidence.")
         f["10 Was property sold within the last three years"] = "/Yes"
+        f["_q10"] = "yes"
         f["Unknown  If yes show date of sale"] = _date(own["date"])
         f["and sale price"] = f"{own['price']:,.0f}"
     else:
@@ -57,6 +58,8 @@ def fields_for(a):
             why += f"At the median, ${med:,.0f}/sq ft "
         f["9 The requested change in value is justified for the following reasons"] = (
             why + f"x {s['sqft']:,.0f} sq ft = {_money(target)}. See attached evidence.")
+    if s.get("sale_date") and s.get("sale_price"):  # a valid sale the county recorded since mid-2024
+        f["_q10"], f["_q10_date"], f["_q10_price"] = "yes", _date(s["sale_date"]), f"{float(s['sale_price']):,.0f}"
     return f
 
 
@@ -67,9 +70,30 @@ def _date(d):
         return str(d or "")
 
 
-def fill(fields, owner_name="", owner_address="", contact=""):
-    """The filled form as PDF bytes. Owner details are optional: blanks are left for handwriting."""
-    values = dict(fields)
+Q10 = "10 Was property sold within the last three years"
+Q13 = "13 Do you intend to present the testimony or report of a professional appraiser"
+
+
+def fill(fields, owner_name="", owner_address="", contact="", answers=None):
+    """The filled form as PDF bytes. Owner details are optional: blanks are left for handwriting.
+    answers: {"q10": yes/no/unknown, "q10_date", "q10_price", "q12_date", "q12_cost", "q13": yes/no/unknown}."""
+    values = {k: v for k, v in fields.items() if not k.startswith("_")}
+    ans = answers or {}
+    if ans.get("q10") in ("yes", "no", "unknown"):
+        values[Q10] = {"yes": "/Yes", "no": "/No", "unknown": "/undefined"}[ans["q10"]]
+        if ans["q10"] == "yes":
+            if ans.get("q10_date"):
+                values["Unknown  If yes show date of sale"] = ans["q10_date"][:20]
+            if ans.get("q10_price"):
+                values["and sale price"] = ans["q10_price"][:20]
+        else:
+            values.pop("Unknown  If yes show date of sale", None)
+            values.pop("and sale price", None)
+    if ans.get("q12_date"):
+        values["12 If any improvements were completed in the last three years show date"] = ans["q12_date"][:20]
+        values["and total cost"] = (ans.get("q12_cost") or "")[:20]
+    if ans.get("q13") in ("yes", "no", "unknown"):
+        values[Q13] = {"yes": "/Yes_2", "no": "/No_2", "unknown": "/Unknown"}[ans["q13"]]
     if owner_name:
         values["NameRow1"] = owner_name
         values["Complainant or agent printed"] = owner_name

@@ -121,10 +121,12 @@ expect(cl.post("/packet/bad-token/dte1").status_code == 404, "DTE 1 needs a vali
 import json  # noqa: E402
 from app import signer  # noqa: E402
 store.add_order("cs_test_oh", "hamilton-oh-0370002050400", "oh@b.co", 4900)
-store.save_packet("cs_test_oh", b"%PDF-test", "1 Test St, Cincinnati", json.dumps(dte1.fields_for(oh)))
+import condition as _cond  # noqa: E402
+store.save_packet("cs_test_oh", _cond.build("1 Test St", "", [("roof", "Roof", "", 0)], []), "1 Test St, Cincinnati",
+                  json.dumps(dte1.fields_for(oh)))
 otok = signer.dumps({"sid": "cs_test_oh"})
 h = cl.get("/success?session_id=cs_test_oh").data.decode()
-expect("Download my filled DTE 1" in h and "Hamilton County Board of Revision" in h, "Ohio order page offers the DTE 1")
+expect("Download what you file" in h and "step-by-step guide" in h, "Ohio order page offers the kit and the guide")
 r = cl.post(f"/packet/{otok}/dte1", data={"name": "Pat Owner", "contact": "pat@example.com"})
 expect(r.status_code == 200 and r.data[:4] == b"%PDF"
        and PdfReader(BytesIO(r.data)).get_fields()["NameRow1"].get("/V") == "Pat Owner",
@@ -152,4 +154,13 @@ expect(parcel_number({"acct": "0370002050400", "county": "hamilton-oh"}) == "037
        and parcel_number({"acct": "0390A06034000", "county": "hamilton-oh"}) == "039-0A06-0340-00"
        and parcel_number({"acct": "13812015", "county": "cuyahoga-oh"}) == "138-12-015"
        and parcel_number({"acct": "x-y-z", "county": "delaware-oh"}) == "", "parcel numbers in county format")
+from pypdf import PdfReader as _R  # noqa: E402
+img = BytesIO(); Image.new("RGB", (900, 700), (100, 80, 60)).save(img, "JPEG"); img.seek(0)
+r = cl.post(f"/packet/{otok}/kit", data={"name": "Pat Owner", "address": "1 Test St, Cincinnati, OH 45227",
+                                       "q10": "no", "q12": "no", "q13": "no", "i_roof": "1",
+                                       "photos": [(img, "r.jpg")]}, content_type="multipart/form-data")
+kit = _R(BytesIO(r.data)) if r.status_code == 200 else None
+expect(kit and len(kit.pages) >= 4 and kit.get_fields()["NameRow1"].get("/V") == "Pat Owner"
+       and kit.get_fields()["10 Was property sold within the last three years"].get("/V") == "/No",
+       "kit = filled form + evidence + condition page, with the owner's answers")
 print("ALL PASSED on", store.counts()["backend"])

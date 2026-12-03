@@ -33,6 +33,9 @@ S = {
     "small": ParagraphStyle("small", parent=BASE, fontSize=8.5, leading=12, textColor=MUTED),
     "statement": ParagraphStyle("statement", parent=BASE, fontSize=10.5, leading=15.5),
     "step": ParagraphStyle("step", parent=BASE, leftIndent=16, firstLineIndent=-16, spaceAfter=4),
+    "h3": ParagraphStyle("h3", parent=BASE, fontName="Helvetica-Bold", fontSize=11.5, leading=15),
+    "stepnum": ParagraphStyle("stepnum", parent=BASE, fontName="Helvetica-Bold", fontSize=13, leading=15,
+                              textColor=colors.white, alignment=1),
 }
 
 
@@ -317,21 +320,26 @@ def hearing_story(a, P):
     return story
 
 
-def build_ohio(a, order_ref=""):
+def _doc(buf, title):
+    return SimpleDocTemplate(buf, pagesize=letter, title=title, author=BRAND, leftMargin=0.75 * inch,
+                             rightMargin=0.75 * inch, topMargin=0.7 * inch, bottomMargin=0.8 * inch)
+
+
+def build_ohio(a, order_ref="", part="evidence"):
+    """part="evidence": what the owner files with the board (attached to the DTE 1).
+    part="guide": the owner's own step-by-step guide and hearing script (not filed)."""
+    if part == "guide":
+        return build_ohio_guide(a, order_ref)
     s, county, buf = a["subject"], a["county"], BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=letter, title=f"Evidence packet: {a['label']}", author=BRAND,
-                            leftMargin=0.75 * inch, rightMargin=0.75 * inch,
-                            topMargin=0.7 * inch, bottomMargin=0.8 * inch)
+    doc = _doc(buf, f"Evidence of market value: {a['label']}")
     P = Paragraph
     own = a["basis"] == "own_sale"
     story = [
-        P(BRAND, S["brand"]), Spacer(1, 10),
-        P("Evidence of market value for a Board of Revision complaint", S["title"]), Spacer(1, 4),
-        P(f"{esc(a['label'])}. Prepared {date.today():%B %-d, %Y}"
-          + (f". Order {esc(order_ref)}" if order_ref else "") + ".", S["sub"]),
+        P("Evidence of market value", S["title"]), Spacer(1, 4),
+        P(f"Attached to the owner's complaint (DTE 1) to the {esc(county['board'])}. {esc(a['label'])}. "
+          f"Prepared {date.today():%B %-d, %Y}.", S["sub"]),
         Spacer(1, 14),
     ]
-
     facts = [
         ["Property", a["label"]],
         ["Parcel", parcel_number(s) or "On your tax bill (add it here)"],
@@ -393,41 +401,76 @@ def build_ohio(a, order_ref=""):
     box.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1, INK), ("BACKGROUND", (0, 0), (-1, -1), PAPER),
                              ("LEFTPADDING", (0, 0), (-1, -1), 12), ("RIGHTPADDING", (0, 0), (-1, -1), 12),
                              ("TOPPADDING", (0, 0), (-1, -1), 10), ("BOTTOMPADDING", (0, 0), (-1, -1), 10)]))
-    story += [KeepTogether([P("Statement for your complaint and hearing", S["h2"]),
-                            P("Use it as the reason on form DTE 1 (\"see attached\" works too), and read it at your "
-                              "hearing. Edit it to fit your words.", S["small"]),
-                            Spacer(1, 6), box])]
+    story += [KeepTogether([P("Summary", S["h2"]), Spacer(1, 4), box])]
 
-    form = [P("<b>Your DTE 1 comes filled in.</b> Download it from your order page (the link you bought "
-              "through): parcel, values, change and reasons are already on it. Check it, add anything missing, "
-              "and sign.", S["body"]), Spacer(1, 4),
-            P(f"<b>Opinion of value.</b> {money(a['target'])}, the property's total market value as of January 1, "
-              f"{VALUE_YEAR}.", S["body"]), Spacer(1, 4),
-            P("<b>Reason.</b> For example: \"Recent arm's-length sales of comparable homes show a lower market "
-              "value. See attached evidence.\"", S["body"]), Spacer(1, 4),
-            P("<b>Recent sale.</b> The form asks whether the property sold in the last three years. Answer "
-              "accurately, and attach the closing statement if it did.", S["body"])]
-    story += [KeepTogether([P("Filling out form DTE 1", S["h2"])] + form)]
+    story += [Spacer(1, 10), P("Sales and values are from the county auditor's public records. Sale prices are "
+                               "adjusted to January 1 for market changes over time only.", S["small"])]
+    doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
+    buf.seek(0)
+    return buf
 
-    steps = [P(f"<b>Deadline.</b> {esc(a['state']['deadline'])}. Late complaints aren't accepted.", S["body"]),
-             Spacer(1, 6)]
-    steps += [P(f"{i}.&nbsp;&nbsp;{esc(x)}", S["step"]) for i, x in enumerate(county["steps"], 1)]
-    story += [KeepTogether([P(f"How to file in {county['name']}", S["h2"])] + steps)]
 
-    story += [P("Before you file", S["h2"]),
-              P((esc(county["sales_note"]) + " " if county.get("sales_note") else "") +
-                "Check each sale in this packet. If a home is clearly different from yours, for example newly "
-                "remodeled, much larger lot or a different style, leave it out. The board can raise a value as well "
-                "as lower it, and your school district may respond to your complaint. Ohio generally allows one "
-                "complaint per property in each three-year cycle, unless something changes, like a sale or damage. "
-                "Comparable sales are matched and adjusted for timing only: differences in condition, updates, lot "
-                "and garage are not accounted for. A licensed appraiser's report as of January 1 is strong added "
-                "evidence for bigger cases.", S["small"]), Spacer(1, 6),
-              P(f"This packet is an estimate built from public county auditor data. It is not an appraisal, legal "
-                f"advice or tax advice, and a reduction is not guaranteed. You file your own complaint. {BRAND} is "
-                f"not affiliated with any county auditor or Board of Revision.", S["small"])]
+def build_ohio_guide(a, order_ref=""):
+    """The owner's guide: three steps to file, what happens next, and the hearing script."""
+    s, county, buf = a["subject"], a["county"], BytesIO()
+    doc = _doc(buf, f"Your appeal, step by step: {a['label']}")
+    P = Paragraph
+    how = county.get("file_how") or {}
+    deadline = a["state"]["deadline"]
 
+    def step(n, title, body):
+        num = Table([[P(f"<b>{n}</b>", S["stepnum"])]], colWidths=[0.42 * inch], rowHeights=[0.42 * inch])
+        num.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), LIFT), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                                 ("ALIGN", (0, 0), (-1, -1), "CENTER"), ("ROUNDEDCORNERS", [10, 10, 10, 10])]))
+        t = Table([[num, [P(f"<b>{title}</b>", S["h3"]), Spacer(1, 2)] + [P(b, S["body"]) for b in body]]],
+                  colWidths=[0.6 * inch, 6.4 * inch])
+        t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                               ("BOTTOMPADDING", (0, 0), (-1, -1), 12)]))
+        return t
+
+    story = [
+        P(BRAND, S["brand"]), Spacer(1, 10),
+        P("Your appeal, step by step", S["title"]), Spacer(1, 4),
+        P(f"{esc(a['label'])}. Keep this guide: it's for you, not the board.", S["sub"]), Spacer(1, 12),
+        P(f"<b>Filing takes about 10 minutes.</b> Everything the board needs is in the other PDF, "
+          f"<b>\"what you file\"</b>: your filled-in complaint form (DTE 1), your evidence, and your condition "
+          f"page if you made one. You're asking the board to lower your value from {money(s['value'])} to "
+          f"{money(a['target'])}.", S["body"]), Spacer(1, 14),
+        step(1, "Check the form (2 minutes)",
+             ["Open \"what you file\" and read page 1 of the form. Make sure your name, mailing address and the "
+              "answers to questions 10, 12 and 13 are right. If anything is wrong, fix it by hand: neat corrections "
+              "are fine."]),
+        step(2, "Sign it (1 minute)",
+             ["Sign and date the form where it says <b>Complainant or agent</b>, and print your name under it."
+              + (" Cuyahoga County only: a mailed form must be signed in front of a notary, so file online "
+                 "instead (step 3)." if county["slug"] == "cuyahoga-oh" else "")]),
+        step(3, f"Send it by {esc(deadline)} (5 minutes)",
+             [esc(how.get("send") or county.get("filing", "")),
+              "Send all pages: the form, the evidence and the condition page. Mailed forms must be postmarked by "
+              "the deadline; mailing it a week early, with tracking, takes the worry out of it. Keep a copy."]),
+        Spacer(1, 6),
+        P("What happens next", S["h2"]),
+        P(f"<b>In a few weeks to a few months</b> the {esc(county['board'])} mails you a hearing date. Your school "
+          "district may also be notified and can take part. That's routine.", S["body"]), Spacer(1, 4),
+        P("<b>The hearing</b> is short, usually 10 to 15 minutes, in front of a small panel (some counties offer "
+          "phone or video). The next pages tell you exactly what to say.", S["body"]), Spacer(1, 4),
+        P("<b>The decision</b> comes by mail. If the board lowers your value, the county adjusts your tax bill; "
+          "ask the auditor's office how the change will show up on yours.", S["body"]), Spacer(1, 4),
+        P(f"<b>Questions?</b> Call the board at {esc(how.get('phone', ''))}, or email "
+          f"{esc(C.CONTACT_EMAIL)}.", S["body"]),
+    ]
     story += hearing_story(a, P)
+    story += [Spacer(1, 10), P("Good to know", S["h2"]),
+              P((esc(county["sales_note"]) + " " if county.get("sales_note") else "") +
+                "Look over the sales in your evidence. If a home is clearly different from yours, for example newly "
+                "remodeled or on a much larger lot, cross it out before you file. The board can raise a value as "
+                "well as lower it. Ohio generally allows one complaint per property in each three-year cycle, unless "
+                "something changes, like a sale or damage. Sales are matched by neighborhood, size, age and style and "
+                "adjusted for timing only, not for condition, updates, lot or garage.", S["small"]), Spacer(1, 6),
+              P(f"This guide and your evidence are estimates built from public county auditor data. They are not an "
+                f"appraisal, legal advice or tax advice, and a reduction is not guaranteed. You file your own "
+                f"complaint. {BRAND} is not affiliated with any county auditor or Board of Revision."
+                + (f" Order {esc(order_ref)}." if order_ref else ""), S["small"])]
     doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
     buf.seek(0)
     return buf

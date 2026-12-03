@@ -17,7 +17,7 @@ import config as C
 import store
 from data import connect, covered, norm
 from engine import analyze, covered_city, find, fix_from_str, fix_str, parse_fix, place_hint, suggest
-from packet import build
+from packet import build, build_ohio_guide
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 80 * 1024 * 1024  # condition photos
@@ -126,10 +126,14 @@ def ensure_packet(order):
         app.logger.error("Order %s: couldn't build a packet (status %s)", order["session_id"],
                          a["status"] if a else "missing home")
         return None
-    pdf = build(a, order_ref=order["session_id"][-8:]).getvalue()
-    form = json.dumps(dte1.fields_for(a)) if a["state"]["code"] == "OH" else None
-    store.save_packet(order["session_id"], pdf, a["label"], form)
-    order["packet"], order["label"], order["form"] = pdf, a["label"], form
+    ref = order["session_id"][-8:]
+    pdf = build(a, order_ref=ref).getvalue()
+    form = guide = None
+    if a["state"]["code"] == "OH":
+        form = json.dumps(dte1.fields_for(a))
+        guide = build_ohio_guide(a, order_ref=ref).getvalue()
+    store.save_packet(order["session_id"], pdf, a["label"], form, guide)
+    order.update(packet=pdf, label=a["label"], form=form, guide=guide)
     return pdf
 
 
@@ -254,7 +258,9 @@ def success():
                                body="If you were charged, reply to your Stripe receipt or email us and we'll "
                                     "send your packet."), 402
     token = signer.dumps({"sid": sid})
-    return render_template("success.html", a=order_view(order), token=token, order=order,
+    view = order_view(order)
+    form = (order_form(order) or {}) if view["state"]["code"] == "OH" else {}
+    return render_template("success.html", a=view, token=token, order=order, form=form,
                            issues=condition.ISSUES, ai_photos=bool(condition.API_KEY),
                            count_sale=store.first_view(sid))
 
@@ -291,6 +297,64 @@ def dte1_form(token):
                     f.get("contact", "").strip()[:120])
     return send_file(BytesIO(pdf), mimetype="application/pdf", as_attachment=True,
                      download_name="DTE-1-complaint-filled.pdf")
+
+
+def _paid_order(token):
+    try:
+        data = signer.loads(token, max_age=TOKEN_DAYS * 86400)
+    except (BadSignature, SignatureExpired):
+        abort(404)
+    order = get_order(data.get("sid", ""))
+    if not order:
+        abort(404)
+    return order
+
+
+@app.post("/packet/<token>/kit")
+def filing_kit(token):
+    """Ohio: everything the owner files, as one PDF in order: the filled DTE 1, the evidence and (if they
+    added one) the condition page. Owner details, answers and photos are used for this PDF only."""
+    from pypdf import PdfReader, PdfWriter
+    order = _paid_order(token)
+    fields = order_form(order)
+    evidence = ensure_packet(order)
+    if not fields or not evidence:
+        abort(404)
+    f = request.form
+    answers = {k: f.get(k, "").strip() for k in ("q10", "q10_date", "q10_price", "q12_date", "q12_cost", "q13")}
+    if f.get("q12") != "yes":
+        answers["q12_date"] = answers["q12_cost"] = ""
+    form_pdf = dte1.fill(fields, f.get("name", "").strip()[:80], f.get("address", "").strip()[:120],
+                         f.get("contact", "").strip()[:120], answers)
+    parts = [form_pdf, evidence]
+    if any(f.get(f"i_{k}") for k, _ in condition.ISSUES) or any(x.filename for x in request.files.getlist("photos")):
+        cond, err = condition.from_request(f, request.files, order.get("label") or "Your home",
+                                           fields.get("ParcelRow1", ""))
+        if err:
+            return render_template("message.html", title="One thing to fix", body=err), 400
+        parts.append(cond)
+    w = PdfWriter()
+    for p in parts:
+        w.append(PdfReader(BytesIO(p)))
+    w.set_need_appearances_writer(True)
+    buf = BytesIO()
+    w.write(buf)
+    return send_file(BytesIO(buf.getvalue()), mimetype="application/pdf", as_attachment=True,
+                     download_name="Levy-Lift-what-you-file.pdf")
+
+
+@app.get("/packet/<token>/guide")
+def filing_guide(token):
+    """Ohio: the owner's step-by-step guide and hearing script (kept, not filed)."""
+    order = _paid_order(token)
+    ensure_packet(order)
+    if not order.get("guide"):
+        a = order_view(order)
+        if not a.get("subject"):
+            abort(404)
+        order["guide"] = build_ohio_guide(a, order_ref=order["session_id"][-8:]).getvalue()
+    return send_file(BytesIO(order["guide"]), mimetype="application/pdf", as_attachment=True,
+                     download_name="Levy-Lift-your-step-by-step-guide.pdf")
 
 
 @app.post("/packet/<token>/condition/draft")
