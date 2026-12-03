@@ -5,8 +5,7 @@ BRAND = "Levy Lift"
 DOMAIN = "levylift.com"
 COMPANY = os.getenv("COMPANY_NAME", "Levy Lift")  # put your LLC's legal name here
 PRICE = 49  # USD, one-time, per property
-GUARANTEE = True  # full refund on request within REFUND_DAYS of purchase. Set False to turn it off.
-REFUND_DAYS = 14
+GUARANTEE = True  # refund on request when the packet recommends not filing (AppealDesk-style). Not tied to the appeal result.
 VALUE_YEAR = 2026  # the appraisal year of the data you loaded. Update when new values come out.
 
 # Each state works differently. "open" turns packet sales on or off for the whole state: when it's off,
