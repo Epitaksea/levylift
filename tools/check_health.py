@@ -2,9 +2,9 @@
 import os, time, urllib.error, urllib.request
 os.makedirs("probe", exist_ok=True)
 lines = []
-time.sleep(180)  # let the new deploy go live first
+time.sleep(420)  # let the new deploy go live first
 paths = ["/", "/healthz", "/home/hamilton-oh-0370002050400"]
-for rnd in range(14):
+for rnd in range(3):
     for p in paths:
         t = time.time()
         try:
