@@ -334,7 +334,8 @@ def filing_kit(token):
             return render_template("message.html", title="One thing to fix", body=err), 400
         parts.append(cond)
     w = PdfWriter()
-    for p in parts:
+    w.append(PdfReader(BytesIO(parts[0])), pages=(0, 2))  # the form; its third page is the state's instructions
+    for p in parts[1:]:
         w.append(PdfReader(BytesIO(p)))
     w.set_need_appearances_writer(True)
     buf = BytesIO()
