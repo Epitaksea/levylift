@@ -10,6 +10,7 @@ from io import BytesIO
 
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ArrayObject, NameObject
+from reportlab.pdfgen import canvas
 
 from config import VALUE_YEAR
 
@@ -106,9 +107,29 @@ def fill(fields, owner_name="", owner_address="", contact="", answers=None):
         if "/Annots" in page:
             keep = [x for x in page["/Annots"] if x.get_object().get("/T") != "Reset"]
             page[NameObject("/Annots")] = ArrayObject(keep)
+    ticks = []
     for page in w.pages:
         if "/Annots" in page:
             w.update_page_form_field_values(page, values, auto_regenerate=False)
+            for x in page["/Annots"]:  # radio buttons: switch on the chosen box's appearance, others off
+                x = x.get_object()
+                parent = x.get("/Parent")
+                name = parent.get_object().get("/T") if parent else x.get("/T")
+                if name in values and str(values[name]).startswith("/") and "/AP" in x:
+                    on = NameObject(values[name])
+                    chosen = on in x["/AP"].get("/N", {})
+                    x[NameObject("/AS")] = on if chosen else NameObject("/Off")
+                    if chosen:
+                        ticks.append((page, [float(v) for v in x["/Rect"]]))
+    # Some viewers redraw check boxes from scratch and lose the choice, so also print the tick on the page.
+    for page, (x0, y0, x1, y1) in ticks:
+        mark = BytesIO()
+        c = canvas.Canvas(mark, pagesize=(float(page.mediabox.width), float(page.mediabox.height)))
+        size = min(x1 - x0, y1 - y0)
+        c.setFont("ZapfDingbats", size * 0.95)
+        c.drawString(x0 + size * 0.08, y0 + size * 0.15, "4")
+        c.save()
+        page.merge_page(PdfReader(BytesIO(mark.getvalue())).pages[0])
     w.set_need_appearances_writer(True)
     buf = BytesIO()
     w.write(buf)

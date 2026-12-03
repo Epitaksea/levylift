@@ -41,3 +41,4 @@ with sync_playwright() as p:
             pg.click("summary")
             pg.screenshot(path=P(f"wt-{step}-{name}-open.png"), full_page=True)
 print(sorted(os.listdir(os.path.join(root, "probe"))))
+
