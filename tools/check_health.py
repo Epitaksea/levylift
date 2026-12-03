@@ -20,7 +20,9 @@ for rnd in range(3):
 for p in ["/", "/terms"]:
     try:
         h = urllib.request.urlopen("https://levylift.com" + p, timeout=90).read().decode()
-        lines.append(f"{p}: new refund wording {'If we recommend not filing' in h or 'recommends that you not file' in h}, old wording gone {'Send us the decision' not in h and 'doesn\\'t lower your value after you file' not in h}")
+        new = "If we recommend not filing" in h or "recommends that you not file" in h
+        old = "Send us the decision" in h or "lower your value after you file using" in h
+        lines.append(f"{p}: new refund wording {new}, old wording still there {old}")
     except Exception as e:
         lines.append(f"{p}: {e}")
     print(lines[-1], flush=True)
