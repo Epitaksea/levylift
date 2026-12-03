@@ -84,7 +84,7 @@ for info in z.infolist():
             homes += 1
             dist = l[0:4]; block = l[4:13].strip().lstrip("0"); lot = l[13:22].strip().lstrip("0")
             with_sqft += (dist, block, lot) in sold_keys
-            net, tax = num(l[438:447]), num(l[609:618].replace("-", "").replace("+", "")) / 100
+            net, tax = num(l[438:447]), num(l[609:617]) / 10  # signed field: drop the last (sign) character
             if net > 50000 and tax > 0:
                 taxes[dist[:2]].append(tax)
             if homes % 50 == 0:
