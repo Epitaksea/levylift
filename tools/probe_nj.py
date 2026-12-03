@@ -51,10 +51,10 @@ for info in z.infolist():
             k = key(l[0:4], l[4:13], "", l[13:22], "")
             desc = l[83:98].upper(); qual = l[22:33].strip().upper()
             cls = "condo" if "CONDO" in desc or qual.startswith("C") else "house"
-            mod[k] = (num(l[438:447]), l[550:555].strip(), cls, num(l[415:419]))
+            mod[k] = None if k in mod else (num(l[438:447]), l[550:555].strip(), cls, num(l[415:419]))
             if len(samples) < 8 and len(mod) % 300000 == 1:
                 samples.append(k)
-log("MOD IV homes:", len(mod), "sample keys:", samples)
+log("MOD IV homes:", len(mod), "ambiguous keys (condo buildings etc.):", sum(v is None for v in mod.values()))
 # Sales
 sqft_of = {}
 sales = []
@@ -76,8 +76,8 @@ for name in sorted(n for n in FILES if n.endswith(".zip") and n != "modiv2026.zi
                 if not usable or price < 50000 or not dd.isdigit():
                     continue
                 d = f"20{dd[0:2]}-{dd[2:4]}-{dd[4:6]}"
-                if "2025-04-01" <= d <= "2027-01-31" and l[0:4] in clr:
-                    sales.append((k, price, d, sqft, yr))
+                if "2025-04-01" <= d <= "2027-01-31" and l[0:4] in clr and l[624:626] == "26" and num(l[73:82]) > 0:
+                    sales.append((k, price, d, sqft, yr, num(l[73:82])))
                     if len(ssamp) < 8 and len(sales) % 5000 == 1:
                         ssamp.append(k)
 log("SR1A sample keys:", ssamp)
@@ -89,16 +89,21 @@ matched = sum(k in mod for k in latest)
 log(f"usable home sales 2025-04..2027-01: {len(latest):,}; matched to MOD IV: {matched:,} ({matched/max(len(latest),1):.0%})")
 # Records: k, price, date, sqft, year, assessed, tract, cls
 recs = []
-for k, price, d, sqft, yr in latest.values():
+skipped = collections.Counter()
+for k, price, d, sqft, yr, av in latest.values():
     m = mod.get(k)
-    if not m or not m[0]:
+    if not m:  # unmatched or a shared lot (condo building): no tract, style or reliable unit match
+        skipped["unmatched_or_shared"] += 1
+        continue
+    if m[2] == "condo":
+        skipped["condo"] += 1
         continue
     sq = sqft or sqft_of.get(k)
     if not sq or sq < 300:
         continue
-    recs.append({"k": k, "price": price, "d": d, "sqft": sq, "year": m[3] or yr, "av": m[0], "tract": m[1],
+    recs.append({"k": k, "price": price, "d": d, "sqft": sq, "year": m[3] or yr, "av": av, "tract": m[1],
                  "cls": m[2], "dist": k[0]})
-log("usable records with assessment and living space:", len(recs))
+log("houses (not condos) with a clean match, 2026 assessment and living space:", len(recs), dict(skipped))
 # Monthly market index per county: median price / 2026 assessment, relative to Oct 2026
 by = collections.defaultdict(lambda: collections.defaultdict(list))
 for r in recs:
