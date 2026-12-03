@@ -166,8 +166,9 @@ expect(kit and len(kit.pages) >= 4 and kit.get_fields()["NameRow1"].get("/V") ==
 cl2 = app.test_client()
 flagged = next(r["id"] for r in c.execute("select id from homes limit 3000") if engine.analyze(r["id"])["status"] == "flag")
 h = cl2.get(f"/home/{flagged}").data.decode()
-expect("Show my result" in h and "You could save" not in h and "Get my packet" not in h,
-       "free check shows the sales but asks for an email before the result")
+fa = engine.analyze(flagged)
+expect("Show my savings" in h and f"${fa['low']:,.0f}" not in h and f"${fa['high']:,.0f}" not in h
+       and "Get my packet" not in h, "free check shows the sales and a blurred teaser, not the real savings")
 r = cl2.post(f"/unlock/{flagged}", data={"email": "nope", "next": f"/home/{flagged}"})
 expect(r.status_code == 302 and "bad=1" in r.headers["Location"], "a bad email is sent back with a message")
 r = cl2.post(f"/unlock/{flagged}", data={"email": "gate@example.com", "next": f"/home/{flagged}"})

@@ -33,31 +33,41 @@
 <section class="band-paper result-body" id="result">
   <div class="container">
   {% if gated %}
-    <div class="verdict">
-      <div class="panel">
-        <p class="mock-label">{% if sales %}What {{ a.comps|length }} similar homes near you sold for{% else %}{{ a.comps|length }} similar homes near you{% endif %}</p>
-        {% if svg %}{{ svg|safe }}{% endif %}
-        {% if a.comps %}
-        <table class="comp-list">
-          <thead><tr><th>Address</th><th>Sq ft</th><th>Built</th>{% if sales %}<th>Sold</th><th>Price</th>{% else %}<th>Value</th>{% endif %}</tr></thead>
-          <tbody>
-          {% for r in a.comps[:8] %}<tr><td>{{ r.address }}</td><td>{{ '{:,.0f}'.format(r.sqft) }}</td><td>{{ '%.0f'|format(r.year) }}</td>{% if sales %}<td>{{ r.sale_date|niceday }}</td><td>{{ r.sale_price|usd }}</td>{% else %}<td>{{ r.value|usd }}</td>{% endif %}</tr>{% endfor %}
-          </tbody>
-        </table>
+    <section class="unlock" aria-labelledby="gate-title">
+      <div class="unlock-teaser" aria-hidden="true">
+        {% if a.status == 'flag' %}
+        <span class="status good strong-case"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>You have a {{ 'strong' if a.strength == 'strong' else 'good' }} case</span>
+        <p class="savings-head blurred">You could save <span class="nowrap">$0,000&ndash;$0,000</span><small> a year</small></p>
+        {% else %}
+        <span class="status">Your result</span>
+        <p class="savings-head blurred neutral">Your value compared with recent sales</p>
         {% endif %}
+        <span class="lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
       </div>
-      <aside class="panel gate" aria-labelledby="gate-title">
-        <h2 id="gate-title">See your result, and how much you could save</h2>
-        <p>Your check is done. Enter your email to see whether you're overpaying and your estimated yearly savings.</p>
+      <div class="unlock-form">
+        <h2 id="gate-title">{% if a.status == 'flag' %}Your savings are ready{% else %}Your result is ready{% endif %}</h2>
+        <p>Enter your email to see {% if a.status == 'flag' %}how much you could save each year{% else %}whether you're overpaying{% endif %}.</p>
         <form method="post" action="{{ url_for('unlock', pid=s.id) }}">
           <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
           <label class="sr-only" for="gate-email">Email</label>
-          <input id="gate-email" type="email" name="email" required autocomplete="email" placeholder="you@email.com">
-          <button class="btn" type="submit">Show my result</button>
+          <input id="gate-email" type="email" name="email" required autocomplete="email" placeholder="you@email.com" autofocus>
+          <button class="btn" type="submit">Show my {{ 'savings' if a.status == 'flag' else 'result' }}</button>
         </form>
         {% if request.args.get('bad') %}<p class="fine" role="alert">That email doesn't look right. Please check it and try again.</p>{% endif %}
         <p class="fine">Free. We'll also remind you before the {{ st.deadline }} deadline. Unsubscribe anytime; we never sell your email.</p>
-      </aside>
+      </div>
+    </section>
+    <div class="panel unlock-proof">
+      <p class="mock-label">{% if sales %}What {{ a.comps|length }} similar homes near you sold for{% else %}{{ a.comps|length }} similar homes near you{% endif %}</p>
+      {% if svg %}{{ svg|safe }}{% endif %}
+      {% if a.comps %}
+      <table class="comp-list">
+        <thead><tr><th>Address</th><th>Sq ft</th><th>Built</th>{% if sales %}<th>Sold</th><th>Price</th>{% else %}<th>Value</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for r in a.comps[:8] %}<tr><td>{{ r.address }}</td><td>{{ '{:,.0f}'.format(r.sqft) }}</td><td>{{ '%.0f'|format(r.year) }}</td>{% if sales %}<td>{{ r.sale_date|niceday }}</td><td>{{ r.sale_price|usd }}</td>{% else %}<td>{{ r.value|usd }}</td>{% endif %}</tr>{% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
     </div>
   {% elif a.status == 'flag' %}
     <div class="verdict">
