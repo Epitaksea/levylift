@@ -7,8 +7,8 @@
     <div class="hero-copy">
       <p class="pill">{% if focus.code == 'OH' %}{{ focus.name }} homeowners: filing is open until {{ focus.deadline }}{% else %}{{ focus.name }} homeowners{% endif %}</p>
       {% if focus.method == 'sales' %}
-      <h1 id="hero-title">Is your home valued higher than homes like it sold for?</h1>
-      <p class="lede">Check free in 10 seconds against recent sales near you. If your value is too high, get the evidence to challenge it for a flat ${{ C.PRICE }}.</p>
+      <h1 id="hero-title">Is your county overcharging you?</h1>
+      <p class="lede">Type your address. We check your value against what similar homes near you actually sold for. Free, in 10 seconds.</p>
       {% else %}
       <h1 id="hero-title">Is your home appraised higher than your neighbors'?</h1>
       <p class="lede">Check free in 10 seconds. If it is, get the evidence to protest it for a flat ${{ C.PRICE }}.</p>
@@ -23,7 +23,8 @@
         <ul id="suggest" class="suggest" role="listbox" aria-label="Matching addresses" hidden></ul>
       </form>
       <ul class="hero-points">
-        <li>Free check</li><li>No signup</li><li>No share of your savings</li>
+        {% if focus.method == 'sales' %}<li>Real county sales</li><li>Free check</li><li>${{ C.PRICE }} to appeal, only if it's worth it</li>
+        {% else %}<li>Free check</li><li>Real county records</li><li>No share of your savings</li>{% endif %}
       </ul>
       {% if by_state %}<p class="covered">Now checking homes in {% for st, cs in by_state %}<a href="/{{ st.slug }}">{{ st.name }}</a>{{ " and " if not loop.last }}{% endfor %}.</p>{% endif %}
     </div>
