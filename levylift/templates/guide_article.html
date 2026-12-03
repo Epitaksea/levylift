@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ g.title }} | Levy Lift{% endblock %}
+{% block desc %}{{ g.desc }}{% endblock %}
+{% block head_extra %}
+<script type="application/ld+json">
+{{ {"@context": "https://schema.org", "@graph": [
+  {"@type": "Article", "headline": g.title, "description": g.desc, "datePublished": updated, "dateModified": updated,
+   "mainEntityOfPage": C.BASE_URL ~ request.path, "author": {"@type": "Organization", "name": "Levy Lift", "url": C.BASE_URL},
+   "publisher": {"@type": "Organization", "name": "Levy Lift", "url": C.BASE_URL}},
+  {"@type": "BreadcrumbList", "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Ohio guides", "item": C.BASE_URL ~ "/guides"},
+    {"@type": "ListItem", "position": 2, "name": g.nav, "item": C.BASE_URL ~ request.path}]}]}|tojson }}
+</script>
+{% endblock %}
+{% block main %}
+<article class="prose guide">
+  <p class="crumb"><a href="{{ url_for('guides_index') }}">Ohio property tax guides</a></p>
+  <h1>{{ g.title }}</h1>
+  <p class="fine">Updated {{ updated_nice }}. General information, not legal or tax advice.</p>
+  {% include "guides/" ~ g.slug ~ ".html" %}
+
+  <div class="card strong guide-cta">
+    <h2>See where your home stands</h2>
+    <p class="fine">Compare your county value with what similar homes nearby actually sold for. Free, in 10 seconds.</p>
+    <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off">
+      <label for="q">Your Ohio address</label>
+      <div class="search-row">
+        <input id="q" name="q" type="text" placeholder="1840 Maple Ridge Dr" required minlength="3" role="combobox"
+               aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+        <button class="btn" type="submit">Check my home</button>
+      </div>
+      <ul id="suggest" class="suggest" role="listbox" aria-label="Matching addresses" hidden></ul>
+    </form>
+    <p class="fine">Covers {{ oh_counties|map(attribute='name')|join(', ') }}.</p>
+  </div>
+
+  <h2 class="related-title">More Ohio guides</h2>
+  <ul class="related">
+    {% for o in guides if o.slug != g.slug %}<li><a href="{{ url_for('guide_page', slug=o.slug) }}">{{ o.title }}</a></li>{% endfor %}
+  </ul>
+
+  <h2 class="related-title">Sources</h2>
+  <ul class="sources fine">
+    {% for name, url in g.sources %}<li><a href="{{ url }}" rel="noopener">{{ name }}</a></li>{% endfor %}
+  </ul>
+</article>
+{% endblock %}

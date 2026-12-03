@@ -472,11 +472,18 @@ def write_cities():
     from collections import Counter
     n = Counter()
     c = sqlite3.connect(DB)
+    c2 = Counter()
     for county, city in c.execute("select county, city from homes"):
+        c2[county] += 1
         if city:
             n[(county, city)] += 1
     c.close()
     rows = [[county, city, k] for (county, city), k in n.items() if k >= 20]
+    # A county whose data has no city names still counts as covered (one row with a blank city).
+    named = {r[0] for r in rows}
+    for county, k in c2.items():
+        if county not in named:
+            rows.append([county, "", k])
     with open(CITIES, "w") as f:
         json.dump(rows, f)
     print(f"Saved {len(rows)} county cities to {CITIES}")

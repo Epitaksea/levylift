@@ -13,6 +13,7 @@
 </script>
 {% endif %}
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="{{ C.BASE_URL }}{{ request.path }}">
 <title>{% block title %}Levy Lift: is your home valued too high for property tax?{% endblock %}</title>
 <meta name="description" content="{% block desc %}Compare your home's value for property tax with similar homes nearby, free. If yours stands out, get the evidence to challenge it for a flat ${{ C.PRICE }}.{% endblock %}">
 <meta property="og:title" content="{{ self.title() }}">
@@ -32,6 +33,7 @@ fbq('track', 'PageView');
 </script>
 {% endif %}
 {% if private_page %}<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">{% endif %}
+{% block head_extra %}{% endblock %}
 </head>
 <body>
 <header class="top-band">
@@ -40,7 +42,7 @@ fbq('track', 'PageView');
     <nav aria-label="Main">
       <a href="{{ url_for('home') }}#how">How it works</a>
       <a href="{{ url_for('home') }}#pricing">Pricing</a>
-      <a href="/{{ focus.slug }}">County guides</a>
+      <a href="/guides">Guides</a>
     </nav>
   </div>
 </header>
@@ -57,7 +59,8 @@ fbq('track', 'PageView');
       <p>Flat-fee evidence to challenge your property tax value.</p>
     </div>
     <nav aria-label="Footer">
-      {% for st, _ in by_state %}<a href="/{{ st.slug }}">{{ st.name }} guides</a>{% endfor %}
+      <a href="/guides">Ohio appeal guides</a>
+      {% for st, _ in by_state %}<a href="/{{ st.slug }}">{{ st.name }} counties</a>{% endfor %}
       <a href="{{ url_for('terms') }}">Terms</a>
       <a href="{{ url_for('privacy') }}">Privacy</a>
       <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a>

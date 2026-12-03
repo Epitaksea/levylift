@@ -1,39 +1,55 @@
 {% extends "base.html" %}
-{% block title %}How to lower your {{ county.name }}, Ohio property value: Board of Revision guide | Levy Lift{% endblock %}
-{% block desc %}A plain-English guide to challenging your {{ county.name }}, Ohio home value yourself: the March 31 deadline, form DTE 1, what evidence the Board of Revision accepts and what happens at the hearing.{% endblock %}
+{% set fh = county.file_how or {} %}
+{% block title %}{{ county.name }}, Ohio property tax appeal: Board of Revision guide for {{ C.VALUE_YEAR + 1 }} | Levy Lift{% endblock %}
+{% block desc %}How to challenge your {{ county.name }}, Ohio home value: the {{ st.deadline }} deadline, how the {{ county.board }} takes complaints{% if fh.phone %} ({{ fh.phone }}){% endif %}, what changed for tax year {{ C.VALUE_YEAR }} and what evidence works.{% endblock %}
+{% block head_extra %}
+<script type="application/ld+json">
+{{ {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+  {"@type": "ListItem", "position": 1, "name": "Ohio guides", "item": C.BASE_URL ~ "/guides"},
+  {"@type": "ListItem", "position": 2, "name": county.name, "item": C.BASE_URL ~ request.path}]}|tojson }}
+</script>
+{% endblock %}
 {% block main %}
-<article class="prose">
-  <h1 style="font-size:clamp(32px,5vw,50px);max-width:18ch">How to challenge your {{ county.name }} value yourself</h1>
-  <p class="lede">The {{ county.district }} sets a market value for your home, and your property tax is based on it. {{ county.name }} updated values for tax year {{ C.VALUE_YEAR }}, and those new values hit the tax bills you pay in {{ C.VALUE_YEAR + 1 }}. If yours is higher than your home would sell for, you can file a complaint with the {{ county.board }}. You don't need a lawyer.</p>
+<article class="prose guide">
+  <p class="crumb"><a href="{{ url_for('guides_index') }}">Ohio property tax guides</a></p>
+  <h1>How to challenge your {{ county.name }} property value</h1>
+  <p class="lede">The {{ county.district }} sets a market value for every home{% if cities %}, from {{ cities[:4]|join(', ') }} to the smallest townships{% endif %}. Your property tax is based on it. If your home's value is higher than it would sell for, you can file a complaint with the {{ county.board }}. You don't need a lawyer, and filing is free.</p>
 
-  <h2>When to file</h2>
-  <p>Complaints about tax-year {{ C.VALUE_YEAR }} values are due <b>{{ st.deadline }}</b>. Late complaints aren't accepted. Ohio generally allows one complaint per property in each three-year cycle, unless something changes, like a sale or damage, so make your first one count.</p>
+  {% if facts %}
+  <h2>What changed for tax year {{ C.VALUE_YEAR }}</h2>
+  <p>{{ facts.what }} Tax-year {{ C.VALUE_YEAR }} values are the ones on the tax bills you pay in {{ C.VALUE_YEAR + 1 }}. A higher value doesn't always mean an inaccurate one: most Ohio homes are valued at or below what they'd sell for. <a href="/guides/why-did-my-property-taxes-go-up-ohio">Why values and taxes go up</a>.</p>
+  {% endif %}
 
-  <h2>What evidence the board accepts</h2>
-  <ul>
-    <li><b>Your own recent purchase.</b> If you bought the home in an arm's-length sale near January 1, {{ C.VALUE_YEAR }}, the price is usually the strongest evidence. Bring the closing statement and purchase contract.</li>
-    <li><b>Recent sales of similar homes.</b> Homes like yours, nearby, that sold close to January 1, {{ C.VALUE_YEAR }}. This is what Levy Lift builds.</li>
-    <li><b>An appraisal by a licensed appraiser</b> with an effective date of January 1, {{ C.VALUE_YEAR }}. It costs a few hundred dollars and is worth it for bigger cases.</li>
-    <li><b>Condition problems</b>, with dated photos and contractor repair estimates.</li>
-  </ul>
-  <p>Boards don't give much weight to neighbors' values when those homes didn't sell, and they decide value, not taxes. Saying your taxes are too high won't help.</p>
+  <h2>Deadline</h2>
+  <p>Complaints about tax-year {{ C.VALUE_YEAR }} values are due <b>{{ st.deadline }}</b>. Late complaints aren't accepted. Ohio generally allows one complaint per property in each three-year cycle, unless something changes, like a sale or damage. <a href="/guides/ohio-board-of-revision-deadline">The full filing rules</a>.</p>
 
-  <h2>How to file</h2>
+  <h2>How to file in {{ county.name }}</h2>
   <ol>
-    {% for step in county.steps %}<li>{{ step }}</li>{% endfor %}
+    <li>Look up your parcel number and current market value on the {{ county.district }}'s website, or find them on your tax bill.</li>
+    <li>Fill out Ohio form DTE 1, the Complaint Against the Valuation of Real Property. Put your requested value in Column A. <a href="/guides/how-to-fill-out-dte-1">The DTE 1, line by line</a>.</li>
+    <li>{% if fh.send %}{{ fh.send }}{% else %}{{ county.filing }}{% endif %} It must arrive, or be postmarked by the U.S. Postal Service, by March 31.</li>
+    <li>Attach your evidence: your closing statement if you bought recently, photos and repair estimates for condition problems, or sales of similar homes.</li>
+    <li>Watch for your hearing notice, which comes at least 10 days ahead. <a href="/guides/ohio-board-of-revision-hearing">What happens at the hearing</a>.</li>
   </ol>
-  {% if county.bor_url %}<p>Forms and current instructions: <a href="{{ county.bor_url }}" rel="noopener">{{ county.board }}</a>.</p>{% endif %}
+  <p>{% if fh.phone %}Questions? The {{ county.board }} is at <b>{{ fh.phone }}</b>.{% endif %}{% if county.bor_url %} Forms and current instructions: <a href="{{ county.bor_url }}" rel="noopener">{{ county.board }}</a>.{% endif %}</p>
 
-  <h2>What happens next</h2>
-  <p>The board schedules a short hearing, usually about 15 minutes, and mails you a notice. Send any extra evidence well before the hearing. You carry the burden of proof: walk the board through the sales and ask for a specific value. The decision comes by mail, usually several weeks later. If you disagree, you can appeal to the Ohio Board of Tax Appeals or the county Court of Common Pleas within 30 days.</p>
+  <h2>What evidence works</h2>
+  <ul>
+    <li><b>Your own recent purchase</b> for less than the county value: usually the strongest evidence there is.</li>
+    <li><b>Condition problems</b> the county doesn't know about, like an old roof or water in the basement, with dated photos and written repair estimates.</li>
+    <li><b>An appraisal</b> by a licensed appraiser as of January 1, {{ C.VALUE_YEAR }}.</li>
+    <li><b>Sales of similar homes</b> that really are similar, including condition.</li>
+  </ul>
+  {% if county.sales_note %}<p class="fine">{{ county.sales_note }}</p>{% endif %}
+  <p><a href="/guides/ohio-property-tax-appeal-evidence">What evidence wins, and what doesn't</a>.</p>
 
   <h2>Know the risks</h2>
-  <p>The board can raise a value as well as lower it, and your school district may respond to your complaint, especially when it asks for a big change. Only file when the evidence clearly supports a lower value.</p>
+  <p>The board can raise a value as well as lower it, and your school district may file a counter-complaint when you ask for a change of about $50,000 or more in market value. Only file when the evidence clearly supports a lower value. <a href="/guides/can-my-property-value-go-up-if-i-appeal-ohio">Can my value go up?</a></p>
 
-  <div class="card strong" style="margin-top:40px">
-    <h2 style="margin-top:0;font-size:24px">See where your home sits</h2>
+  <div class="card strong guide-cta">
+    <h2>See where your home stands</h2>
     <p class="fine">Compare your county value with recent sales of similar homes nearby. Free, in 10 seconds.</p>
-    <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off" style="margin-bottom:0">
+    <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off">
       <label for="q">Your {{ county.name }} address</label>
       <div class="search-row">
         <input id="q" name="q" type="text" placeholder="1840 Maple Ridge Dr" required minlength="3" role="combobox"
@@ -44,6 +60,6 @@
     </form>
   </div>
 
-  <p class="fine" style="margin-top:28px">This guide is general information, not legal or tax advice. Rules and deadlines can change, so confirm them with the {{ county.board }}.</p>
+  {% if facts %}<p class="fine">Source for tax-year {{ C.VALUE_YEAR }} changes: <a href="{{ facts.source[1] }}" rel="noopener">{{ facts.source[0] }}</a>. This guide is general information, not legal or tax advice. Rules and deadlines can change, so confirm them with the {{ county.board }}.</p>{% endif %}
 </article>
 {% endblock %}

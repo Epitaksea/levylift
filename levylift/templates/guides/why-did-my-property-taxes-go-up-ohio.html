@@ -1,0 +1,29 @@
+<p class="lede">Ohio property taxes can rise for two different reasons: the county raised your home's <b>value</b>, or voters and local governments raised the <b>tax rates</b>. Only the first can be challenged at the Board of Revision. Here's how to tell which one hit you.</p>
+
+<h2>Reason 1: your county updated values</h2>
+<p>Every Ohio county re-values every home on a fixed schedule: a full <b>reappraisal</b> every six years and a <b>triennial update</b> at the three-year mark. In a hot market, values can jump 15 to 30% or more in one cycle. Where our counties stand for tax year 2026, which is the value on bills you pay in 2027:</p>
+<ul>
+  {% for c in oh_counties %}{% set f = county_2026.get(c.slug) %}{% if f %}<li><b><a href="{{ url_for('guide', slug=c.guide) }}">{{ c.name }}</a>:</b> {{ f.what }}</li>{% endif %}{% endfor %}
+</ul>
+<p>A higher value doesn't raise your taxes one-for-one. Ohio's "tax reduction factors" scale back many voted levies when values rise across a district, so a 20% value increase usually means a smaller tax increase. But if your home's value rose more than your neighbors' did, your share of the bill goes up.</p>
+
+<h2>Reason 2: new or renewed levies</h2>
+<p>School, library, parks and other levies approved at the ballot add to your bill regardless of your value. So can a district hitting the state's minimum "20-mill floor," where taxes follow values more closely. Your tax bill lists each levy. If your value didn't change and your bill went up, levies are the likely reason, and the Board of Revision can't help with that.</p>
+
+<h2>What Ohio's 2025-26 property tax laws change</h2>
+<p>Ohio passed several property tax relief laws in 2025 and early 2026 (<a href="https://www.vorys.com/publication-ohios-new-property-tax-legislation-key-changes-effective-march-2026" rel="noopener">summary</a>). For homeowners, the main changes are:</p>
+<ul>
+  <li><b>A larger credit for owner-occupied homes</b> (House Bill 186), phasing in over several years starting with tax year 2026, as the credit for rental property phases out.</li>
+  <li><b>Limits on how much some taxes can grow</b> when values go up, tied to inflation (House Bills 186 and 335).</li>
+</ul>
+<p>The <a href="https://www.fairfieldcountyohio.gov/auditor/pdf/PRESS-Property-Tax-Reform-01.2026.pdf" rel="noopener">Fairfield County Auditor</a> expects most homeowners to see the first credits on second-half 2026 bills, with bigger savings as they phase in through 2029. Voter-approved levies can still raise your taxes.</p>
+<p>These credits apply automatically if your home is owner-occupied. They don't fix an inaccurate value. If the county has your home valued higher than it would sell for, only a Board of Revision complaint changes that.</p>
+
+<h2>Is your higher value worth challenging?</h2>
+<p>Usually not just because it went up. Most Ohio homes are valued at or below what they'd actually sell for. A complaint is worth it when your home's value is above what it would sell for, for example:</p>
+<ul>
+  <li>you bought it recently for less than the county's value,</li>
+  <li>it has problems the county doesn't know about, like an old roof, water in the basement, or an original kitchen and baths, or</li>
+  <li>the county's record is wrong: too many square feet, a bathroom you don't have, a finished basement that isn't.</li>
+</ul>
+<p>See <a href="/guides/ohio-property-tax-appeal-evidence">what evidence wins</a> for what the board weighs, and the <a href="/guides/ohio-board-of-revision-deadline">March 31 deadline</a>.</p>

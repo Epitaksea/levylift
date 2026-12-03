@@ -181,4 +181,14 @@ expect(r.status_code == 302 and "u=1" in r.headers["Location"], "email unlocks t
 h = cl2.get(f"/home/{flagged}?u=1").data.decode()
 expect("You could save" in h and "'Lead'" in h, "after the email: savings, buy box and the ad Lead event")
 expect(any(l["email"] == "gate@example.com" for l in store.recent_leads(50)), "the email is saved as a lead")
+import guides
+for g in guides.GUIDES:
+    r = cl.get(f"/guides/{g['slug']}")
+    expect(r.status_code == 200 and g["title"].split(":")[0] in r.data.decode() and "application/ld+json" in r.data.decode(),
+           f"guide renders: {g['slug']}")
+expect(cl.get("/guides").status_code == 200 and cl.get("/guides/nope").status_code == 404, "guides index, unknown guide 404")
+sm = cl.get("/sitemap.xml").data.decode()
+expect("/guides/how-to-fill-out-dte-1" in sm and "/guides<" in sm, "sitemap lists the guides")
+expect('rel="canonical"' in cl.get("/").data.decode(), "pages carry a canonical link")
+
 print("ALL PASSED on", store.counts()["backend"])

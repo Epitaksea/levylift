@@ -13,6 +13,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 import chart
 import condition
+import guides
 import dte1
 import config as C
 import store
@@ -527,13 +528,50 @@ def state_page():
     return render_template("state.html", st=st, counties=counties)
 
 
+def oh_counties():
+    return [c for c in covered_counties() if c["state"] == "OH"]
+
+
+def top_cities(slug, n=6):
+    """The county's biggest cities in our data, for its guide page."""
+    import data as datamod
+    try:
+        rows = [r for r in json.load(open(datamod.CITIES)) if r[0] == slug and r[1]]
+    except (OSError, ValueError):
+        return []
+    return [r[1] for r in sorted(rows, key=lambda r: -r[2])[:n]]
+
+
+def _nice_date(iso):
+    d = datetime.strptime(iso, "%Y-%m-%d")
+    return f"{d:%B} {d.day}, {d.year}"
+
+
+@app.get("/guides")
+def guides_index():
+    return render_template("guides_index.html", guides=guides.GUIDES, oh_counties=oh_counties(), oh=C.STATES["OH"])
+
+
+@app.get("/guides/<slug>")
+def guide_page(slug):
+    g = guides.BY_SLUG.get(slug)
+    if not g:
+        abort(404)
+    return render_template("guide_article.html", g=g, guides=guides.GUIDES, oh_counties=oh_counties(),
+                           county_2026=guides.COUNTY_2026, updated=guides.UPDATED,
+                           updated_nice=_nice_date(guides.UPDATED))
+
+
 @app.get("/<slug>")
 def guide(slug):
     county = next((c for c in covered_counties() if c["guide"] == slug), None)
     if not county:
         abort(404)
     st = C.STATES[county["state"]]
-    return render_template("guide_oh.html" if st["code"] == "OH" else "guide.html", county=county, st=st)
+    if st["code"] == "OH":
+        return render_template("guide_oh.html", county=county, st=st, facts=guides.COUNTY_2026.get(county["slug"]),
+                               cities=top_cities(county["slug"]), guides=guides.GUIDES)
+    return render_template("guide.html", county=county, st=st)
 
 
 @app.get("/terms")
@@ -554,7 +592,8 @@ def robots():
 
 @app.get("/sitemap.xml")
 def sitemap():
-    urls = ["/", "/ohio", "/texas", "/terms", "/privacy"] + [f"/{c['guide']}" for c in covered_counties()]
+    urls = (["/", "/ohio", "/texas", "/guides"] + [f"/guides/{g['slug']}" for g in guides.GUIDES]
+            + [f"/{c['guide']}" for c in covered_counties()] + ["/terms", "/privacy"])
     body = "".join(f"<url><loc>{C.BASE_URL}{u}</loc></url>" for u in urls)
     return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset '
                     f'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',

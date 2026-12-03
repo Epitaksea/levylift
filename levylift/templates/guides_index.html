@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Ohio property tax appeal guides: Board of Revision, DTE 1, deadlines | Levy Lift{% endblock %}
+{% block desc %}Plain-English guides to challenging your Ohio home's value: the March 31 deadline, filling out the DTE 1, what evidence wins, the hearing and the risks.{% endblock %}
+{% block main %}
+<div class="prose">
+  <h1>Ohio property tax appeal guides</h1>
+  <p class="lede">Everything you need to challenge your Ohio home's value yourself, in plain English. Complaints about tax-year {{ C.VALUE_YEAR }} values are due <b>{{ oh.deadline }}</b>.</p>
+</div>
+<ul class="guide-grid">
+  {% for g in guides %}
+  <li><a href="{{ url_for('guide_page', slug=g.slug) }}"><b>{{ g.title }}</b><span>{{ g.desc }}</span></a></li>
+  {% endfor %}
+</ul>
+<h2 style="margin-top:40px;font-size:24px">County guides</h2>
+<ul class="county-grid">
+  {% for c in oh_counties %}
+  <li><a href="{{ url_for('guide', slug=c.guide) }}"><b>{{ c.name }}</b><span>{{ c.board }}</span></a></li>
+  {% endfor %}
+</ul>
+{% endblock %}

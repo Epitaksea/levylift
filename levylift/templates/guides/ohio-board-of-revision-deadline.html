@@ -1,0 +1,32 @@
+<p class="lede">Complaints about tax-year 2026 values are due <b>March 31, 2027</b>. Ohio law sets the deadline as March 31 or the last day to pay first-half taxes without a penalty, whichever is later. In practice, plan on March 31. Late complaints are turned away, and there's no extension.</p>
+
+<h2>Key dates for 2027</h2>
+<ul>
+  <li><b>January 1, 2027:</b> boards generally start accepting complaints about tax-year 2026 values.</li>
+  <li><b>March 31, 2027:</b> the deadline. Mailed complaints count by the U.S. Postal Service postmark. A postage-meter date from your own machine doesn't count.</li>
+  <li><b>Spring and summer:</b> hearings. The board must give you at least 10 days' notice.</li>
+</ul>
+<p>The value you're challenging is your home's market value as of <b>January 1, 2026</b>. That's the date your evidence should be about.</p>
+
+<h2>Who can file</h2>
+<p>Any owner of the property can file. Under <a href="https://codes.ohio.gov/orc/section-5715.19" rel="noopener">Ohio Revised Code 5715.19</a>, a complaint can also be filed for you by your spouse, a licensed real estate broker, a licensed or certified real estate appraiser, a public accountant, someone with a professional assessing designation, or an attorney. A friend or relative who isn't one of these can't file it for you.</p>
+
+<h2>One complaint per cycle</h2>
+<p>Ohio counties reappraise every six years and update values at the three-year mark. Generally, you get <b>one complaint per property in each three-year period</b>. If you've already filed since your county's last reappraisal or update, you can only file again if, after that earlier tax lien date:</p>
+<ul>
+  <li>the property sold in an arm's-length sale,</li>
+  <li>it lost value from a casualty, like a fire, flood or storm damage,</li>
+  <li>a substantial improvement was added, or</li>
+  <li>an occupancy change of at least 15% had a substantial economic impact (mostly for rental and commercial property).</li>
+</ul>
+<p>A complaint you withdraw before the hearing doesn't use up your one. Because you usually only get one shot per cycle, file when your evidence is strongest, which for most people is the first year after new values come out.</p>
+
+<h2>How each county takes complaints</h2>
+<p>Every county accepts the same state form, DTE 1, but they differ on how you send it:</p>
+<ul>
+  {% for c in oh_counties %}{% if c.file_how %}<li><b><a href="{{ url_for('guide', slug=c.guide) }}">{{ c.name }}</a>:</b> {{ c.file_how.send }}</li>{% endif %}{% endfor %}
+</ul>
+<p>Rules change, so confirm with your county's Board of Revision before you file, and keep proof of when you sent it.</p>
+
+<h2>Don't wait until March</h2>
+<p>Pulling together sales, photos or an appraisal takes time, and boards get busy near the deadline. Filing in January or February also gets you an earlier hearing. Not sure how to fill in the form? See <a href="/guides/how-to-fill-out-dte-1">the DTE 1, line by line</a>.</p>
