@@ -17,10 +17,10 @@ for rnd in range(3):
         lines.append(f"{time.strftime('%H:%M:%S')} {code} {time.time()-t:5.1f}s {p}")
         print(lines[-1], flush=True)
     time.sleep(60)
-for p in ["/", "/privacy", "/home/hamilton-oh-0370002050400"]:
+for p in ["/", "/terms"]:
     try:
         h = urllib.request.urlopen("https://levylift.com" + p, timeout=90).read().decode()
-        lines.append(f"{p}: google tag {'GTM-WG6ZFHMK' in h}, privacy line {'Google tag' in h}")
+        lines.append(f"{p}: new refund wording {'If we recommend not filing' in h or 'recommends that you not file' in h}, old wording gone {'Send us the decision' not in h and 'doesn\\'t lower your value after you file' not in h}")
     except Exception as e:
         lines.append(f"{p}: {e}")
     print(lines[-1], flush=True)
