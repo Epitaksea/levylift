@@ -17,13 +17,10 @@ for rnd in range(3):
         lines.append(f"{time.strftime('%H:%M:%S')} {code} {time.time()-t:5.1f}s {p}")
         print(lines[-1], flush=True)
     time.sleep(60)
-for p in ["/guides", "/guides/how-to-fill-out-dte-1", "/fairfield-county-ohio", "/franklin-county-ohio", "/sitemap.xml"]:
+for p in ["/home/cuyahoga-oh-74117023", "/guides"]:
     try:
-        r = urllib.request.urlopen("https://levylift.com" + p, timeout=90)
-        h = r.read().decode()
-        lines.append(f"{p}: {r.status}, canonical {'rel=\"canonical\"' in h}, guides linked {'/guides/' in h}")
-    except urllib.error.HTTPError as e:
-        lines.append(f"{p}: HTTP {e.code}")
+        h = urllib.request.urlopen("https://levylift.com" + p, timeout=90).read().decode()
+        lines.append(f"{p}: email step {'Show my savings' in h}, savings hidden {'1,390' not in h}, guides nav {'/guides' in h}")
     except Exception as e:
         lines.append(f"{p}: {e}")
     print(lines[-1], flush=True)
