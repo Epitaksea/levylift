@@ -76,7 +76,7 @@ for name in sorted(n for n in FILES if n.endswith(".zip") and n != "modiv2026.zi
                 if not usable or price < 50000 or not dd.isdigit():
                     continue
                 d = f"20{dd[0:2]}-{dd[2:4]}-{dd[4:6]}"
-                if "2025-04-01" <= d <= "2027-01-31" and l[0:4] in clr and l[624:626] == "26" and num(l[73:82]) > 0:
+                if "2025-07-01" <= d <= "2026-10-01" and l[0:4] in clr and l[624:626] == "26" and num(l[73:82]) > 0:
                     sales.append((k, price, d, sqft, yr, num(l[73:82])))
                     if len(ssamp) < 8 and len(sales) % 5000 == 1:
                         ssamp.append(k)
@@ -86,7 +86,7 @@ for s in sales:
     if s[0] not in latest or s[2] > latest[s[0]][2]:
         latest[s[0]] = s
 matched = sum(k in mod for k in latest)
-log(f"usable home sales 2025-04..2027-01: {len(latest):,}; matched to MOD IV: {matched:,} ({matched/max(len(latest),1):.0%})")
+log(f"usable home sales 2025-07-01..2026-10-01: {len(latest):,}; matched to MOD IV: {matched:,} ({matched/max(len(latest),1):.0%})")
 # Records: k, price, date, sqft, year, assessed, tract, cls
 recs = []
 skipped = collections.Counter()
@@ -124,8 +124,9 @@ def adj(r):
     if m not in f:
         m = min(f, key=lambda x: abs((int(x[:4]) - int(m[:4])) * 12 + int(x[5:7]) - int(m[5:7])))
     return r["price"] * f[m]
+USE_INDEX = False  # second run: plain sale prices inside the July 2025 - October 1, 2026 window boards use
 for r in recs:
-    r["adj"] = adj(r)
+    r["adj"] = adj(r) if USE_INDEX else r["price"]
 groups = collections.defaultdict(list); dgroups = collections.defaultdict(list)
 for r in recs:
     groups[(r["dist"], r["tract"], r["cls"])].append(r); dgroups[(r["dist"], r["cls"])].append(r)
