@@ -3,7 +3,7 @@
 {% set st = a.state %}
 {% set sales = a.basis in ('sales', 'own_sale') %}
 {% block title %}{{ a.label }}: {{ 'value check' if sales else 'appraisal check' }} | Levy Lift{% endblock %}
-{% block pixel %}fbq('track', 'ViewContent', {content_name: 'appraisal_check', content_category: '{{ a.status }}'});{% endblock %}
+{% block pixel %}fbq('track', 'ViewContent', {content_name: 'appraisal_check', content_category: '{{ 'gated' if gated else a.status }}'});{% if just_unlocked %}fbq('track', 'Lead', {content_name: 'result_unlocked', content_category: '{{ a.status }}'});{% endif %}{% endblock %}
 {% block page %}
 <section class="band-ink result-band">
   <div class="container">
@@ -30,9 +30,36 @@
   </div>
 </section>
 
-<section class="band-paper result-body">
+<section class="band-paper result-body" id="result">
   <div class="container">
-  {% if a.status == 'flag' %}
+  {% if gated %}
+    <div class="verdict">
+      <div class="panel">
+        <p class="mock-label">{% if sales %}What {{ a.comps|length }} similar homes near you sold for{% else %}{{ a.comps|length }} similar homes near you{% endif %}</p>
+        {% if svg %}{{ svg|safe }}{% endif %}
+        {% if a.comps %}
+        <table class="comp-list">
+          <thead><tr><th>Address</th><th>Sq ft</th><th>Built</th>{% if sales %}<th>Sold</th><th>Price</th>{% else %}<th>Value</th>{% endif %}</tr></thead>
+          <tbody>
+          {% for r in a.comps[:8] %}<tr><td>{{ r.address }}</td><td>{{ '{:,.0f}'.format(r.sqft) }}</td><td>{{ '%.0f'|format(r.year) }}</td>{% if sales %}<td>{{ r.sale_date|niceday }}</td><td>{{ r.sale_price|usd }}</td>{% else %}<td>{{ r.value|usd }}</td>{% endif %}</tr>{% endfor %}
+          </tbody>
+        </table>
+        {% endif %}
+      </div>
+      <aside class="panel gate" aria-labelledby="gate-title">
+        <h2 id="gate-title">See your result, and how much you could save</h2>
+        <p>Your check is done. Enter your email to see whether you're overpaying and your estimated yearly savings.</p>
+        <form method="post" action="{{ url_for('unlock', pid=s.id) }}">
+          <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+          <label class="sr-only" for="gate-email">Email</label>
+          <input id="gate-email" type="email" name="email" required autocomplete="email" placeholder="you@email.com">
+          <button class="btn" type="submit">Show my result</button>
+        </form>
+        {% if request.args.get('bad') %}<p class="fine" role="alert">That email doesn't look right. Please check it and try again.</p>{% endif %}
+        <p class="fine">Free. We'll also remind you before the {{ st.deadline }} deadline. Unsubscribe anytime; we never sell your email.</p>
+      </aside>
+    </div>
+  {% elif a.status == 'flag' %}
     <div class="verdict">
       <div class="panel">
         <span class="status good strong-case"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>You have a {{ 'strong' if a.strength == 'strong' else 'good' }} case</span>

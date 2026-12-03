@@ -16,8 +16,8 @@ def _place(xs, cy, r, avoid=()):
 
 
 def strip_svg(comp_psfs, you_psf, median_psf=None, width=520, title="Appraised value per square foot",
-              med_label="Median of similar homes", you_label="Your home"):
-    vals = list(comp_psfs) + [you_psf]
+              med_label="Median of similar homes", you_label="Your home", paid_psf=None):
+    vals = list(comp_psfs) + [you_psf] + ([paid_psf] if paid_psf else [])
     lo, hi = min(vals), max(vals)
     pad = (hi - lo) * 0.12 or 5
     lo, hi = lo - pad, hi + pad
@@ -39,21 +39,31 @@ def strip_svg(comp_psfs, you_psf, median_psf=None, width=520, title="Appraised v
         mx = X(median_psf)
         p.append(f'<line class="c-med" x1="{mx:.1f}" y1="34" x2="{mx:.1f}" y2="132"/>')
         p.append(f'<text class="c-lbl c-lbl-med" x="{mx:.1f}" y="156" text-anchor="{anchor(mx)}">'
-                 f'{escape(med_label)} ${median_psf:,.0f}</text>')
+                 f'{escape(med_label)} ${median_psf:,.0f}/sq ft</text>')
+    if paid_psf:  # the owner's own purchase price, for homes flagged on what they paid
+        px = X(paid_psf)
+        ly = 156 if not median_psf or abs(px - X(median_psf)) > 170 else 142
+        if median_psf and ly == 142:
+            p[-1] = p[-1].replace('y="156"', 'y="158"')
+        p.append(f'<line class="c-paid" x1="{px:.1f}" y1="34" x2="{px:.1f}" y2="126"/>')
+        p.append(f'<text class="c-lbl c-lbl-paid" x="{px:.1f}" y="{ly}" text-anchor="{anchor(px)}">'
+                 f'You paid ${paid_psf:,.0f}/sq ft</text>')
     for x, y in dots:
         p.append(f'<circle class="c-dot" cx="{x:.1f}" cy="{y:.1f}" r="6"/>')
     p.append(f'<circle class="c-you" cx="{yx:.1f}" cy="{cy}" r="10"/>')
     p.append(f'<text class="c-lbl c-lbl-you" x="{yx:.1f}" y="20" text-anchor="{anchor(yx)}">'
-             f'{escape(you_label)} ${you_psf:,.0f}</text>')
+             f'{escape(you_label)} ${you_psf:,.0f}/sq ft</text>')
     p.append("</svg>")
     return "".join(p)
 
 
 def for_analysis(a):
     if a.get("basis") in ("sales", "own_sale"):
+        own = a.get("own_sale") if a.get("basis") == "own_sale" else None
+        paid = own["price"] / a["subject"]["sqft"] if own and a["subject"].get("sqft") else None
         return strip_svg([r["psf"] for r in a["comps"]], a["subject"]["psf"], a.get("median_psf"),
                          title="Recent sale prices of similar homes per square foot",
-                         med_label="Median sale", you_label="Your county value")
+                         med_label="Median sale", you_label="Your county value", paid_psf=paid)
     return strip_svg([r["psf"] for r in a["comps"]], a["subject"]["psf"], a.get("median_psf"))
 
 

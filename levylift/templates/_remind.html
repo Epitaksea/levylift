@@ -1,3 +1,6 @@
+{% if has_email %}
+<p class="fine"><b>You're on the list.</b> We'll email you before the deadline.</p>
+{% else %}
 <form method="post" action="{{ url_for('remind') }}" class="inline-form">
   <input type="hidden" name="kind" value="reminder">
   <input type="hidden" name="pid" value="{{ s.id }}">
@@ -6,3 +9,4 @@
   <input type="email" name="email" placeholder="you@email.com" aria-label="Email" required>
   <button class="btn secondary" type="submit" data-track="Lead">Remind me</button>
 </form>
+{% endif %}

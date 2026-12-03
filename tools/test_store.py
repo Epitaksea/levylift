@@ -163,4 +163,16 @@ kit = _R(BytesIO(r.data)) if r.status_code == 200 else None
 expect(kit and len(kit.pages) >= 4 and kit.get_fields()["NameRow1"].get("/V") == "Pat Owner"
        and kit.get_fields()["10 Was property sold within the last three years"].get("/V") == "/No",
        "kit = filled form + evidence + condition page, with the owner's answers")
+cl2 = app.test_client()
+flagged = next(r["id"] for r in c.execute("select id from homes limit 3000") if engine.analyze(r["id"])["status"] == "flag")
+h = cl2.get(f"/home/{flagged}").data.decode()
+expect("Show my result" in h and "You could save" not in h and "Get my packet" not in h,
+       "free check shows the sales but asks for an email before the result")
+r = cl2.post(f"/unlock/{flagged}", data={"email": "nope", "next": f"/home/{flagged}"})
+expect(r.status_code == 302 and "bad=1" in r.headers["Location"], "a bad email is sent back with a message")
+r = cl2.post(f"/unlock/{flagged}", data={"email": "gate@example.com", "next": f"/home/{flagged}"})
+expect(r.status_code == 302 and "u=1" in r.headers["Location"], "email unlocks the result")
+h = cl2.get(f"/home/{flagged}?u=1").data.decode()
+expect("You could save" in h and "'Lead'" in h, "after the email: savings, buy box and the ad Lead event")
+expect(any(l["email"] == "gate@example.com" for l in store.recent_leads(50)), "the email is saved as a lead")
 print("ALL PASSED on", store.counts()["backend"])

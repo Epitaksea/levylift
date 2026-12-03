@@ -149,6 +149,8 @@ label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 8px; }
 .c-lbl { font: 700 15px var(--font); fill: var(--muted); }
 .c-lbl-you { fill: var(--you-ink); font-weight: 800; }
 .c-lbl-med { fill: var(--lift-ink); }
+.c-paid { stroke: var(--ink); stroke-width: 2; }
+.c-lbl-paid { fill: var(--ink); font-weight: 800; }
 @media (max-width: 560px) { .c-lbl { font-size: 22px; } }
 
 /* Steps */
@@ -367,3 +369,10 @@ footer a { color: #D4DFDB; }
 .kit-downloads { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 8px 0 14px; }
 .kit-downloads .btn { width: 100%; text-align: center; box-sizing: border-box; }
 @media (max-width: 640px) { .kit-downloads { grid-template-columns: 1fr; } }
+
+/* Result: email to see the result */
+.gate { display: grid; gap: 10px; border: 2px solid var(--lift); border-radius: 14px; padding: 22px; background: var(--white); }
+.gate h2 { margin: 0; font-size: clamp(22px, 3vw, 28px); }
+.gate form { display: flex; gap: 8px; flex-wrap: wrap; }
+.gate input[type=email] { flex: 1 1 220px; font: inherit; padding: 12px 14px; border: 1.5px solid var(--rule, #c9d3d1); border-radius: 10px; }
+.gate-blur { filter: blur(7px); user-select: none; pointer-events: none; }
