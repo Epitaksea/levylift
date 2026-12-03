@@ -1,4 +1,5 @@
 """Levy Lift web app."""
+import hashlib
 import json
 import re
 import secrets
@@ -6,7 +7,7 @@ from datetime import datetime
 from io import BytesIO
 from urllib.parse import urlencode
 
-from flask import (Flask, abort, flash, jsonify, redirect, render_template, request, send_file,
+from flask import (Flask, abort, flash, jsonify, make_response, redirect, render_template, request, send_file,
                    url_for, Response)
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
@@ -275,7 +276,9 @@ def checkout(pid):
 
 @app.get("/success")
 def success():
-    sid = request.args.get("session_id", "")
+    # The session id opens the order, so it shouldn't sit in the address bar where ad tags read it: it's kept
+    # in a cookie and the page drops it from the address (see success.html), so a refresh still works.
+    sid = request.args.get("session_id", "") or request.cookies.get("ll_order", "")
     order = get_order(sid)
     if not order and sid.startswith("cs_") and C.STRIPE_SECRET_KEY:
         stripe = stripe_client()
@@ -294,9 +297,13 @@ def success():
     token = signer.dumps({"sid": sid})
     view = order_view(order)
     form = (order_form(order) or {}) if view["state"]["code"] == "OH" else {}
-    return render_template("success.html", a=view, token=token, order=order, form=form,
-                           issues=condition.ISSUES, ai_photos=bool(condition.API_KEY),
-                           count_sale=store.first_view(sid))
+    r = make_response(render_template("success.html", a=view, token=token, order=order, form=form,
+                                      issues=condition.ISSUES, ai_photos=bool(condition.API_KEY),
+                                      count_sale=store.first_view(sid),
+                                      order_ref=hashlib.sha256(sid.encode()).hexdigest()[:20]))
+    r.set_cookie("ll_order", sid, max_age=TOKEN_DAYS * 86400, httponly=True, secure=not app.debug,
+                 samesite="Lax", path="/success")
+    return r
 
 
 @app.get("/packet/<token>")
@@ -365,7 +372,7 @@ def filing_kit(token):
         cond, err = condition.from_request(f, request.files, order.get("label") or "Your home",
                                            fields.get("ParcelRow1", ""))
         if err:
-            return render_template("message.html", title="One thing to fix", body=err), 400
+            return render_template("message.html", title="One thing to fix", body=err, private_page=True), 400
         parts.append(cond)
     w = PdfWriter()
     w.append(PdfReader(BytesIO(parts[0])), pages=(0, 2))  # the form; its third page is the state's instructions
@@ -424,7 +431,7 @@ def condition_pdf(token):
         label = order.get("label") or home["label"]
     pdf, err = condition.from_request(request.form, request.files, label, parcel)
     if err:
-        return render_template("message.html", title="Nothing to add yet", body=err), 400
+        return render_template("message.html", title="Nothing to add yet", body=err, private_page=True), 400
     return send_file(BytesIO(pdf), mimetype="application/pdf", as_attachment=True,
                      download_name="condition-evidence.pdf")
 

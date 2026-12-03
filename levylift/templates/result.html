@@ -4,6 +4,7 @@
 {% set sales = a.basis in ('sales', 'own_sale') %}
 {% block title %}{{ a.label }}: {{ 'value check' if sales else 'appraisal check' }} | Levy Lift{% endblock %}
 {% block pixel %}fbq('track', 'ViewContent', {content_name: 'appraisal_check', content_category: '{{ 'gated' if gated else a.status }}'});{% if just_unlocked %}fbq('track', 'Lead', {content_name: 'result_unlocked', content_category: '{{ a.status }}'});{% endif %}{% endblock %}
+{% block gtag %}{% if just_unlocked %}gtag('event', 'generate_lead');{% endif %}{% endblock %}
 {% block page %}
 <section class="band-ink result-band">
   <div class="container">

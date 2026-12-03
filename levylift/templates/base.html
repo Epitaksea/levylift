@@ -2,6 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+{% block head_first %}{% endblock %}
+{% if C.GOOGLE_TAG_ID and not private_page %}
+<script async src="https://www.googletagmanager.com/gtm.js?id={{ C.GOOGLE_TAG_ID }}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  {% block gtag %}{% endblock %}
+</script>
+{% endif %}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Levy Lift: is your home valued too high for property tax?{% endblock %}</title>
 <meta name="description" content="{% block desc %}Compare your home's value for property tax with similar homes nearby, free. If yours stands out, get the evidence to challenge it for a flat ${{ C.PRICE }}.{% endblock %}">
