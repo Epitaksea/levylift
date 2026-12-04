@@ -207,5 +207,7 @@ expect(cl.get("/guides").status_code == 200 and cl.get("/guides/nope").status_co
 sm = cl.get("/sitemap.xml").data.decode()
 expect("/guides/how-to-fill-out-dte-1" in sm and "/guides<" in sm, "sitemap lists the guides")
 expect('rel="canonical"' in cl.get("/").data.decode(), "pages carry a canonical link")
+expect(cl.get("/favicon.ico").status_code == 200 and cl.get("/apple-touch-icon.png").status_code == 200
+       and "favicon-96.png" in cl.get("/").data.decode(), "site icon served as .ico and PNG for Google and phones")
 
 print("ALL PASSED on", store.counts()["backend"])

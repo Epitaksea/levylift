@@ -578,6 +578,16 @@ def _nice_date(iso):
     return f"{d:%B} {d.day}, {d.year}"
 
 
+@app.get("/favicon.ico")
+def favicon():
+    return app.send_static_file("favicon.ico")
+
+
+@app.get("/apple-touch-icon.png")
+def apple_touch_icon():
+    return app.send_static_file("apple-touch-icon.png")
+
+
 @app.get("/guides")
 def guides_index():
     return render_template("guides_index.html", guides=guides.GUIDES, oh_counties=oh_counties(), oh=C.STATES["OH"])
