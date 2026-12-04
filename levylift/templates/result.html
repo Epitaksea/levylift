@@ -37,7 +37,7 @@
     <section class="unlock" aria-labelledby="gate-title">
       <div class="unlock-teaser" aria-hidden="true">
         {% if a.status == 'flag' %}
-        <span class="status good strong-case"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>You have a {{ 'strong' if a.strength == 'strong' else 'good' }} case</span>
+        <span class="status good strong-case"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>{% if a.basis == 'own_sale' %}Your purchase price backs this up{% elif sales %}Recent sales suggest your value is high{% else %}Similar homes are appraised lower{% endif %}</span>
         <p class="savings-head blurred">You could save <span class="nowrap">$0,000&ndash;$0,000</span><small> a year</small></p>
         {% else %}
         <span class="status">Your result</span>
@@ -73,7 +73,7 @@
   {% elif a.status == 'flag' %}
     <div class="verdict">
       <div class="panel">
-        <span class="status good strong-case"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>You have a {{ 'strong' if a.strength == 'strong' else 'good' }} case</span>
+        <span class="status good strong-case"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>{% if a.basis == 'own_sale' %}Your purchase price backs this up{% elif sales %}Recent sales suggest your value is high{% else %}Similar homes are appraised lower{% endif %}</span>
         <p class="savings-head">You could save <span class="nowrap">{{ a.low|usd }}&ndash;{{ a.high|usd }}</span><small> a year</small></p>
         <p class="case-line">
         {% if a.basis == 'own_sale' %}Your home is valued {{ (a.pct * 100)|round|int }}% above what you paid for it.
@@ -81,7 +81,7 @@
         {% else %}Your home is appraised {{ (a.pct * 100)|round|int }}% above {{ a.comps|length }} similar homes nearby.
         {% endif %}</p>
         <p class="fine">Estimated yearly savings if the {{ 'board' if sales else 'district' }} agrees. Not guaranteed.
-        {% if a.strength != 'strong' %}{% if a.target_basis == 'conservative' %}Good rather than strong because these sales vary a lot, so we ask for a conservative value that's more likely to hold up.{% elif a.basis == 'sales' %}Good rather than strong because there are only a few close sales, or some sold for more than your value.{% else %}Good rather than strong because only some similar homes are appraised lower.{% endif %}{% endif %}</p>
+        {% if a.basis == 'sales' %}Sales can't see your home's condition or updates. If your home is nicer than these, the board may not agree; if it needs work, that helps your case.{% if a.target_basis == 'conservative' %} These sales vary a lot, so we ask for a conservative value.{% endif %}{% endif %}</p>
         {% if svg %}{{ svg|safe }}{% endif %}
         <div class="mini-stats">
           {% if a.basis == 'own_sale' %}
