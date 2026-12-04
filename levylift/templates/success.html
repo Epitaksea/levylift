@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Your evidence packet | Levy Lift{% endblock %}
 {% block head_first %}<script>if (location.search) history.replaceState(null, '', location.pathname);</script>{% endblock %}
-{% block pixel %}{% if count_sale %}fbq('track', 'Purchase', {value: {{ (order.amount or C.PRICE * 100) / 100 }}, currency: 'USD'}, {eventID: '{{ order_ref }}'});{% endif %}{% endblock %}
-{% block gtag %}{% if count_sale %}gtag('event', 'purchase', {transaction_id: '{{ order_ref }}', value: {{ (order.amount or C.PRICE * 100) / 100 }}, currency: 'USD'});{% endif %}{% endblock %}
+{% set kind = 'condition_packet' if cmode else 'sales_packet' %}
+{% block pixel %}{% if count_sale %}fbq('track', 'Purchase', {value: {{ (order.amount or C.PRICE * 100) / 100 }}, currency: 'USD', content_name: '{{ kind }}'}, {eventID: '{{ order_ref }}'});{% endif %}{% endblock %}
+{% block gtag %}{% if count_sale %}gtag('event', 'purchase', {transaction_id: '{{ order_ref }}', value: {{ (order.amount or C.PRICE * 100) / 100 }}, currency: 'USD', items: [{item_id: '{{ kind }}', item_name: '{{ 'Condition packet' if cmode else 'Evidence packet' }}', price: {{ (order.amount or C.PRICE * 100) / 100 }}, quantity: 1}]});{% endif %}{% endblock %}
 {% macro condition_fields() %}
       {% for key, text in issues %}
       <div class="cond-row">
@@ -69,8 +70,13 @@
 <div class="narrow">
 {% if a.state.code == 'OH' %}
   <h1 style="font-size:clamp(30px,4.6vw,46px)">You're almost done.</h1>
+  {% if cmode %}
+  <p class="lede">{{ a.label }}. Filing takes about 15 minutes: confirm a few details, list your home's problems,
+    download your two PDFs, sign, and send.</p>
+  {% else %}
   <p class="lede">{{ a.label }}. Filing takes about 10 minutes: confirm a few details, download your two PDFs,
     sign, and send.</p>
+  {% endif %}
 
   <form method="post" action="{{ url_for('filing_kit', token=token) }}" enctype="multipart/form-data" class="kit-form">
     <section class="card strong kit-step">
@@ -106,6 +112,72 @@
       <input type="hidden" name="q13" value="no">
     </section>
 
+    {% if cmode %}
+    <section class="card strong kit-step" id="kit-problems">
+      <h2><span class="kit-num">2</span>Your home's problems <small>This is your case</small></h2>
+      <p>Similar homes sold for about <b>{{ form.get('_base')|usd }}</b> in typical condition. Your requested value is
+        that, less the repairs you list here. Check each problem, say what's wrong, and enter what it costs to fix.</p>
+      <ul class="fine">
+        <li>Written quotes from contractors, or an inspection report, are the strongest support. If a figure is your own
+          estimate, say so in the details.</li>
+        <li>Count what it costs to fix what's wrong, not to upgrade: a new roof for a failing one, not a new kitchen
+          for a dated one.</li>
+        <li>Add a photo of each problem.{% if ai_photos %} We can draft a description of each photo for you to check
+          and edit; if you use that, the photos are sent to our AI provider to be described.{% endif %} Photos and notes
+          aren't saved.</li>
+      </ul>
+      <div class="cond-form">{{ condition_fields() }}</div>
+      <div class="kit-total" id="kit-total" aria-live="polite"></div>
+      <p class="kit-need" id="kit-need" hidden>Check at least one problem and enter what it costs to fix.</p>
+      <p class="fine">Only include real problems you can show or explain. The board may ask about each one.</p>
+    </section>
+    <script>
+    (function () {
+      var base = {{ form.get('_base') or 0 }}, value = {{ form.get('_value') or 0 }}, rate = {{ form.get('_rate') or 0 }};
+      var floor = value * (1 - {{ C.OH_CONDITION_MAX_CUT }}), min = {{ C.MIN_SAVINGS }};
+      var need = Math.ceil((Math.max(0, base - value) + min / rate) / 1000) * 1000;
+      var form = document.querySelector('.kit-form'), box = document.getElementById('kit-total');
+      var usd = function (x) { return '$' + Math.round(x).toLocaleString('en-US'); };
+      function total() {
+        var sum = 0;
+        form.querySelectorAll('input[name^="i_"]').forEach(function (c) {
+          if (!c.checked) return;
+          var cost = form.querySelector('input[name="c_' + c.name.slice(2) + '"]');
+          var v = parseFloat((cost && cost.value || '').replace(/[$,\s]/g, ''));
+          if (v > 0) sum += Math.min(v, 2000000);
+        });
+        return sum;
+      }
+      function show() {
+        var t = total();
+        if (t) document.getElementById('kit-need').hidden = true;
+        if (!t) {
+          box.className = 'kit-total';
+          box.innerHTML = 'Enter what each problem costs to fix. Filing starts to make sense past about <b>' + usd(need) + '</b> of repairs.';
+          return;
+        }
+        var req = Math.round(Math.max(floor, base - t) / 100) * 100, save = Math.round((value - req) * rate / 10) * 10;
+        if (req >= value || save < min) {
+          box.className = 'kit-total warn';
+          box.innerHTML = 'Repairs so far: <b>' + usd(t) + '</b>. That leaves about ' + usd(base - t) + ', not far enough below the county\u2019s ' +
+            usd(value) + ' to be worth filing. Past about <b>' + usd(need) + '</b> it starts to make sense.';
+        } else {
+          box.className = 'kit-total good';
+          box.innerHTML = 'Repairs: <b>' + usd(t) + '</b>. Your requested value: <b>' + usd(req) + '</b>' +
+            (base - t < floor ? ' (held to ' + {{ (C.OH_CONDITION_MAX_CUT * 100)|round|int }} + '% off the county\u2019s value)' : '') +
+            '. If the board agrees in full, about <b>' + usd(save) + '</b> a year off your taxes. Boards often allow part of a repair cost, not all of it.';
+        }
+      }
+      form.addEventListener('input', show); form.addEventListener('change', show); show();
+      form.addEventListener('submit', function (e) {
+        if (total() > 0) return;
+        e.preventDefault();
+        document.getElementById('kit-need').hidden = false;
+        document.getElementById('kit-problems').scrollIntoView({behavior: 'smooth', block: 'start'});
+      });
+    })();
+    </script>
+    {% else %}
     <details class="card kit-step kit-optional">
       <summary><h2><span class="kit-num">2</span>Optional: problems with the house? <small>About 5 minutes</small></h2></summary>
       <p>The county's value assumes your home is in typical shape. An old roof, water in the basement or an
@@ -116,14 +188,16 @@
       <div class="cond-form">{{ condition_fields() }}</div>
       <p class="fine">Only include real problems you can show or explain. The board may ask about them.</p>
     </details>
+    {% endif %}
 
     <section class="card strong kit-step">
       <h2><span class="kit-num">3</span>Download your two PDFs</h2>
       <div class="kit-downloads">
         <div>
           <button class="btn" type="submit">Download what you file</button>
-          <p class="fine">Your filled-in complaint form and your evidence, plus your condition page if you added one.
-            Print it, sign the form, and send it.</p>
+          <p class="fine">{% if cmode %}Your filled-in complaint form, the sales evidence and your condition page.
+            {% else %}Your filled-in complaint form and your evidence, plus your condition page if you added one.
+            {% endif %}Print it, sign the form, and send it.</p>
         </div>
         <div>
           <a class="btn secondary" href="{{ url_for('filing_guide', token=token) }}">Download your step-by-step guide</a>

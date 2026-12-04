@@ -124,7 +124,7 @@
     <div class="verdict">
       <div class="panel">
         <span class="status warn">Borderline: {{ (a.pct * 100)|round|int }}% above recent sales</span>
-        <p class="lead-strong">Your value is a bit higher than what similar homes sold for, but not by enough for us to sell you a packet.</p>
+        <p class="lead-strong">Your value is a bit higher than what similar homes sold for, but not by enough to file on the sales alone.</p>
         {% include "_condition_q.html" %}
         {% if svg %}{{ svg|safe }}{% endif %}
         <div class="mini-stats">
@@ -141,10 +141,12 @@
         </table>
         <p class="fine">Estimated savings if you won the full amount: up to {{ a.high|usd }} a year.</p>
       </div>
+      {% if cv and cv.kind == 'buy' %}{% include "_condition_buy.html" %}{% else %}
       <aside class="panel">
         {% include "_remind.html" %}
-      </aside>
+      </aside>{% endif %}
     </div>
+    {% if cv and cv.kind == 'buy' %}<div class="panel slim remind-panel">{% include "_remind.html" %}</div>{% endif %}
 
   {% elif a.status == 'ok' %}
     <div class="verdict">
@@ -170,10 +172,12 @@
         <p class="fine">A protest based on this comparison probably won't help. Errors in your property record, like wrong square footage, can still be worth protesting.</p>
         {% endif %}
       </div>
+      {% if cv and cv.kind == 'buy' %}{% include "_condition_buy.html" %}{% else %}
       <aside class="panel">
         {% include "_remind.html" %}
-      </aside>
+      </aside>{% endif %}
     </div>
+    {% if cv and cv.kind == 'buy' %}<div class="panel slim remind-panel">{% include "_remind.html" %}</div>{% endif %}
 
   {% elif a.status == 'capped' %}
     <div class="verdict">

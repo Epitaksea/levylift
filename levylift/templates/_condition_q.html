@@ -20,13 +20,19 @@
   <noscript><button class="btn secondary" type="submit">Update my result</button></noscript>
   {% if answered %}
   {% set rough = cond == 'dated' or probs %}
-  <div class="condq-answer {{ 'good' if rough else ('warn' if cond == 'updated' and a.status == 'flag' else '') }}" role="status">
+  {% if a.status == 'flag' %}{% set tone = 'good' if rough else ('warn' if cond == 'updated' else '') %}
+  {% else %}{% set tone = {'buy': 'good', 'generic': 'good', 'toofar': 'warn'}.get(cv.kind if cv else '', '') %}{% endif %}
+  <div class="condq-answer {{ tone }}" role="status">
     {% if a.status == 'flag' %}
       {% if rough %}<b>That helps your case.</b> The county assumes a home in typical condition. Your packet's condition page turns your photos and repair estimates into evidence the board can use.
       {% elif cond == 'updated' %}<b>Be careful with this one.</b> Updated homes usually sell for more than these sales suggest, so the board may side with the county. File only if the homes that sold are as nice as yours.
       {% else %}<b>Then these sales are a fair comparison</b>, which is what the board looks for.{% endif %}
     {% else %}
-      {% if rough %}<b>You may still have a case the sales can't show.</b> The county assumes typical condition, so problems you can document with dated photos and written repair estimates can justify a lower value. <a href="/guides/ohio-property-tax-appeal-evidence">What evidence wins</a>.
+      {% set o = cv.offer if cv else None %}
+      {% if cv and cv.kind == 'buy' %}<b>Then you may have a case the sales can't show.</b> Similar homes sold for about {{ o.base|usd }} in typical condition{% if o.base > s.value %}, more than the county's {{ s.value|usd }}{% elif o.base < s.value %}, a bit under the county's {{ s.value|usd }}{% endif %}. A complaint makes sense if your home needs more than about <b>{{ o.need|usd }}</b> of repairs you can document. Past that, each $10,000 of repairs is worth about {{ o.per10k|usd }} a year off your taxes. <a href="#condition-buy">See the condition packet</a>.
+      {% elif cv and cv.kind == 'toofar' %}<b>Probably not enough to win.</b> Similar homes sold for about {{ o.base|usd }} in typical condition, well above the county's {{ s.value|usd }}. Your home would need more than about {{ o.need|usd }} of documented repairs before a complaint made sense. If it really does, a licensed appraiser's report as of January 1 is the strongest way to show it.
+      {% elif cv and cv.kind == 'dated' %}<b>Dated finishes alone rarely move a board.</b> The county expects an older home to have an older kitchen and baths. If something is actually broken or failing, like the roof, the basement or the furnace, answer Yes above.
+      {% elif cv and cv.kind == 'generic' %}<b>You may still have a case the sales can't show.</b> The county assumes typical condition, so problems you can document with dated photos and written repair estimates can justify a lower value. <a href="/guides/ohio-property-tax-appeal-evidence">What evidence wins</a>.
       {% else %}<b>Then your value is probably fair.</b> We'd skip filing this year and check again when values change.{% endif %}
     {% endif %}
   </div>

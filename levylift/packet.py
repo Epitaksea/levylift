@@ -244,9 +244,62 @@ def ohio_statement(a):
                           f"{money(a['target'])}.")
 
 
+def condition_ask_text(a):
+    """The requested value for a condition order, or words for it before the owner has entered repairs."""
+    ask = a.get("ask") or {}
+    return money(ask["requested"]) if ask.get("requested") else "the value on my complaint form"
+
+
+def condition_script(a):
+    """The hearing script for a condition complaint: the sales show the typical-condition value, the repairs come
+    off it."""
+    s, ask = a["subject"], a.get("ask") or {}
+    parcel = parcel_number(s)
+    open_ = (f"\"Good morning. I own {esc(a['label'])}" + (f", parcel {esc(parcel)}" if parcel else "")
+             + f". The county values my home at {money(s['value'])}. Recent sales of similar homes in my neighborhood "
+             f"support about {money(a['target'])} for a home like mine in typical condition. Mine isn't in typical "
+             f"condition: it needs " + (f"about {money(ask['repairs'])} of repairs" if ask.get("repairs") else "repairs")
+             + ", documented with photos and repair estimates in my packet. Taking those repairs off the sales-based "
+             f"value, I'm asking the board to set its January 1, {VALUE_YEAR} value at {condition_ask_text(a)}. "
+             "Thank you.\"")
+    walk = ["Start with the most serious problem: hold up its photo and its repair estimate, and say in a sentence "
+            "what's wrong and what it costs to fix.",
+            "Go through the others the same way, briefly.",
+            f"Then the sales: {len(a['comps'])} similar homes, from the auditor's own records, sold for a median of "
+            f"${a['median_psf']:,.0f} per square foot. Taken together, they show what a typical home in the "
+            f"neighborhood sells for; yours needs the repairs you just showed."]
+    qa = [
+        ("Doesn't the county's value already account for your home's condition?",
+         "Before the hearing, look up your parcel on the auditor's website and find the condition rating on your "
+         "property record card. If it already says fair or poor, the board may say the value allows for some of "
+         "this. Then focus on what goes beyond normal wear for the home's age, with its repair estimate. If the "
+         "card says average or good, say so: \"The county's record treats my home as average, and it isn't.\""),
+        ("Where do these repair figures come from?",
+         "Written quotes from contractors or an inspection report are the strongest support. If a figure is your "
+         "own estimate, say so and explain how you got it. Don't round up: one inflated number makes the board "
+         "doubt the rest."),
+        ("Would a buyer really take that much off?",
+         "\"A buyer would have to pay for these repairs, so they'd pay less for the house. The sales I'm comparing "
+         "with show what a typical home here sells for, and mine needs this work on top of that.\" Boards often allow part of a repair cost rather than all of it, "
+         "so don't be thrown if they say so."),
+        ("Have you made any improvements?",
+         "Answer honestly. If you've remodeled or added anything, say so: the board can find out, and hiding it "
+         "hurts your credibility."),
+        ("Have you had an appraisal? Is the home listed for sale?",
+         "Answer truthfully. A recent appraisal as of January 1 is strong evidence if you have one. If the home is "
+         "listed, the asking price may come up."),
+        ("Someone from the school district asks you a question.",
+         "That's normal: school districts can take part in hearings. Stay calm, stick to your home's problems and "
+         "the sales, and it's fine to say \"I don't know\" rather than guess."),
+    ]
+    return open_, walk, qa
+
+
 def hearing_script(a):
     """What to say at the Board of Revision hearing, and answers to the questions boards usually ask,
     filled in with this home's numbers."""
+    if a.get("mode") == "condition":
+        return condition_script(a)
     s = a["subject"]
     comps = a.get("comps") or []
     own = a["basis"] == "own_sale"
@@ -307,15 +360,19 @@ def hearing_story(a, P):
                "copies of your evidence to bring, and bring one more for yourself.", S["body"]),
              KeepTogether([P(f"{next(n)}. Your opening (about one minute)", S["h2"]),
                            P("Read it as written, or put it in your own words.", S["small"]), Spacer(1, 6), box])]
+    cond = a.get("mode") == "condition"
     if walk:
-        story += [KeepTogether([P(f"{next(n)}. Walk them through your closest sales", S["h2"]),
-                                P("Point to the comparable sales table and start with these:", S["body"]),
+        story += [KeepTogether([P(f"{next(n)}. " + ("Walk them through your evidence" if cond
+                                                    else "Walk them through your closest sales"), S["h2"]),
+                                P("Point to the condition pages first, then the sales table:" if cond
+                                  else "Point to the comparable sales table and start with these:", S["body"]),
                                 Spacer(1, 4)] + [P(f"&bull;&nbsp;&nbsp;{w}", S["step"]) for w in walk])]
     story += [P(f"{next(n)}. Questions the board may ask, and how to answer", S["h2"])]
     for q, ans in qa:
         story += [KeepTogether([P(f"<b>{esc(q)}</b>", S["body"]), P(ans, S["step"]), Spacer(1, 4)])]
     story += [KeepTogether([P(f"{next(n)}. Close", S["h2"]),
-                            P(f"\"Based on this evidence, I ask the board to set the value at {money(a['target'])}. "
+                            P(f"\"Based on this evidence, I ask the board to set the value at "
+                              f"{condition_ask_text(a) if cond else money(a['target'])}. "
                               f"Thank you.\" Then stop talking. The decision comes by mail.", S["body"])])]
     return story
 
@@ -334,10 +391,12 @@ def build_ohio(a, order_ref="", part="evidence"):
     doc = _doc(buf, f"Evidence of market value: {a['label']}")
     P = Paragraph
     own = a["basis"] == "own_sale"
+    cond = a.get("mode") == "condition"
     story = [
         P("Evidence of market value", S["title"]), Spacer(1, 4),
         P(f"Attached to the owner's complaint (DTE 1) to the {esc(county['board'])}. {esc(a['label'])}. "
-          f"Prepared {date.today():%B %-d, %Y}.", S["sub"]),
+          f"Prepared {date.today():%B %-d, %Y}." + (" The owner's condition evidence follows these pages."
+                                                    if cond else ""), S["sub"]),
         Spacer(1, 14),
     ]
     facts = [
@@ -352,12 +411,17 @@ def build_ohio(a, order_ref="", part="evidence"):
     if a.get("median_psf"):
         facts.append(["Median of recent sales", f"${a['median_psf']:,.0f} per sq ft ({len(a['comps'])} sales)"])
     if a.get("target_basis") == "conservative" and a["basis"] == "sales":
-        facts.append(["Requested at", f"${a['target_psf']:,.0f} per sq ft (conservative: sales vary, "
+        facts.append(["Typical-condition value at" if cond else "Requested at",
+                      f"${a['target_psf']:,.0f} per sq ft (conservative: sales vary, "
                                       f"{a['above_target']} of {len(a['comps'])} higher)"])
     if s.get("record"):
         facts.append(["Source", f"Owner's notice (county record {money(s['record']['value'])}, "
                                 f"{s['record']['sqft']:,.0f} sq ft)"])
-    facts.append(["Requested value", money(a["target"])])
+    if cond:
+        facts.append(["Value in typical condition", f"{money(a['target'])}, from the sales below"])
+        facts.append(["Requested value", f"{money(a['target'])} less documented repairs (condition pages)"])
+    else:
+        facts.append(["Requested value", money(a["target"])])
     t = Table(facts, colWidths=[2.0 * inch, 5.0 * inch])
     t.setStyle(TableStyle([
         ("FONT", (0, 0), (-1, -1), "Helvetica", 9.5), ("FONT", (0, 0), (0, -1), "Helvetica-Bold", 9.5),
@@ -367,13 +431,23 @@ def build_ohio(a, order_ref="", part="evidence"):
     ]))
     story += [t]
 
-    if a["comps"] and a.get("median_psf"):
+    if cond and a["comps"] and a.get("median_psf"):
+        story += [P("How the requested value is figured", S["h2"]),
+                  P(f"Taken together, the comparable sales below show what a home in typical condition for its age "
+                    f"sells for in this neighborhood. "
+                    + sales_math(a).replace("the median gives", "they give").replace(
+                        "the requested value uses", "this uses")
+                    + " That is what this home would sell for if it were in typical condition. It isn't: the "
+                    "repairs it needs, documented on the condition pages with photos and estimates, come off that "
+                    "value to give the requested value.", S["body"])]
+    if a["comps"] and a.get("median_psf") and not cond:
         story += [P("Where this home sits", S["h2"]),
                   P(f"Each dot is a recent sale of a comparable home, placed by its sale price per square foot "
                     f"(adjusted to January 1, {VALUE_YEAR}). The county's value for this property is higher than "
                     f"{a['lower_count']} of the {len(a['comps'])} sales.", S["body"]),
                   Spacer(1, 6), chart(a, med_label="Median sale", you_label="County value")]
 
+    if a["comps"] and a.get("median_psf"):
         rows = [["", "Address", "Sq ft", "Built", "Sold", "Price", "Adj. price", "Per sq ft"]]
         rows.append(["Subject", a["label"], f"{s['sqft']:,.0f}", f"{s['year']:.0f}", "", "",
                      money(s["value"]), f"${s['psf']:,.0f}"])
@@ -397,14 +471,16 @@ def build_ohio(a, order_ref="", part="evidence"):
                     "not a sale.", S["small"]),
                   Spacer(1, 6), ct]
 
-    box = Table([[P(ohio_statement(a), S["statement"])]], colWidths=[7.0 * inch])
-    box.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1, INK), ("BACKGROUND", (0, 0), (-1, -1), PAPER),
-                             ("LEFTPADDING", (0, 0), (-1, -1), 12), ("RIGHTPADDING", (0, 0), (-1, -1), 12),
-                             ("TOPPADDING", (0, 0), (-1, -1), 10), ("BOTTOMPADDING", (0, 0), (-1, -1), 10)]))
-    story += [KeepTogether([P("Summary", S["h2"]), Spacer(1, 4), box])]
+    if not cond:  # a condition complaint's summary is on its condition page, with the repair total
+        box = Table([[P(ohio_statement(a), S["statement"])]], colWidths=[7.0 * inch])
+        box.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1, INK), ("BACKGROUND", (0, 0), (-1, -1), PAPER),
+                                 ("LEFTPADDING", (0, 0), (-1, -1), 12), ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                                 ("TOPPADDING", (0, 0), (-1, -1), 10), ("BOTTOMPADDING", (0, 0), (-1, -1), 10)]))
+        story += [KeepTogether([P("Summary", S["h2"]), Spacer(1, 4), box])]
 
-    story += [Spacer(1, 10), P("Sales and values are from the county auditor's public records. Sale prices are "
-                               "adjusted to January 1 for market changes over time only.", S["small"])]
+    if not cond:  # (a condition packet's sales page says this in its matching note, and stays on one page)
+        story += [Spacer(1, 10), P("Sales and values are from the county auditor's public records. Sale prices "
+                                   "are adjusted to January 1 for market changes over time only.", S["small"])]
     doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
     buf.seek(0)
     return buf
@@ -417,6 +493,23 @@ def build_ohio_guide(a, order_ref=""):
     P = Paragraph
     how = county.get("file_how") or {}
     deadline = a["state"]["deadline"]
+    cond = a.get("mode") == "condition"
+    if cond:
+        ask = a.get("ask") or {}
+        intro = ("<b>Filing takes about 10 minutes.</b> Everything the board needs is in the other PDF, "
+                 "<b>\"what you file\"</b>: your filled-in complaint form (DTE 1), the sales evidence and your "
+                 "condition pages. " + (
+                     f"You're asking the board to lower your value from {money(s['value'])} to "
+                     f"{money(ask['requested'])}: what similar homes sold for, {money(a['target'])}, less "
+                     f"{money(ask['repairs'])} of repairs." if ask.get("requested") else
+                     f"You're asking the board to lower your value from {money(s['value'])} to what similar homes "
+                     f"sold for, {money(a['target'])}, less the repairs you documented. The exact figure is on "
+                     f"your form."))
+    else:
+        intro = (f"<b>Filing takes about 10 minutes.</b> Everything the board needs is in the other PDF, "
+                 f"<b>\"what you file\"</b>: your filled-in complaint form (DTE 1), your evidence, and your "
+                 f"condition page if you made one. You're asking the board to lower your value from "
+                 f"{money(s['value'])} to {money(a['target'])}.")
 
     def step(n, title, body):
         num = Table([[P(f"<b>{n}</b>", S["stepnum"])]], colWidths=[0.42 * inch], rowHeights=[0.42 * inch])
@@ -432,10 +525,7 @@ def build_ohio_guide(a, order_ref=""):
         P(BRAND, S["brand"]), Spacer(1, 10),
         P("Your appeal, step by step", S["title"]), Spacer(1, 4),
         P(f"{esc(a['label'])}. Keep this guide: it's for you, not the board.", S["sub"]), Spacer(1, 12),
-        P(f"<b>Filing takes about 10 minutes.</b> Everything the board needs is in the other PDF, "
-          f"<b>\"what you file\"</b>: your filled-in complaint form (DTE 1), your evidence, and your condition "
-          f"page if you made one. You're asking the board to lower your value from {money(s['value'])} to "
-          f"{money(a['target'])}.", S["body"]), Spacer(1, 14),
+        P(intro, S["body"]), Spacer(1, 14),
         step(1, "Check the form (2 minutes)",
              ["Open \"what you file\" and read page 1 of the form. Make sure your name, mailing address and the "
               "answers to questions 10, 12 and 13 are right. If anything is wrong, fix it by hand: neat corrections "
@@ -446,7 +536,7 @@ def build_ohio_guide(a, order_ref=""):
                  "instead (step 3)." if county["slug"] == "cuyahoga-oh" else "")]),
         step(3, f"Send it by {esc(deadline)} (5 minutes)",
              [esc(how.get("send") or county.get("filing", "")),
-              "Send all pages: the form, the evidence and the condition page. Mailed forms must be postmarked by "
+              "Send all pages: the form, the evidence and the condition pages. Mailed forms must be postmarked by "
               "the deadline; mailing it a week early, with tracking, takes the worry out of it. Keep a copy."]),
         Spacer(1, 6),
         P("What happens next", S["h2"]),
@@ -460,14 +550,23 @@ def build_ohio_guide(a, order_ref=""):
           f"{esc(C.CONTACT_EMAIL)}.", S["body"]),
     ]
     story += hearing_story(a, P)
-    story += [Spacer(1, 10), P("Good to know", S["h2"]),
+    if cond:
+        story += [Spacer(1, 10), P("Good to know", S["h2"]),
+                  P("Bring the original photos and any written quotes or inspection reports to the hearing. "
+                    "Boards often allow part of a repair cost rather than all of it, so a smaller reduction than "
+                    "you asked for is a common outcome. If you fix something before the hearing, say so, and "
+                    "bring the invoice. The board can raise a value as well as lower it, and Ohio generally allows "
+                    "one complaint per property in each three-year cycle, unless something changes, like a sale or "
+                    "damage.", S["small"]), Spacer(1, 6)]
+    else:
+        story += [Spacer(1, 10), P("Good to know", S["h2"]),
               P((esc(county["sales_note"]) + " " if county.get("sales_note") else "") +
                 "Look over the sales in your evidence. If a home is clearly different from yours, for example newly "
                 "remodeled or on a much larger lot, cross it out before you file. The board can raise a value as "
                 "well as lower it. Ohio generally allows one complaint per property in each three-year cycle, unless "
                 "something changes, like a sale or damage. Sales are matched by neighborhood, size, age and style and "
-                "adjusted for timing only, not for condition, updates, lot or garage.", S["small"]), Spacer(1, 6),
-              P(f"This guide and your evidence are estimates built from public county auditor data. They are not an "
+                "adjusted for timing only, not for condition, updates, lot or garage.", S["small"]), Spacer(1, 6)]
+    story += [P(f"This guide and your evidence are estimates built from public county auditor data. They are not an "
                 f"appraisal, legal advice or tax advice, and a reduction is not guaranteed. You file your own "
                 f"complaint. {BRAND} is not affiliated with any county auditor or Board of Revision."
                 + (f" Order {esc(order_ref)}." if order_ref else ""), S["small"])]

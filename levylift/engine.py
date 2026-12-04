@@ -1,4 +1,5 @@
 """Find a home and compare it with similar homes in its neighborhood."""
+import math
 import re
 import statistics as st
 
@@ -380,6 +381,34 @@ def case_strength(a):
     else:  # Texas unequal appraisal
         ok = len(comps) >= C.MIN_COMPS + 3 and a.get("lower_count", 0) >= 0.75 * len(comps)
     return "strong" if ok else "good"
+
+
+def condition_offer(a):
+    """Whether an Ohio home the sales call fair or borderline could still have a case from serious repairs.
+
+    The sales of similar homes show what this one would sell for in typical condition (a["target"]). A condition
+    case asks for that value less the documented repairs, so it only makes sense when the repairs are big enough
+    to bring it below the county's value, by enough to be worth filing. Returns None when this doesn't apply, else:
+    base: the typical-condition value from the sales; need: the repair total where a complaint starts to make
+    sense; per10k: yearly savings for each $10,000 of repairs past that point; ok: whether to offer a packet."""
+    if (not a or a["state"]["code"] != "OH" or a.get("basis") != "sales" or a.get("status") not in ("ok", "borderline")
+            or a.get("risk") or not a.get("target") or a.get("matched") == "wide"):
+        return None
+    value, rate = a["subject"]["value"], a["rate"]
+    need = math.ceil((max(0.0, a["target"] - value) + MIN_SAVINGS / rate) / 1000) * 1000
+    return {"base": a["target"], "need": need, "per10k": round(10000 * rate, -1),
+            "ok": need <= value * C.OH_CONDITION_MAX_NEED}
+
+
+def condition_request(base, value, rate, repairs):
+    """(requested value, yearly savings if the board agrees in full, capped) for a condition complaint.
+    requested is None when the repairs don't bring the sales-based value far enough below the county's."""
+    floor = value * (1 - C.OH_CONDITION_MAX_CUT)
+    req = round(max(floor, base - repairs), -2)
+    savings = round(max(0.0, value - req) * rate, -1)
+    if req >= value or savings < MIN_SAVINGS:
+        return None, savings, False
+    return req, savings, base - repairs < floor
 
 
 def county_stats(county_slug):
