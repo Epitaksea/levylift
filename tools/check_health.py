@@ -17,11 +17,9 @@ for rnd in range(3):
         lines.append(f"{time.strftime('%H:%M:%S')} {code} {time.time()-t:5.1f}s {p}")
         print(lines[-1], flush=True)
     time.sleep(60)
-for p in ["/home/cuyahoga-oh-74117023", "/guides"]:
-    try:
-        h = urllib.request.urlopen("https://levylift.com" + p, timeout=90).read().decode()
-        lines.append(f"{p}: no wall {'Show my savings' not in h}, email box {'Email me my report' in h}, questions {'Two quick questions' in h}")
-    except Exception as e:
-        lines.append(f"{p}: {e}")
-    print(lines[-1], flush=True)
+try:
+    lines.append("healthz: " + urllib.request.urlopen("https://levylift.com/healthz", timeout=90).read().decode()[:400])
+except Exception as e:
+    lines.append(f"healthz: {e}")
+print(lines[-1], flush=True)
 open("probe/health.txt", "w").write("\n".join(lines) + "\n")
