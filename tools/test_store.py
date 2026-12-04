@@ -173,15 +173,31 @@ cl2 = app.test_client()
 flagged = next(r["id"] for r in c.execute("select id from homes limit 3000") if engine.analyze(r["id"])["status"] == "flag")
 h = cl2.get(f"/home/{flagged}").data.decode()
 fa = engine.analyze(flagged)
-expect("Show my savings" in h and f"${fa['low']:,.0f}" not in h and f"${fa['high']:,.0f}" not in h
-       and "Get my packet" not in h, "free check shows the sales and a blurred teaser, not the real savings")
-r = cl2.post(f"/unlock/{flagged}", data={"email": "nope", "next": f"/home/{flagged}"})
+expect(f"${fa['low']:,.0f}" in h and "Get my packet" in h and "Show my savings" not in h,
+       "free check shows the full result right away: no email wall")
+expect(("Email me my report" in h and "Remind me before the" in h) if fa["state"]["code"] == "OH" else "Keep me posted" in h,
+       "the email box offers the report and a deadline reminder (Ohio) or value alerts")
+if fa["basis"] == "sales":
+    expect("Two quick questions" in h, "flagged sales cases ask the two condition questions")
+    hu = cl2.get(f"/home/{flagged}?cond=updated&probs=0").data.decode()
+    hd = cl2.get(f"/home/{flagged}?cond=dated&probs=1").data.decode()
+    expect("Be careful with this one" in hu and "That helps your case" in hd, "condition answers change the advice")
+r = cl2.post(f"/save/{flagged}", data={"email": "nope", "next": f"/home/{flagged}"})
 expect(r.status_code == 302 and "bad=1" in r.headers["Location"], "a bad email is sent back with a message")
-r = cl2.post(f"/unlock/{flagged}", data={"email": "gate@example.com", "next": f"/home/{flagged}"})
-expect(r.status_code == 302 and "u=1" in r.headers["Location"], "email unlocks the result")
-h = cl2.get(f"/home/{flagged}?u=1").data.decode()
-expect("You could save" in h and "'Lead'" in h, "after the email: savings, buy box and the ad Lead event")
-expect(any(l["email"] == "gate@example.com" for l in store.recent_leads(50)), "the email is saved as a lead")
+r = cl2.post(f"/save/{flagged}", data={"email": "save@example.com", "report": "1", "deadline": "1",
+                                       "next": f"/home/{flagged}"})
+expect(r.status_code == 302 and "saved=1" in r.headers["Location"], "email saves")
+h = cl2.get(f"/home/{flagged}?saved=1").data.decode()
+expect("'Lead'" in h and "generate_lead" not in h or "'Lead'" in h, "after saving: the ad Lead event")
+kinds = {l["kind"] for l in store.recent_leads(50) if l["email"] == "save@example.com"}
+expect(kinds == {"report", "deadline"}, f"each choice is saved as its own lead kind ({kinds})")
+oh_flag = next((r["id"] for r in c.execute("select id from homes where county like '%-oh' limit 3000")
+                if engine.analyze(r["id"])["status"] == "flag"), None)
+if oh_flag:
+    h = cl2.get(f"/home/{oh_flag}").data.decode()
+    expect("Email me my report" in h and "Remind me before the" in h, "Ohio: report copy and deadline reminder offered")
+r = cl2.post(f"/unlock/{flagged}", data={"email": "old@example.com", "next": f"/home/{flagged}"})
+expect(r.status_code == 302 and "saved=1" in r.headers["Location"], "an old email-wall form still works")
 import guides
 for g in guides.GUIDES:
     r = cl.get(f"/guides/{g['slug']}")

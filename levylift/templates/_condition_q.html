@@ -1,0 +1,39 @@
+{# Two quick questions the data can't answer. Their answers change our advice. #}
+<form class="condq" id="condition" method="get" action="{{ url_for('result', pid=s.id) }}#condition">
+  {% for k, v in (a.fix or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <p class="condq-title">Two quick questions the county's data can't answer</p>
+  <fieldset>
+    <legend>Compared with typical homes nearby, yours is:</legend>
+    <div class="chips">
+      {% for key, label in conditions.items() %}
+      <label class="chip"><input type="radio" name="cond" value="{{ key }}"{% if cond == key %} checked{% endif %}><span>{{ label }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Any big problems? Old roof, water in the basement, foundation cracks, failing furnace or A/C.</legend>
+    <div class="chips">
+      <label class="chip"><input type="radio" name="probs" value="1"{% if answered and probs %} checked{% endif %}><span>Yes</span></label>
+      <label class="chip"><input type="radio" name="probs" value="0"{% if answered and not probs and request.args.get('probs') == '0' %} checked{% endif %}><span>No</span></label>
+    </div>
+  </fieldset>
+  <noscript><button class="btn secondary" type="submit">Update my result</button></noscript>
+  {% if answered %}
+  {% set rough = cond == 'dated' or probs %}
+  <div class="condq-answer {{ 'good' if rough else ('warn' if cond == 'updated' and a.status == 'flag' else '') }}" role="status">
+    {% if a.status == 'flag' %}
+      {% if rough %}<b>That helps your case.</b> The county assumes a home in typical condition. Your packet's condition page turns your photos and repair estimates into evidence the board can use.
+      {% elif cond == 'updated' %}<b>Be careful with this one.</b> Updated homes usually sell for more than these sales suggest, so the board may side with the county. File only if the homes that sold are as nice as yours.
+      {% else %}<b>Then these sales are a fair comparison</b>, which is what the board looks for.{% endif %}
+    {% else %}
+      {% if rough %}<b>You may still have a case the sales can't show.</b> The county assumes typical condition, so problems you can document with dated photos and written repair estimates can justify a lower value. <a href="/guides/ohio-property-tax-appeal-evidence">What evidence wins</a>.
+      {% else %}<b>Then your value is probably fair.</b> We'd skip filing this year and check again when values change.{% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+</form>
+<script>
+document.querySelectorAll('#condition input[type=radio]').forEach(function (r) {
+  r.addEventListener('change', function () { r.form.submit(); });
+});
+</script>

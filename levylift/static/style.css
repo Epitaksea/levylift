@@ -249,7 +249,7 @@ label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 8px; }
 .buy-head .fine { margin: 2px 0 0; }
 .buy .ticks { margin: 18px 0 20px; }
 .remind-panel { margin-top: 24px; display: grid; gap: 12px; align-items: center; }
-@media (min-width: 860px) { .remind-panel { grid-template-columns: 1fr 1fr; } }
+.remind-panel .savebox { max-width: 680px; }
 .remind-panel h2 { font-size: 22px; margin: 0 0 4px; }
 .remind-panel .fine { margin: 0; }
 
@@ -408,3 +408,24 @@ footer a { color: #D4DFDB; }
   border: 1.5px solid var(--rule, #c9d3d1); border-radius: 10px; }
 .unlock-form .btn { font-size: 17px; }
 @media (max-width: 820px) { .unlock { grid-template-columns: 1fr; padding: 22px; gap: 16px; } }
+
+/* Condition questions */
+.condq { margin: 18px 0 20px; padding: 16px 18px; border-radius: 12px; background: var(--paper, #f4f1ea); }
+.condq-title { font-weight: 800; margin: 0 0 10px; }
+.condq fieldset { border: 0; padding: 0; margin: 0 0 10px; }
+.condq legend { font-size: 15px; margin-bottom: 8px; padding: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip span { display: inline-block; padding: 8px 14px; border-radius: 999px; background: var(--white, #fff); border: 1.5px solid #c9d2d0; cursor: pointer; font-size: 15px; }
+.chip input:checked + span { border-color: var(--lift-ink, #155C43); background: var(--lift-wash, #e3f1ea); font-weight: 700; }
+.chip input:focus-visible + span { outline: 3px solid var(--lift, #1E7A5A); outline-offset: 2px; }
+.condq-answer { margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: var(--white, #fff); font-size: 15px; }
+.condq-answer.good { border-left: 4px solid var(--lift, #1E7A5A); }
+.condq-answer.warn { border-left: 4px solid #E3A21A; }
+/* Email box under the result */
+.savebox-title { font-weight: 800; font-size: 19px; margin: 0 0 10px; }
+.savebox-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.savebox-row input[type=email] { flex: 1 1 220px; min-width: 0; }
+.savebox-opts { display: grid; gap: 6px; margin: 12px 0 4px; font-size: 15px; }
+.savebox-opts label { display: flex; gap: 8px; align-items: center; }
+.savebox-done { margin: 0; }

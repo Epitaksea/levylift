@@ -3,8 +3,8 @@
 {% set st = a.state %}
 {% set sales = a.basis in ('sales', 'own_sale') %}
 {% block title %}{{ a.label }}: {{ 'value check' if sales else 'appraisal check' }} | Levy Lift{% endblock %}
-{% block pixel %}fbq('track', 'ViewContent', {content_name: 'appraisal_check', content_category: '{{ 'gated' if gated else a.status }}'});{% if just_unlocked %}fbq('track', 'Lead', {content_name: 'result_unlocked', content_category: '{{ a.status }}'});{% endif %}{% endblock %}
-{% block gtag %}{% if just_unlocked %}gtag('event', 'generate_lead');{% endif %}{% endblock %}
+{% block pixel %}fbq('track', 'ViewContent', {content_name: 'appraisal_check', content_category: '{{ a.status }}'});{% if just_saved %}fbq('track', 'Lead', {content_name: 'report_saved', content_category: '{{ a.status }}'});{% endif %}{% endblock %}
+{% block gtag %}{% if just_saved %}gtag('event', 'generate_lead');{% endif %}{% endblock %}
 {% block page %}
 <section class="band-ink result-band">
   <div class="container">
@@ -33,44 +33,7 @@
 
 <section class="band-paper result-body" id="result">
   <div class="container">
-  {% if gated %}
-    <section class="unlock" aria-labelledby="gate-title">
-      <div class="unlock-teaser" aria-hidden="true">
-        {% if a.status == 'flag' %}
-        <span class="status good strong-case"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>{% if a.basis == 'own_sale' %}Your purchase price backs this up{% elif sales %}Recent sales suggest your value is high{% else %}Similar homes are appraised lower{% endif %}</span>
-        <p class="savings-head blurred">You could save <span class="nowrap">$0,000&ndash;$0,000</span><small> a year</small></p>
-        {% else %}
-        <span class="status">Your result</span>
-        <p class="savings-head blurred neutral">Your value compared with recent sales</p>
-        {% endif %}
-        <span class="lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
-      </div>
-      <div class="unlock-form">
-        <h2 id="gate-title">{% if a.status == 'flag' %}Your savings are ready{% else %}Your result is ready{% endif %}</h2>
-        <p>Enter your email to see {% if a.status == 'flag' %}how much you could save each year{% else %}whether you're overpaying{% endif %}.</p>
-        <form method="post" action="{{ url_for('unlock', pid=s.id) }}">
-          <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
-          <label class="sr-only" for="gate-email">Email</label>
-          <input id="gate-email" type="email" name="email" required autocomplete="email" placeholder="you@email.com" autofocus>
-          <button class="btn" type="submit">Show my {{ 'savings' if a.status == 'flag' else 'result' }}</button>
-        </form>
-        {% if request.args.get('bad') %}<p class="fine" role="alert">That email doesn't look right. Please check it and try again.</p>{% endif %}
-        <p class="fine">Free. We'll also remind you before the {{ st.deadline }} deadline. Unsubscribe anytime; we never sell your email.</p>
-      </div>
-    </section>
-    <div class="panel unlock-proof">
-      <p class="mock-label">{% if sales %}What {{ a.comps|length }} similar homes near you sold for{% else %}{{ a.comps|length }} similar homes near you{% endif %}</p>
-      {% if svg %}{{ svg|safe }}{% endif %}
-      {% if a.comps %}
-      <table class="comp-list">
-        <thead><tr><th>Address</th><th>Sq ft</th><th>Built</th>{% if sales %}<th>Sold</th><th>Price</th>{% else %}<th>Value</th>{% endif %}</tr></thead>
-        <tbody>
-        {% for r in a.comps[:8] %}<tr><td>{{ r.address }}</td><td>{{ '{:,.0f}'.format(r.sqft) }}</td><td>{{ '%.0f'|format(r.year) }}</td>{% if sales %}<td>{{ r.sale_date|niceday }}</td><td>{{ r.sale_price|usd }}</td>{% else %}<td>{{ r.value|usd }}</td>{% endif %}</tr>{% endfor %}
-        </tbody>
-      </table>
-      {% endif %}
-    </div>
-  {% elif a.status == 'flag' %}
+  {% if a.status == 'flag' %}
     <div class="verdict">
       <div class="panel">
         <span class="status good strong-case"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>{% if a.basis == 'own_sale' %}Your purchase price backs this up{% elif sales %}Recent sales suggest your value is high{% else %}Similar homes are appraised lower{% endif %}</span>
@@ -82,6 +45,7 @@
         {% endif %}</p>
         <p class="fine">Estimated yearly savings if the {{ 'board' if sales else 'district' }} agrees. Not guaranteed.
         {% if a.basis == 'sales' %}Sales can't see your home's condition or updates. If your home is nicer than these, the board may not agree; if it needs work, that helps your case.{% if a.target_basis == 'conservative' %} These sales vary a lot, so we ask for a conservative value.{% endif %}{% endif %}</p>
+        {% if a.basis == 'sales' %}{% include "_condition_q.html" %}{% endif %}
         {% if svg %}{{ svg|safe }}{% endif %}
         <div class="mini-stats">
           {% if a.basis == 'own_sale' %}
@@ -152,7 +116,6 @@
 
     {% if st.open %}
     <div class="panel slim remind-panel">
-      <div><h2>Not ready yet?</h2><p class="fine">{% if st.code == 'OH' %}We'll remind you before the {{ st.deadline }} deadline.{% else %}This uses {{ C.VALUE_YEAR }} values. We'll email you when your new value is out.{% endif %}</p></div>
       {% include "_remind.html" %}
     </div>
     {% endif %}
@@ -162,6 +125,7 @@
       <div class="panel">
         <span class="status warn">Borderline: {{ (a.pct * 100)|round|int }}% above recent sales</span>
         <p class="lead-strong">Your value is a bit higher than what similar homes sold for, but not by enough for us to sell you a packet.</p>
+        {% include "_condition_q.html" %}
         {% if svg %}{{ svg|safe }}{% endif %}
         <div class="mini-stats">
           <div><b>{{ a.comps|length }}</b><span>recent sales compared</span></div>
@@ -178,8 +142,6 @@
         <p class="fine">Estimated savings if you won the full amount: up to {{ a.high|usd }} a year.</p>
       </div>
       <aside class="panel">
-        <h2>Want a reminder?</h2>
-        <p class="fine">{% if st.code == 'OH' %}We'll email you before the {{ st.deadline }} deadline, and when new sales come in.{% else %}We'll email you when new values are out.{% endif %}</p>
         {% include "_remind.html" %}
       </aside>
     </div>
@@ -198,6 +160,7 @@
         {% elif sales %}
         <span class="status good">In line with recent sales</span>
         <p class="lead-strong">Your county value looks fair next to what similar homes sold for.</p>
+        {% include "_condition_q.html" %}
         {% if svg %}{{ svg|safe }}{% endif %}
         <p class="fine">A complaint based on these sales probably wouldn't help, and in Ohio the board can raise a value too. Errors in your property record, like wrong square footage, can still be worth raising with the {{ a.county.district }}.</p>
         {% else %}
@@ -208,8 +171,6 @@
         {% endif %}
       </div>
       <aside class="panel">
-        <h2>Check again next time</h2>
-        <p class="fine">Values change. We'll email you when new values are out.</p>
         {% include "_remind.html" %}
       </aside>
     </div>

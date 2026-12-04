@@ -1,12 +1,25 @@
-{% if has_email %}
-<p class="fine"><b>You're on the list.</b> We'll email you before the deadline.</p>
+{# The email box: a copy of the report, a deadline reminder, value alerts. Never required to see the result. #}
+<div class="savebox" id="save">
+{% if just_saved %}
+  <p class="savebox-done"><b>Done.</b> {% if mailer_on %}Check your inbox for your report.{% else %}You're on the list.{% endif %}{% if st.code == 'OH' %} We'll remind you before the {{ st.deadline }} deadline.{% endif %}</p>
 {% else %}
-<form method="post" action="{{ url_for('remind') }}" class="inline-form">
-  <input type="hidden" name="kind" value="reminder">
-  <input type="hidden" name="pid" value="{{ s.id }}">
-  <input type="hidden" name="area" value="{{ s.county }}">
-  <input type="hidden" name="next" value="{{ url_for('result', pid=s.id) }}">
-  <input type="email" name="email" placeholder="you@email.com" aria-label="Email" required>
-  <button class="btn secondary" type="submit" data-track="Lead">Remind me</button>
-</form>
+  <p class="savebox-title">{% if st.code != 'OH' %}Want to hear when values change?{% elif a.status == 'flag' %}Not filing today? Don't lose this.{% else %}Keep a copy, and check again next time{% endif %}</p>
+  <form method="post" action="{{ url_for('save', pid=s.id) }}">
+    <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+    <div class="savebox-row">
+      <label class="sr-only" for="save-email">Email</label>
+      <input id="save-email" type="email" name="email" required autocomplete="email" placeholder="you@email.com">
+      <button class="btn" type="submit" data-track="Lead">{% if st.code == 'OH' %}Email me my report{% else %}Keep me posted{% endif %}</button>
+    </div>
+    <div class="savebox-opts">
+      {% if st.code == 'OH' %}
+      <label><input type="checkbox" name="report" value="1" checked> Send me a copy of this report</label>
+      <label><input type="checkbox" name="deadline" value="1" checked> Remind me before the {{ st.deadline }} deadline</label>
+      {% endif %}
+      <label><input type="checkbox" name="alerts" value="1"{% if st.code != 'OH' %} checked{% endif %}> Tell me when my county value changes</label>
+    </div>
+    {% if request.args.get('bad') %}<p class="fine" role="alert">That email doesn't look right. Check it and try again.</p>{% endif %}
+    <p class="fine">Free. Unsubscribe anytime. We never sell your email.</p>
+  </form>
 {% endif %}
+</div>

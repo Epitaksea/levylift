@@ -14,6 +14,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 import chart
 import condition
 import guides
+import mailer
 import dte1
 import config as C
 import store
@@ -202,7 +203,7 @@ def check():
                            other_state=state == "other", known=known), (200 if matches else 404)
 
 
-GATED = ("flag", "borderline", "ok", "capped")
+CONDITION = {"updated": "Updated or remodeled", "average": "About average", "dated": "Dated or needs work"}
 
 
 def unlocked():
@@ -219,30 +220,60 @@ def result(pid):
     if not a:
         abort(404)
     svg = chart.for_analysis(a) if a["comps"] else None
-    has_email = unlocked()
-    gated = a["status"] in GATED and not has_email
-    return render_template("result.html", a=a, s=a["subject"], svg=svg, gated=gated, has_email=has_email,
-                           just_unlocked=request.args.get("u") == "1")
+    cond = request.args.get("cond") if request.args.get("cond") in CONDITION else None
+    probs = request.args.get("probs") in ("1", "0") and request.args.get("probs") == "1"
+    answered = bool(cond) or request.args.get("probs") in ("1", "0")
+    return render_template("result.html", a=a, s=a["subject"], svg=svg, has_email=unlocked(),
+                           just_saved=request.args.get("saved") == "1", cond=cond, probs=probs, answered=answered,
+                           conditions=CONDITION, mailer_on=mailer.enabled())
 
 
-@app.post("/unlock/<pid>")
-def unlock(pid):
-    """The free check's last step: an email shows the result (savings, verdict) and the packet."""
+def _summary(a):
+    """One line and a detail sentence for the report email."""
+    if a["status"] == "flag":
+        return (f"Recent sales suggest your value is high: you could save {a['low']:,.0f}-{a['high']:,.0f} dollars a year "
+                f"if the board agrees.", f"Your county value is {a['pct'] * 100:.0f}% above what "
+                f"{len(a['comps'])} similar homes sold for. Sales can't see your home's condition, so compare them with yours.")
+    if a["status"] == "borderline":
+        return ("Your value is a little above recent sales.", "Not by enough to be confident. Problems the county "
+                "doesn't know about, like needed repairs, could make a complaint worth it.")
+    if a["status"] == "ok":
+        return ("Your value looks fair next to recent sales.", "A complaint based on these sales probably wouldn't help. "
+                "If your home has problems the county doesn't know about, that can still be a case.")
+    return ("Here's your Levy Lift check.", "See the full report for details.")
+
+
+@app.post("/save/<pid>")
+def save(pid):
+    """The free check's email box, under the result: a copy of the report, a deadline reminder, value alerts."""
     email = request.form.get("email", "").strip()[:200]
     back = request.form.get("next", "")
     back = back if back.startswith("/home/") else url_for("result", pid=pid)
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        return redirect(back + ("&" if "?" in back else "?") + "bad=1")
+        return redirect(back + ("&" if "?" in back else "?") + "bad=1#save")
     a = analyze(pid)
     area = a["county"]["name"] + ", " + a["state"]["code"] if a else ""
-    try:
-        store.add_lead(email, pid, area, "result")
-    except Exception:
-        app.logger.exception("Couldn't save email for %s", pid)
-    r = redirect(back + ("&" if "?" in back else "?") + "u=1#result")
+    wants = [k for k in ("report", "deadline", "alerts") if request.form.get(k)] or ["deadline"]
+    for kind in wants:
+        try:
+            store.add_lead(email, pid, area, kind)
+        except Exception:
+            app.logger.exception("Couldn't save email for %s", pid)
+    if "report" in wants and a and mailer.enabled():
+        head, detail = _summary(a)
+        link = C.BASE_URL + url_for("result", pid=pid)
+        html = render_template("email_report.html", a=a, headline=head, detail=detail, link=link,
+                               deadline="deadline" in wants)
+        mailer.send(email, f"Your Levy Lift report: {a['label']}", html, f"{head}\n\n{detail}\n\nFull report: {link}")
+    r = redirect(back + ("&" if "?" in back else "?") + "saved=1#save")
     r.set_cookie("ll_email", signer.dumps(email), max_age=365 * 86400, httponly=True, secure=not app.debug,
                  samesite="Lax")
     return r
+
+
+@app.post("/unlock/<pid>")
+def unlock(pid):  # the old email wall's form, in case a page from before is still open
+    return save(pid)
 
 
 @app.post("/checkout/<pid>")
