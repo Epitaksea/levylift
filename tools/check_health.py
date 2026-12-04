@@ -20,7 +20,7 @@ for rnd in range(3):
 for p in ["/home/cuyahoga-oh-74117023", "/guides"]:
     try:
         h = urllib.request.urlopen("https://levylift.com" + p, timeout=90).read().decode()
-        lines.append(f"{p}: new badge {'Recent sales suggest' in h or 'purchase price backs' in h}, old badge gone {'You have a' not in h}")
+        lines.append(f"{p}: no wall {'Show my savings' not in h}, email box {'Email me my report' in h}, questions {'Two quick questions' in h}")
     except Exception as e:
         lines.append(f"{p}: {e}")
     print(lines[-1], flush=True)
