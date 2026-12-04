@@ -250,24 +250,40 @@ def condition_ask_text(a):
     return money(ask["requested"]) if ask.get("requested") else "the value on my complaint form"
 
 
+def files_sales(a):
+    """Whether a condition complaint files the sales. Only when they sit below the county's value (borderline):
+    when similar homes sold for more than the county's value, filing them would hand the board a reason to raise
+    it, so the request is worked out from them but argued on the repairs alone."""
+    return a.get("file_sales", a["target"] < a["subject"]["value"])
+
+
 def condition_script(a):
-    """The hearing script for a condition complaint: the sales show the typical-condition value, the repairs come
-    off it."""
+    """The hearing script for a condition complaint. Borderline homes: the sales show the typical-condition value
+    and the repairs come off it. Other homes: the repairs alone, with an answer ready if the sales come up."""
     s, ask = a["subject"], a.get("ask") or {}
     parcel = parcel_number(s)
-    open_ = (f"\"Good morning. I own {esc(a['label'])}" + (f", parcel {esc(parcel)}" if parcel else "")
-             + f". The county values my home at {money(s['value'])}. Recent sales of similar homes in my neighborhood "
-             f"support about {money(a['target'])} for a home like mine in typical condition. Mine isn't in typical "
-             f"condition: it needs " + (f"about {money(ask['repairs'])} of repairs" if ask.get("repairs") else "repairs")
-             + ", documented with photos and repair estimates in my packet. Taking those repairs off the sales-based "
-             f"value, I'm asking the board to set its January 1, {VALUE_YEAR} value at {condition_ask_text(a)}. "
-             "Thank you.\"")
-    walk = ["Start with the most serious problem: hold up its photo and its repair estimate, and say in a sentence "
-            "what's wrong and what it costs to fix.",
-            "Go through the others the same way, briefly.",
-            f"Then the sales: {len(a['comps'])} similar homes, from the auditor's own records, sold for a median of "
-            f"${a['median_psf']:,.0f} per square foot. Taken together, they show what a typical home in the "
-            f"neighborhood sells for; yours needs the repairs you just showed."]
+    repairs = f"about {money(ask['repairs'])} of repairs" if ask.get("repairs") else "repairs"
+    head = (f"\"Good morning. I own {esc(a['label'])}" + (f", parcel {esc(parcel)}" if parcel else "")
+            + f". The county values my home at {money(s['value'])}. ")
+    steps = ["Start with the most serious problem: hold up its photo and its repair estimate, and say in a sentence "
+             "what's wrong and what it costs to fix.",
+             "Go through the others the same way, briefly."]
+    if files_sales(a):
+        open_ = head + (f"Recent sales of similar homes in my neighborhood support about {money(a['target'])} for a "
+                        f"home like mine in typical condition. Mine isn't in typical condition: it needs {repairs}, "
+                        f"documented with photos and repair estimates in my packet. Taking those repairs off the "
+                        f"sales-based value, I'm asking the board to set its January 1, {VALUE_YEAR} value at "
+                        f"{condition_ask_text(a)}. Thank you.\"")
+        walk = steps + [f"Then the sales: {len(a['comps'])} similar homes, from the auditor's own records, sold for a "
+                        f"median of ${a['median_psf']:,.0f} per square foot. Taken together, they show what a typical "
+                        f"home in the neighborhood sells for; yours needs the repairs you just showed."]
+    else:
+        cut = (f", {money(s['value'] - ask['requested'])} less, which is well under the cost of the repairs"
+               if ask.get("requested") else ", a reduction well under the cost of the repairs")
+        open_ = head + (f"That value assumes a home in typical condition for its age. Mine isn't: it needs {repairs}, "
+                        f"documented with photos and repair estimates in my packet. I'm asking the board to set its "
+                        f"January 1, {VALUE_YEAR} value at {condition_ask_text(a)}{cut}. Thank you.\"")
+        walk = steps
     qa = [
         ("Doesn't the county's value already account for your home's condition?",
          "Before the hearing, look up your parcel on the auditor's website and find the condition rating on your "
@@ -285,12 +301,20 @@ def condition_script(a):
         ("Have you made any improvements?",
          "Answer honestly. If you've remodeled or added anything, say so: the board can find out, and hiding it "
          "hurts your credibility."),
+    ]
+    if not files_sales(a):
+        qa.append(("Why aren't you asking for the full cost of the repairs?",
+                   f"Answer honestly: \"Similar homes nearby sold for about {money(a['target'])} in typical condition, "
+                   f"more than the county's value. My request takes the repairs off what those homes sold for, so it "
+                   f"already allows for that.\" The same answer works if the county's appraiser brings up sales: you "
+                   f"accounted for them. Don't claim the repairs are worth more than your estimates show."))
+    qa += [
         ("Have you had an appraisal? Is the home listed for sale?",
          "Answer truthfully. A recent appraisal as of January 1 is strong evidence if you have one. If the home is "
          "listed, the asking price may come up."),
         ("Someone from the school district asks you a question.",
          "That's normal: school districts can take part in hearings. Stay calm, stick to your home's problems and "
-         "the sales, and it's fine to say \"I don't know\" rather than guess."),
+         "your estimates, and it's fine to say \"I don't know\" rather than guess."),
     ]
     return open_, walk, qa
 
@@ -364,7 +388,8 @@ def hearing_story(a, P):
     if walk:
         story += [KeepTogether([P(f"{next(n)}. " + ("Walk them through your evidence" if cond
                                                     else "Walk them through your closest sales"), S["h2"]),
-                                P("Point to the condition pages first, then the sales table:" if cond
+                                P(("Point to the condition pages first, then the sales table:" if files_sales(a)
+                                   else "Point to your condition pages:") if cond
                                   else "Point to the comparable sales table and start with these:", S["body"]),
                                 Spacer(1, 4)] + [P(f"&bull;&nbsp;&nbsp;{w}", S["step"]) for w in walk])]
     story += [P(f"{next(n)}. Questions the board may ask, and how to answer", S["h2"])]
@@ -497,8 +522,8 @@ def build_ohio_guide(a, order_ref=""):
     if cond:
         ask = a.get("ask") or {}
         intro = ("<b>Filing takes about 10 minutes.</b> Everything the board needs is in the other PDF, "
-                 "<b>\"what you file\"</b>: your filled-in complaint form (DTE 1), the sales evidence and your "
-                 "condition pages. " + (
+                 "<b>\"what you file\"</b>: your filled-in complaint form (DTE 1), "
+                 + ("the sales evidence and " if files_sales(a) else "") + "your condition pages. " + (
                      f"You're asking the board to lower your value from {money(s['value'])} to "
                      f"{money(ask['requested'])}: what similar homes sold for, {money(a['target'])}, less "
                      f"{money(ask['repairs'])} of repairs." if ask.get("requested") else
@@ -536,7 +561,8 @@ def build_ohio_guide(a, order_ref=""):
                  "instead (step 3)." if county["slug"] == "cuyahoga-oh" else "")]),
         step(3, f"Send it by {esc(deadline)} (5 minutes)",
              [esc(how.get("send") or county.get("filing", "")),
-              "Send all pages: the form, the evidence and the condition pages. Mailed forms must be postmarked by "
+              ("Send all pages: the form and the condition pages. " if cond and not files_sales(a) else
+               "Send all pages: the form, the evidence and the condition pages. ") + "Mailed forms must be postmarked by "
               "the deadline; mailing it a week early, with tracking, takes the worry out of it. Keep a copy."]),
         Spacer(1, 6),
         P("What happens next", S["h2"]),

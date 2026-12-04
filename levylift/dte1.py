@@ -49,7 +49,8 @@ def fields_for_condition(a, base):
     reason (box 9) depend on the repairs the owner enters, so they're filled in later by with_condition()."""
     f = _common(a)
     f.update(_mode="condition", _value=float(a["subject"]["value"]), _base=float(base), _rate=float(a["rate"]),
-             _median_psf=float(a["median_psf"]), _n=len(a["comps"]), _district=a["county"]["district"])
+             _median_psf=float(a["median_psf"]), _n=len(a["comps"]), _district=a["county"]["district"],
+             _file_sales=float(base) < float(a["subject"]["value"]))
     return f
 
 
@@ -59,11 +60,17 @@ def with_condition(fields, requested, repairs, capped=False):
     value, base = f["_value"], f["_base"]
     f["ColumnARow1"] = _money(requested)
     f["ColumnCRow1"] = "-" + _money(value - requested)
-    why = (f"Recent valid sales of comparable homes support {_money(base)} for a home in typical condition (adjusted "
-           f"to 1/1/{VALUE_YEAR}). This home needs {_money(repairs)} of documented repairs that value doesn't reflect")
-    why += (f"; the requested value is held to {_money(requested)}." if capped
-            else f": {_money(base)} - {_money(repairs)} = {_money(requested)}.")
-    f[BOX9] = why + " See attached evidence, photos and repair estimates."
+    if f.get("_file_sales"):
+        why = (f"Recent valid sales of comparable homes support {_money(base)} for a home in typical condition "
+               f"(adjusted to 1/1/{VALUE_YEAR}). This home needs {_money(repairs)} of documented repairs that value "
+               f"doesn't reflect")
+        why += (f"; the requested value is held to {_money(requested)}." if capped
+                else f": {_money(base)} - {_money(repairs)} = {_money(requested)}.")
+        f[BOX9] = why + " See attached evidence, photos and repair estimates."
+    else:  # the sales sit above the county's value: argued on the repairs alone (see packet.files_sales)
+        f[BOX9] = (f"The county's value assumes typical condition. This home needs {_money(repairs)} of documented "
+                   f"repairs it doesn't reflect. The requested reduction, {_money(value - requested)}, is well under "
+                   f"that cost. See attached photos and repair estimates.")
     f["_requested"], f["_repairs"] = requested, repairs
     return f
 

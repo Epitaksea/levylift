@@ -195,7 +195,7 @@
       <div class="kit-downloads">
         <div>
           <button class="btn" type="submit">Download what you file</button>
-          <p class="fine">{% if cmode %}Your filled-in complaint form, the sales evidence and your condition page.
+          <p class="fine">{% if cmode %}Your filled-in complaint form{{ ', the sales evidence' if form.get('_file_sales') }} and your condition page.
             {% else %}Your filled-in complaint form and your evidence, plus your condition page if you added one.
             {% endif %}Print it, sign the form, and send it.</p>
         </div>

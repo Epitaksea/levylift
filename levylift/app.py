@@ -122,6 +122,8 @@ def order_view(order):
         if order_mode(order):
             a["mode"] = "condition"
             form = json.loads(order["form"]) if order.get("form") else {}
+            if "_file_sales" in form:
+                a["file_sales"] = form["_file_sales"]
             if form.get("_requested"):
                 a["ask"] = {"requested": form["_requested"], "repairs": form["_repairs"]}
         return a
@@ -478,7 +480,8 @@ def filing_kit(token):
                      f"left out a real repair, go back and add it.")
         fields = dte1.with_condition(fields, req, repairs, capped)
         ask = {"district": fields.get("_district") or "county auditor", "value": fields["_value"],
-               "base": fields["_base"], "repairs": repairs, "requested": req, "capped": capped}
+               "base": fields["_base"], "repairs": repairs, "requested": req, "capped": capped,
+               "file_sales": fields.get("_file_sales", True)}
         try:  # numbers only, for the guide; the owner's notes and photos are never kept
             store.update_form(order["session_id"], json.dumps(fields))
             order["form"] = json.dumps(fields)
@@ -489,7 +492,7 @@ def filing_kit(token):
         answers["q12_date"] = answers["q12_cost"] = ""
     form_pdf = dte1.fill(fields, f.get("name", "").strip()[:80], f.get("address", "").strip()[:120],
                          f.get("contact", "").strip()[:120], answers)
-    parts = [form_pdf, evidence]
+    parts = [form_pdf, evidence] if not ask or ask["file_sales"] else [form_pdf]
     if ask or any(f.get(f"i_{k}") for k, _ in condition.ISSUES) or any(x.filename for x in request.files.getlist("photos")):
         cond, err = condition.from_request(f, request.files, order.get("label") or "Your home",
                                            fields.get("ParcelRow1", ""), ask)

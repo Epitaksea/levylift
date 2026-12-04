@@ -263,15 +263,37 @@ r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_roof="1", c_roof="14,
 kit = _R(BytesIO(r.data)) if r.status_code == 200 else None
 kf = kit.get_fields() if kit else {}
 expect(kit and kf["ColumnARow1"].get("/V") == "$240,000" and kf["ColumnCRow1"].get("/V") == "-$30,000"
-       and "$300,000 - $60,000" in kf[dte1.BOX9].get("/V", ""), "condition kit: requested value = sales value less repairs")
+       and "reduction, $30,000" in kf[dte1.BOX9].get("/V", ""), "condition kit: requested value = sales value less repairs")
 text = " ".join(p.extract_text() for p in kit.pages)
-expect("I request that the" in text and "$240,000" in text and "Comparable sales" in text, "kit carries the sales and the condition summary")
+expect("I request that the" in text and "$240,000" in text and "Comparable sales" not in text and "$300,000" not in text,
+       "sales above the county value: the filing argues the repairs alone, without the sales")
 g = cl3.get(f"/packet/{ctok}/guide")
 gtext = " ".join(p.extract_text() for p in _R(BytesIO(g.data)).pages)
-expect(g.status_code == 200 and "$240,000" in gtext and "condition rating" in gtext, "guide quotes the requested value and the condition questions")
+expect(g.status_code == 200 and "$240,000" in gtext and "condition rating" in gtext and "full cost of the repairs" in gtext,
+       "guide quotes the requested value and prepares the owner for the sales question")
 r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_structure="1", c_structure="400000"), content_type="multipart/form-data")
 expect(r.status_code == 200 and _R(BytesIO(r.data)).get_fields()["ColumnARow1"].get("/V") == "$162,000",
        "a huge repair bill is held to 40% off the county value")
+r = cl3.post(f"/checkout/{bd_id}", data={"mode": "condition", "probs": "1"})
+btok = re.search(r'/packet/([^"/]+)/kit', cl3.get(r.headers["Location"]).data.decode()).group(1)
+r = cl3.post(f"/packet/{btok}/kit", data=dict(base_form, i_roof="1", c_roof="20000"), content_type="multipart/form-data")
+bk = _R(BytesIO(r.data))
+btext = " ".join(p.extract_text() for p in bk.pages)
+expect(bk.get_fields()["ColumnARow1"].get("/V") == "$280,000" and "Comparable sales" in btext
+       and "$300,000 - $20,000" in bk.get_fields()[dte1.BOX9].get("/V", ""), "borderline: the sales are filed, repairs come off them")
+try:
+    import hashlib as _h, hmac as _hm, time as _t
+    body = json.dumps({"id": "evt_c", "object": "event", "type": "checkout.session.completed", "data": {"object": {
+        "id": "cs_test_cond", "object": "checkout.session", "client_reference_id": ok_id, "amount_total": 4900,
+        "payment_status": "paid", "metadata": {"fix": "mode=condition"}, "customer_details": {"email": "c@b.co"}}}})
+    ts = str(int(_t.time()))
+    sig = _hm.new(b"whsec_test", f"{ts}.{body}".encode(), _h.sha256).hexdigest()
+    cl3.post("/stripe/webhook", data=body, headers={"Stripe-Signature": f"t={ts},v1={sig}", "Content-Type": "application/json"})
+    wo = store.get_order("cs_test_cond")
+    expect(wo and order_mode(wo) == "condition" and json.loads(wo["form"])["_mode"] == "condition",
+           "a condition order through Stripe's webhook keeps its mode")
+except ImportError:
+    print("skip: stripe not installed")
 r = cl3.post(f"/checkout/{fl_id}")
 expect(r.status_code == 302, "flagged Ohio home still buys the usual packet")
 fo = store.get_order(re.search(r"session_id=([\w]+)", r.headers["Location"]).group(1))

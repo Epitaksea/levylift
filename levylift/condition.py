@@ -89,7 +89,14 @@ def statement(label, parcel, ask):
     """The summary for a condition complaint: the sales-based value in typical condition, less the repairs."""
     s = (f"I am filing a complaint against the tax year {VALUE_YEAR} market value of {esc(label)}, parcel "
          f"{esc(str(parcel or '(see tax bill)'))}. The {esc(ask['district'])} values the property at "
-         f"{money(ask['value'])}. Recent valid sales of comparable homes, listed in this packet, support "
+         f"{money(ask['value'])}. ")
+    if not ask.get("file_sales"):
+        return s + (f"That value assumes a home in typical condition for its age. This home is not in typical "
+                    f"condition: it needs {money(ask['repairs'])} of repairs, documented on this page with photos and "
+                    f"estimates. I request that the market value as of January 1, {VALUE_YEAR} be set at "
+                    f"{money(ask['requested'])}, a reduction of {money(ask['value'] - ask['requested'])}, well under the "
+                    f"cost of those repairs.")
+    s += ("Recent valid sales of comparable homes, listed in this packet, support "
          f"{money(ask['base'])} for a home like this in typical condition. This home is not in typical condition: it "
          f"needs {money(ask['repairs'])} of repairs, documented on this page with photos and estimates. ")
     if ask.get("capped"):
@@ -157,11 +164,18 @@ def build(label, parcel, issues, photos, ai=None, ask=None):
             g = Table(r, colWidths=[3.5 * inch, 3.5 * inch])
             g.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("BOTTOMPADDING", (0, 0), (-1, -1), 12)]))
             return g
-        story.append(KeepTogether([P("Photos", S["h2"]), rows(grid[:1])]))  # the heading stays with its photos
-        if len(grid) > 1:
-            story.append(rows(grid[1:]))
-    story += [Spacer(1, 12), P("I took these photos and they show the property as of the date above. "
-                               "Signature: ______________________________", S["body"])]
+        sign = [Spacer(1, 12), P("I took these photos and they show the property as of the date above. "
+                                 "Signature: ______________________________", S["body"])]
+        if len(grid) == 1:  # the heading, the photos and the signature line stay together
+            story.append(KeepTogether([P("Photos", S["h2"]), rows(grid)] + sign))
+        else:
+            story.append(KeepTogether([P("Photos", S["h2"]), rows(grid[:1])]))
+            if len(grid) > 2:
+                story.append(rows(grid[1:-1]))
+            story.append(KeepTogether([rows(grid[-1:])] + sign))
+    else:
+        story += [Spacer(1, 12), P("I took these photos and they show the property as of the date above. "
+                                   "Signature: ______________________________", S["body"])]
     doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
     return buf.getvalue()
 
