@@ -17,9 +17,11 @@ for rnd in range(3):
         lines.append(f"{time.strftime('%H:%M:%S')} {code} {time.time()-t:5.1f}s {p}")
         print(lines[-1], flush=True)
     time.sleep(60)
-try:
-    lines.append("healthz: " + urllib.request.urlopen("https://levylift.com/healthz", timeout=90).read().decode()[:400])
-except Exception as e:
-    lines.append(f"healthz: {e}")
-print(lines[-1], flush=True)
+for p in ["/favicon.ico", "/static/favicon-96.png", "/apple-touch-icon.png"]:
+    try:
+        r = urllib.request.urlopen("https://levylift.com" + p, timeout=90)
+        lines.append(f"{p}: {r.status} {r.headers.get('Content-Type')} {len(r.read())} bytes")
+    except Exception as e:
+        lines.append(f"{p}: {e}")
+    print(lines[-1], flush=True)
 open("probe/health.txt", "w").write("\n".join(lines) + "\n")
