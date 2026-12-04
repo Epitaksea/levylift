@@ -524,7 +524,7 @@ def healthz():
     info = {"storage": "postgres" if store.PG else ("misconfigured" if store.MISCONFIGURED else "sqlite"),
             "demo": C.DEMO_MODE, "stripe_configured": bool(C.STRIPE_SECRET_KEY and C.STRIPE_PRICE_ID),
             "webhook_configured": bool(C.STRIPE_WEBHOOK_SECRET), "price_matches": price_matches(),
-            "ai_photos": bool(condition.API_KEY),
+            "ai_photos": bool(condition.API_KEY), "email_sending": mailer.enabled(),
             "stripe_mode": ("live" if "_live_" in C.STRIPE_SECRET_KEY[:8] else
                             "test" if "_test_" in C.STRIPE_SECRET_KEY[:8] else "none")}
     try:
