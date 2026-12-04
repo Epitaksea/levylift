@@ -21,10 +21,12 @@ def _money(x):
     return f"${x:,.0f}"
 
 
-def fields_for(a):
-    """The form's fields for an Ohio analysis, as a plain dict (saved with the order)."""
+BOX9 = "9 The requested change in value is justified for the following reasons"
+
+
+def _common(a):
+    """The fields every Ohio complaint shares: the property, and the county's current value (column B)."""
     s, county = a["subject"], a["county"]
-    value, target = float(s["value"]), float(a["target"])
     from engine import parcel_number
     parcel = parcel_number(s)
     f = {
@@ -35,13 +37,54 @@ def fields_for(a):
         "Address of propertyRow1": a["label"],
         "7. Principal use of property": "Residential: single-family home",
         "ParcelRow1": parcel,
-        "ColumnARow1": _money(target),
-        "Column B Current Value Full Market ValueRow1": _money(value),
-        "ColumnCRow1": "-" + _money(value - target),
+        "Column B Current Value Full Market ValueRow1": _money(float(s["value"])),
     }
+    if s.get("sale_date") and s.get("sale_price"):  # a valid sale the county recorded since mid-2024
+        f["_q10"], f["_q10_date"], f["_q10_price"] = "yes", _date(s["sale_date"]), f"{float(s['sale_price']):,.0f}"
+    return f
+
+
+def fields_for_condition(a, base):
+    """A condition complaint's fields at purchase. The requested value (column A), the change (column C) and the
+    reason (box 9) depend on the repairs the owner enters, so they're filled in later by with_condition()."""
+    f = _common(a)
+    f.update(_mode="condition", _value=float(a["subject"]["value"]), _base=float(base), _rate=float(a["rate"]),
+             _median_psf=float(a["median_psf"]), _n=len(a["comps"]), _district=a["county"]["district"],
+             _file_sales=float(base) < float(a["subject"]["value"]))
+    return f
+
+
+def with_condition(fields, requested, repairs, capped=False):
+    """The condition complaint's fields with the owner's repair total worked in."""
+    f = dict(fields)
+    value, base = f["_value"], f["_base"]
+    f["ColumnARow1"] = _money(requested)
+    f["ColumnCRow1"] = "-" + _money(value - requested)
+    if f.get("_file_sales"):
+        why = (f"Recent valid sales of comparable homes support {_money(base)} for a home in typical condition "
+               f"(adjusted to 1/1/{VALUE_YEAR}). This home needs {_money(repairs)} of documented repairs that value "
+               f"doesn't reflect")
+        why += (f"; the requested value is held to {_money(requested)}." if capped
+                else f": {_money(base)} - {_money(repairs)} = {_money(requested)}.")
+        f[BOX9] = why + " See attached evidence, photos and repair estimates."
+    else:  # the sales sit above the county's value: argued on the repairs alone (see packet.files_sales)
+        f[BOX9] = (f"The county's value assumes typical condition. This home needs {_money(repairs)} of documented "
+                   f"repairs it doesn't reflect. The requested reduction, {_money(value - requested)}, is well under "
+                   f"that cost. See attached photos and repair estimates.")
+    f["_requested"], f["_repairs"] = requested, repairs
+    return f
+
+
+def fields_for(a):
+    """The form's fields for an Ohio analysis, as a plain dict (saved with the order)."""
+    s = a["subject"]
+    value, target = float(s["value"]), float(a["target"])
+    f = _common(a)
+    f["ColumnARow1"] = _money(target)
+    f["ColumnCRow1"] = "-" + _money(value - target)
     if a["basis"] == "own_sale":
         own = a["own_sale"]
-        f["9 The requested change in value is justified for the following reasons"] = (
+        f[BOX9] = (
             f"The property sold in an arm's-length sale on {_date(own['date'])} for {_money(own['price'])}, close to "
             f"the January 1, {VALUE_YEAR} tax lien date. Recent sales of comparable homes support this value. "
             f"See the attached closing statement and evidence.")
@@ -57,10 +100,7 @@ def fields_for(a):
             why += f"Requested value uses a conservative ${a['target_psf']:,.0f}/sq ft "
         else:
             why += f"At the median, ${med:,.0f}/sq ft "
-        f["9 The requested change in value is justified for the following reasons"] = (
-            why + f"x {s['sqft']:,.0f} sq ft = {_money(target)}. See attached evidence.")
-    if s.get("sale_date") and s.get("sale_price"):  # a valid sale the county recorded since mid-2024
-        f["_q10"], f["_q10_date"], f["_q10_price"] = "yes", _date(s["sale_date"]), f"{float(s['sale_price']):,.0f}"
+        f[BOX9] = why + f"x {s['sqft']:,.0f} sq ft = {_money(target)}. See attached evidence."
     return f
 
 

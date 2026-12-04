@@ -46,6 +46,7 @@
     el.addEventListener("click", function () {
       if (!window.fbq) return;
       var p = el.dataset.value ? { value: +el.dataset.value, currency: "USD" } : {};
+      if (el.dataset.name) p.content_name = el.dataset.name;
       window.fbq("track", el.dataset.track, p);
     });
   });

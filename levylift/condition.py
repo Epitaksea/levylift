@@ -18,7 +18,8 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.units import inch
 from reportlab.platypus import Image as RLImage, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from config import BRAND
+import config as C
+from config import BRAND, VALUE_YEAR
 from packet import INK, PAPER, RULE, S, _footer, money
 
 ISSUES = [
@@ -84,8 +85,32 @@ def ai_captions(photos, issues, label):
         return None
 
 
-def build(label, parcel, issues, photos, ai=None):
-    """issues: [(key, text, note, cost)]; photos: [(jpeg_bytes, (w, h), caption)]; ai: {"summary", "ai"}."""
+def statement(label, parcel, ask):
+    """The summary for a condition complaint: the sales-based value in typical condition, less the repairs."""
+    s = (f"I am filing a complaint against the tax year {VALUE_YEAR} market value of {esc(label)}, parcel "
+         f"{esc(str(parcel or '(see tax bill)'))}. The {esc(ask['district'])} values the property at "
+         f"{money(ask['value'])}. ")
+    if not ask.get("file_sales"):
+        return s + (f"That value assumes a home in typical condition for its age. This home is not in typical "
+                    f"condition: it needs {money(ask['repairs'])} of repairs, documented on this page with photos and "
+                    f"estimates. I request that the market value as of January 1, {VALUE_YEAR} be set at "
+                    f"{money(ask['requested'])}, a reduction of {money(ask['value'] - ask['requested'])}, well under the "
+                    f"cost of those repairs.")
+    s += ("Recent valid sales of comparable homes, listed in this packet, support "
+         f"{money(ask['base'])} for a home like this in typical condition. This home is not in typical condition: it "
+         f"needs {money(ask['repairs'])} of repairs, documented on this page with photos and estimates. ")
+    if ask.get("capped"):
+        s += (f"I request that the market value as of January 1, {VALUE_YEAR} be set at {money(ask['requested'])}, "
+              f"a reduction held to {round(C.OH_CONDITION_MAX_CUT * 100)}% of the county's value.")
+    else:
+        s += (f"{money(ask['base'])} less {money(ask['repairs'])} is {money(ask['requested'])}, and I request that the "
+              f"market value as of January 1, {VALUE_YEAR} be set at that amount.")
+    return s
+
+
+def build(label, parcel, issues, photos, ai=None, ask=None):
+    """issues: [(key, text, note, cost)]; photos: [(jpeg_bytes, (w, h), caption)]; ai: {"summary", "ai"};
+    ask: for a condition complaint, {"district", "value", "base", "repairs", "requested", "capped"}."""
     buf = BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=letter, title=f"Condition evidence: {label}", author=BRAND,
                             leftMargin=0.75 * inch, rightMargin=0.75 * inch, topMargin=0.7 * inch,
@@ -114,13 +139,18 @@ def build(label, parcel, issues, photos, ai=None):
         if total:
             story.append(P("Written contractor estimates or inspection reports are the strongest support for "
                            "these figures; attach them if you have them.", S["small"]))
+    if ask:
+        box = Table([[P(statement(label, parcel, ask), S["statement"])]], colWidths=[7.0 * inch])
+        box.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1, INK), ("BACKGROUND", (0, 0), (-1, -1), PAPER),
+                                 ("LEFTPADDING", (0, 0), (-1, -1), 12), ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                                 ("TOPPADDING", (0, 0), (-1, -1), 10), ("BOTTOMPADDING", (0, 0), (-1, -1), 10)]))
+        story += [KeepTogether([P("Summary", S["h2"]), Spacer(1, 4), box])]
     if ai and ai.get("summary"):
         story += [P("Summary of the photos", S["h2"]), P(esc(ai["summary"]), S["statement"])]
     if ai and ai.get("ai"):
         story.append(P("Photo descriptions were drafted with AI from the owner's photos, then checked and edited "
                        "by the owner.", S["small"]))
     if photos:
-        story.append(P("Photos", S["h2"]))
         cells = []
         for i, (jpg, (w, h), cap) in enumerate(photos):
             bw = 3.35 * inch
@@ -129,11 +159,23 @@ def build(label, parcel, issues, photos, ai=None):
             text = cap or ""
             cells.append([img, Spacer(1, 3), P(f"<b>Photo {i + 1}.</b> {esc(text)}", S["small"])])
         grid = [cells[i:i + 2] + [""] * (2 - len(cells[i:i + 2])) for i in range(0, len(cells), 2)]
-        g = Table(grid, colWidths=[3.5 * inch, 3.5 * inch])
-        g.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("BOTTOMPADDING", (0, 0), (-1, -1), 12)]))
-        story.append(g)
-    story += [Spacer(1, 12), P("I took these photos and they show the property as of the date above. "
-                               "Signature: ______________________________", S["body"])]
+
+        def rows(r):
+            g = Table(r, colWidths=[3.5 * inch, 3.5 * inch])
+            g.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("BOTTOMPADDING", (0, 0), (-1, -1), 12)]))
+            return g
+        sign = [Spacer(1, 12), P("I took these photos and they show the property as of the date above. "
+                                 "Signature: ______________________________", S["body"])]
+        if len(grid) == 1:  # the heading, the photos and the signature line stay together
+            story.append(KeepTogether([P("Photos", S["h2"]), rows(grid)] + sign))
+        else:
+            story.append(KeepTogether([P("Photos", S["h2"]), rows(grid[:1])]))
+            if len(grid) > 2:
+                story.append(rows(grid[1:-1]))
+            story.append(KeepTogether([rows(grid[-1:])] + sign))
+    else:
+        story += [Spacer(1, 12), P("I took these photos and they show the property as of the date above. "
+                                   "Signature: ______________________________", S["body"])]
     doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
     return buf.getvalue()
 
@@ -180,7 +222,12 @@ def draft(form, files, label):
     return out
 
 
-def from_request(form, files, label, parcel):
+def repair_total(form):
+    """The repair estimates the owner entered for the problems they checked."""
+    return sum(cost for _, _, _, cost in _issues(form))
+
+
+def from_request(form, files, label, parcel, ask=None):
     """Build the PDF from the order page's form, using the descriptions exactly as the owner left them.
     Returns (pdf_bytes, error_message)."""
     issues = _issues(form)
@@ -189,4 +236,4 @@ def from_request(form, files, label, parcel):
         return None, BAD_PHOTOS.format(n=bad) if bad else "Check at least one problem or add a photo."
     summary = (form.get("summary") or "").strip()[:1500]
     notes = {"summary": summary, "ai": bool(form.get("ai_used"))} if summary or form.get("ai_used") else None
-    return build(label, parcel, issues, photos, notes), None
+    return build(label, parcel, issues, photos, notes, ask), None

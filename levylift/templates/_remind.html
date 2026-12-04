@@ -3,7 +3,7 @@
 {% if just_saved %}
   <p class="savebox-done"><b>Done.</b> {% if mailer_on %}Check your inbox for your report.{% else %}You're on the list.{% endif %}{% if st.code == 'OH' %} We'll remind you before the {{ st.deadline }} deadline.{% endif %}</p>
 {% else %}
-  <p class="savebox-title">{% if st.code != 'OH' %}Want to hear when values change?{% elif a.status == 'flag' %}Not filing today? Don't lose this.{% else %}Keep a copy, and check again next time{% endif %}</p>
+  <p class="savebox-title">{% if st.code != 'OH' %}Want to hear when values change?{% elif a.status == 'flag' or (cv and cv.kind == 'buy') %}Not filing today? Don't lose this.{% else %}Keep a copy, and check again next time{% endif %}</p>
   <form method="post" action="{{ url_for('save', pid=s.id) }}">
     <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
     <div class="savebox-row">

@@ -175,6 +175,11 @@ OH_LIEN_DATE = "2026-01-01"  # values are as of January 1 of the tax year
 OH_SALES_FROM = "2024-07-01"  # sales window around the lien date
 OH_SALES_TO = "2026-10-31"
 OH_OWN_SALE_FROM = "2025-01-01"  # a purchase this close to the lien date is strong evidence
+# Ohio condition packets: homes the sales call fair or borderline, whose owners report serious problems. The sales
+# show what the home would sell for in typical condition; the case is that value less documented repairs.
+OH_CONDITION_MAX_NEED = 0.20  # offer one only if the break-even repair total is at most 20% of the county value
+OH_CONDITION_MAX_CUT = 0.40   # and never ask for more than 40% off the county value (that needs an appraiser)
+OH_CONDITION_DATED_OK = False  # True: "dated or needs work" alone qualifies; False: only "big problems: yes" does
 
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:5000").rstrip("/")

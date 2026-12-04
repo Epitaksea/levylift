@@ -130,6 +130,11 @@ def save_form(sid, form):
     _run("update orders set form=? where session_id=? and form is null", (form, sid))
 
 
+def update_form(sid, form):
+    """Condition orders: the DTE 1 fields again, now with the requested value worked out from the owner's repairs."""
+    _run("update orders set form=? where session_id=?", (form, sid))
+
+
 def first_view(sid):
     """True the first time an order's success page is shown (so the ad pixel counts each sale once)."""
     return _run("update orders set viewed=1 where session_id=? and viewed is null", (sid,)) == 1

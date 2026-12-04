@@ -19,7 +19,8 @@ import dte1
 import config as C
 import store
 from data import connect, covered, norm
-from engine import analyze, covered_city, find, fix_from_str, fix_str, parse_fix, place_hint, suggest
+from engine import (analyze, condition_offer, condition_request, covered_city, find, fix_from_str, fix_str,
+                    parse_fix, place_hint, suggest)
 from packet import build, build_ohio_guide
 
 app = Flask(__name__)
@@ -100,6 +101,16 @@ def record_order(sid, pid, email, amount, fix=""):
     return order
 
 
+def order_mode(order):
+    """"condition" for a condition packet (the owner's documented repairs), "" for the usual sales packet. The mode
+    rides along in the order's fix string, which goes through Stripe's metadata unchanged."""
+    return "condition" if "mode=condition" in (order.get("fix") or "").split(";") else ""
+
+
+def condition_fix(fix):
+    return ";".join(x for x in (fix_str(fix), "mode=condition") if x)
+
+
 def order_view(order):
     """What the success page needs about a paid order, even if the home has since left the data."""
     try:
@@ -108,6 +119,13 @@ def order_view(order):
         app.logger.exception("Order %s: analysis failed", order["session_id"])
         a = None
     if a:
+        if order_mode(order):
+            a["mode"] = "condition"
+            form = json.loads(order["form"]) if order.get("form") else {}
+            if "_file_sales" in form:
+                a["file_sales"] = form["_file_sales"]
+            if form.get("_requested"):
+                a["ask"] = {"requested": form["_requested"], "repairs": form["_repairs"]}
         return a
     slug = next((k for k in sorted(C.COUNTIES, key=len, reverse=True) if order["pid"].startswith(k + "-")), "collin")
     county = C.COUNTIES[slug]
@@ -130,11 +148,20 @@ def ensure_packet(order):
                          a["status"] if a else "missing home")
         return None
     ref = order["session_id"][-8:]
-    pdf = build(a, order_ref=ref).getvalue()
     form = guide = None
-    if a["state"]["code"] == "OH":
-        form = json.dumps(dte1.fields_for(a))
-        guide = build_ohio_guide(a, order_ref=ref).getvalue()
+    if order_mode(order):
+        if a["state"]["code"] != "OH" or a["basis"] != "sales" or not a.get("median_psf"):
+            app.logger.error("Order %s: condition packet without sales (status %s)", order["session_id"], a["status"])
+            return None
+        a["mode"] = "condition"
+        pdf = build(a, order_ref=ref).getvalue()
+        form = json.dumps(dte1.fields_for_condition(a, a["target"]))
+        # The guide quotes the requested value, which waits for the owner's repairs: it's made at download time.
+    else:
+        pdf = build(a, order_ref=ref).getvalue()
+        if a["state"]["code"] == "OH":
+            form = json.dumps(dte1.fields_for(a))
+            guide = build_ohio_guide(a, order_ref=ref).getvalue()
     store.save_packet(order["session_id"], pdf, a["label"], form, guide)
     order.update(packet=pdf, label=a["label"], form=form, guide=guide)
     return pdf
@@ -150,7 +177,12 @@ def order_form(order):
         a = None
     if not a or a["state"]["code"] != "OH" or a["status"] in ("few", "unavailable"):
         return None
-    form = json.dumps(dte1.fields_for(a))
+    if order_mode(order):
+        if a["basis"] != "sales" or not a.get("median_psf"):
+            return None
+        form = json.dumps(dte1.fields_for_condition(a, a["target"]))
+    else:
+        form = json.dumps(dte1.fields_for(a))
     store.save_form(order["session_id"], form)
     return json.loads(form)
 
@@ -206,6 +238,24 @@ def check():
 CONDITION = {"updated": "Updated or remodeled", "average": "About average", "dated": "Dated or needs work"}
 
 
+def rough(cond, probs):
+    """Whether the owner's answers qualify for a condition packet: big problems, or (if allowed) a dated home."""
+    return probs == "1" or (C.OH_CONDITION_DATED_OK and cond == "dated")
+
+
+def condition_view(a, cond, probs):
+    """What to tell an Ohio owner whose sales say fair or borderline, once they've answered the condition questions:
+    {"kind": buy / toofar / dated / fair / generic, "offer": condition_offer(a)}."""
+    offer = condition_offer(a)
+    if rough(cond, probs):
+        if not offer or not a["state"]["open"]:
+            return {"kind": "generic", "offer": None}
+        return {"kind": "buy" if offer["ok"] else "toofar", "offer": offer}
+    if cond == "dated":
+        return {"kind": "dated", "offer": offer}
+    return {"kind": "fair", "offer": offer}
+
+
 def unlocked():
     """Whether this visitor has given their email (a signed cookie, kept a year)."""
     try:
@@ -223,9 +273,10 @@ def result(pid):
     cond = request.args.get("cond") if request.args.get("cond") in CONDITION else None
     probs = request.args.get("probs") in ("1", "0") and request.args.get("probs") == "1"
     answered = bool(cond) or request.args.get("probs") in ("1", "0")
+    cv = condition_view(a, cond, request.args.get("probs")) if answered and a["status"] in ("ok", "borderline") else None
     return render_template("result.html", a=a, s=a["subject"], svg=svg, has_email=unlocked(),
                            just_saved=request.args.get("saved") == "1", cond=cond, probs=probs, answered=answered,
-                           conditions=CONDITION, mailer_on=mailer.enabled())
+                           conditions=CONDITION, mailer_on=mailer.enabled(), cv=cv)
 
 
 def _summary(a):
@@ -280,11 +331,24 @@ def unlock(pid):  # the old email wall's form, in case a page from before is sti
 def checkout(pid):
     fix = parse_fix(request.form)
     a = analyze(pid, fix)
-    if not a or a["status"] != "flag" or not a["state"]["open"]:
+    if not a or not a["state"]["open"]:
+        abort(404)
+    back = dict(fix)
+    if request.form.get("mode") == "condition":
+        # Checked again here: the owner said they have big problems, and the sales leave room for a repair case.
+        cond, probs = request.form.get("cond", ""), request.form.get("probs", "")
+        cv = condition_view(a, cond, probs) if a["status"] in ("ok", "borderline") else None
+        if not cv or cv["kind"] != "buy":
+            abort(404)
+        fix_s = condition_fix(fix)
+        back.update({k: v for k, v in (("cond", cond), ("probs", probs)) if v})
+    elif a["status"] == "flag":
+        fix_s = fix_str(fix)
+    else:
         abort(404)
     if C.DEMO_MODE:
         sid = "demo_" + secrets.token_hex(6)
-        record_order(sid, pid, None, C.PRICE * 100, fix_str(fix))
+        record_order(sid, pid, None, C.PRICE * 100, fix_s)
         return redirect(url_for("success", session_id=sid))
     stripe = stripe_client()
     check_price(stripe)
@@ -293,9 +357,9 @@ def checkout(pid):
             mode="payment",
             line_items=[{"price": C.STRIPE_PRICE_ID, "quantity": 1}],
             client_reference_id=pid,
-            metadata={"pid": pid, "fix": fix_str(fix)},
+            metadata={"pid": pid, "fix": fix_s},
             success_url=f"{C.BASE_URL}/success?session_id={{CHECKOUT_SESSION_ID}}",
-            cancel_url=f"{C.BASE_URL}/home/{pid}" + (f"?{urlencode(fix)}" if fix else ""),
+            cancel_url=f"{C.BASE_URL}/home/{pid}" + (f"?{urlencode(back)}" if back else ""),
         )
     except Exception as e:  # a Stripe setup problem: show a clear page, and the reason in the logs
         reason = getattr(e, "user_message", None) or str(e)
@@ -330,6 +394,7 @@ def success():
     view = order_view(order)
     form = (order_form(order) or {}) if view["state"]["code"] == "OH" else {}
     r = make_response(render_template("success.html", a=view, token=token, order=order, form=form,
+                                      cmode=order_mode(order) == "condition",
                                       issues=condition.ISSUES, ai_photos=bool(condition.API_KEY),
                                       count_sale=store.first_view(sid),
                                       order_ref=hashlib.sha256(sid.encode()).hexdigest()[:20]))
@@ -394,17 +459,46 @@ def filing_kit(token):
     if not fields or not evidence:
         abort(404)
     f = request.form
+    ask = None
+    if fields.get("_mode") == "condition":
+        # The requested value comes from the repairs the owner entered: work it out, or say it isn't worth filing.
+        repairs = condition.repair_total(f)
+        if not repairs:
+            return render_template("message.html", title="One thing to fix", back=True, private_page=True,
+                                   body="Check at least one problem and enter what it costs to fix. Your requested "
+                                        "value is worked out from those figures."), 400
+        req, savings, capped = condition_request(fields["_base"], fields["_value"], fields["_rate"], repairs)
+        if not req:
+            left = fields["_base"] - repairs
+            return render_template(
+                "message.html", title="We'd skip filing this one", back=True, private_page=True,
+                body=f"Similar homes sold for about ${fields['_base']:,.0f} in typical condition. Less "
+                     f"${repairs:,.0f} of repairs, that's about ${left:,.0f}, "
+                     + ("still above" if left >= fields["_value"] else "only a little below")
+                     + f" the county's value of ${fields['_value']:,.0f}, so a complaint would save little or nothing. "
+                     f"We'd skip filing this year. Email {C.CONTACT_EMAIL} and we'll refund your ${C.PRICE}. If you "
+                     f"left out a real repair, go back and add it.")
+        fields = dte1.with_condition(fields, req, repairs, capped)
+        ask = {"district": fields.get("_district") or "county auditor", "value": fields["_value"],
+               "base": fields["_base"], "repairs": repairs, "requested": req, "capped": capped,
+               "file_sales": fields.get("_file_sales", True)}
+        try:  # numbers only, for the guide; the owner's notes and photos are never kept
+            store.update_form(order["session_id"], json.dumps(fields))
+            order["form"] = json.dumps(fields)
+        except Exception:
+            app.logger.exception("Order %s: couldn't save the requested value", order["session_id"])
     answers = {k: f.get(k, "").strip() for k in ("q10", "q10_date", "q10_price", "q12_date", "q12_cost", "q13")}
     if f.get("q12") != "yes":
         answers["q12_date"] = answers["q12_cost"] = ""
     form_pdf = dte1.fill(fields, f.get("name", "").strip()[:80], f.get("address", "").strip()[:120],
                          f.get("contact", "").strip()[:120], answers)
-    parts = [form_pdf, evidence]
-    if any(f.get(f"i_{k}") for k, _ in condition.ISSUES) or any(x.filename for x in request.files.getlist("photos")):
+    parts = [form_pdf, evidence] if not ask or ask["file_sales"] else [form_pdf]
+    if ask or any(f.get(f"i_{k}") for k, _ in condition.ISSUES) or any(x.filename for x in request.files.getlist("photos")):
         cond, err = condition.from_request(f, request.files, order.get("label") or "Your home",
-                                           fields.get("ParcelRow1", ""))
+                                           fields.get("ParcelRow1", ""), ask)
         if err:
-            return render_template("message.html", title="One thing to fix", body=err, private_page=True), 400
+            return render_template("message.html", title="One thing to fix", body=err, back=True,
+                                   private_page=True), 400
         parts.append(cond)
     w = PdfWriter()
     w.append(PdfReader(BytesIO(parts[0])), pages=(0, 2))  # the form; its third page is the state's instructions
@@ -422,7 +516,7 @@ def filing_guide(token):
     """Ohio: the owner's step-by-step guide and hearing script (kept, not filed)."""
     order = _paid_order(token)
     ensure_packet(order)
-    if not order.get("guide"):
+    if not order.get("guide"):  # older orders, and condition orders (their requested value comes later)
         a = order_view(order)
         if not a.get("subject"):
             abort(404)

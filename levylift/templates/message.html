@@ -4,6 +4,7 @@
 <div class="narrow">
   <h1 style="font-size:clamp(30px,4.6vw,44px)">{{ title }}</h1>
   <p>{{ body }}</p>
-  <p><a class="btn secondary" href="{{ url_for('home') }}">Check an address</a></p>
+  {% if back %}<p><a class="btn" href="#" onclick="history.back(); return false;">Go back</a></p>
+  {% else %}<p><a class="btn secondary" href="{{ url_for('home') }}">Check an address</a></p>{% endif %}
 </div>
 {% endblock %}
