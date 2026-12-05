@@ -1,0 +1,41 @@
+{# The sales packet's buy box: strong (flagged) and possible (borderline) Ohio homes, and flagged homes elsewhere. #}
+{% from "_art.html" import packet_thumb %}
+<aside class="panel buy" id="sales-buy" aria-labelledby="buy-title">
+  <div class="buy-head">
+    {{ packet_thumb() }}
+    <div>
+      {% if tier == 'possible' %}<span class="tier possible">Possible case</span>{% elif tier == 'strong' %}<span class="tier strong">Best odds: the sales back you up</span>{% endif %}
+      <h2 id="buy-title">Your evidence packet</h2>
+      <p class="price">${{ C.PRICE }}</p>
+      <p class="fine">One time. You file it yourself.</p>
+    </div>
+  </div>
+  <ul class="ticks">
+    {% if a.basis == 'own_sale' %}
+    <li>Your purchase laid out as evidence</li>
+    {% if a.comps|length >= C.OH_MIN_SALES %}<li>{{ a.comps|length }} recent comparable sales as backup</li>{% endif %}
+    {% elif sales %}
+    <li>{{ a.comps|length }} recent comparable sales with addresses and dates</li>
+    {% else %}
+    <li>{{ a.comps|length }} comparable homes with addresses</li>
+    {% endif %}
+    <li>Requested value: {{ a.target|usd }}</li>
+    {% if st.code == 'OH' %}
+    <li>Your complaint form (DTE 1), filled in and ready to sign</li>
+    <li>A hearing script: what to say and how to answer the board</li>
+    <li>A condition page from your photos of any problems</li>
+    <li>{{ a.county.name }} filing steps</li>
+    {% else %}
+    <li>A statement written for your protest</li>
+    <li>{{ a.county.name }} filing steps</li>
+    {% endif %}
+  </ul>
+  <form method="post" action="{{ url_for('checkout', pid=s.id) }}">
+    {% for k, v in (a.fix or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}">Get my packet for ${{ C.PRICE }}</button>
+  </form>
+  <p class="fine center">Secure checkout by Stripe.{% if C.REFUND_IF_DENIED %} If the board doesn't lower your value, email us and we'll refund your ${{ C.PRICE }}.{% elif C.GUARANTEE %} No refund if you file and the board turns you down.{% endif %}</p>
+  {% if tier == 'possible' %}<p class="fine">Your value is only {{ (a.pct * 100)|round|int }}% above these sales, so this could go either way at a hearing. Repairs the county doesn't know about make it stronger.</p>{% endif %}
+  {% if a.county.sales_note %}<p class="fine">{{ a.county.sales_note }}</p>{% endif %}
+  {% if st.code == 'OH' %}<p class="fine">Ohio generally allows one complaint per property every three years, and the board can raise a value as well as lower it. Look over the sales in your packet before you file.</p>{% endif %}
+</aside>

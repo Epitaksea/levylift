@@ -75,7 +75,7 @@
         <div class="keep-row"><span>Levy Lift</span><div class="bar"><i style="width:93.9%"></i></div><b>you keep $751</b></div>
         <div class="keep-row"><span>25% fee</span><div class="bar muted"><i style="width:75%"></i></div><b>you keep $600</b></div>
       </div>
-      {% if C.GUARANTEE %}<p class="fine guarantee">If we recommend not filing, you get your ${{ C.PRICE }} back. No one can promise the board will agree, so there's no refund if you file and lose.</p>{% endif %}
+      {% if C.REFUND_IF_DENIED %}<p class="fine guarantee">If we recommend not filing, or you file and the board doesn't lower your value, you get your ${{ C.PRICE }} back.</p>{% elif C.GUARANTEE %}<p class="fine guarantee">If we recommend not filing, you get your ${{ C.PRICE }} back. No one can promise the board will agree, so there's no refund if you file and lose.</p>{% endif %}
     </div>
   </div>
 </section>

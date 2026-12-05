@@ -5,12 +5,13 @@
   <div class="buy-head">
     {{ packet_thumb() }}
     <div>
+      <span class="tier longshot">Long shot</span>
       <h2 id="cbuy-title">Your condition packet</h2>
       <p class="price">${{ C.PRICE }}</p>
       <p class="fine">One time. You file it yourself.</p>
     </div>
   </div>
-  <p class="cond-rests"><b>Your case rests on the problems you document.</b> You'll need a photo of each one and, ideally, written repair quotes.</p>
+  <p class="cond-rests"><b>The sales say your value is fair, so your case has to come from your home's problems.</b> You'll need a photo of each one and, ideally, written repair quotes.</p>
   <ul class="ticks">
     {% if o.base < s.value %}<li>{{ a.comps|length }} recent sales showing your home's value in typical condition: about {{ o.base|usd }}</li>
     {% else %}<li>A requested value that already allows for what similar homes sold for, and how to answer if the county brings them up</li>{% endif %}
@@ -30,6 +31,6 @@
     <input type="hidden" name="probs" value="{{ '1' if probs else '0' }}">
     <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}" data-name="condition_packet">Get my condition packet for ${{ C.PRICE }}</button>
   </form>
-  <p class="fine center">Secure checkout by Stripe.{% if C.GUARANTEE %} If the repairs you enter don't clear that bar, the packet tells you to skip filing and we'll refund you on request. No refund if you file and the board turns you down.{% endif %}</p>
+  <p class="fine center">Secure checkout by Stripe. If the repairs you enter don't clear that bar, the packet tells you to skip filing and we'll refund you on request.{% if C.REFUND_IF_DENIED %} If you file and the board doesn't lower your value, we'll refund you too.{% else %} No refund if you file and the board turns you down.{% endif %}</p>
   <p class="fine">Boards often allow part of a repair cost rather than all of it. Ohio generally allows one complaint per property every three years, and the board can raise a value as well as lower it.</p>
 </aside>

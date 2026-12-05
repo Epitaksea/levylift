@@ -68,43 +68,7 @@
       </div>
 
       {% if st.open %}
-      <aside class="panel buy" aria-labelledby="buy-title">
-        <div class="buy-head">
-          {{ packet_thumb() }}
-          <div>
-            <h2 id="buy-title">Your evidence packet</h2>
-            <p class="price">${{ C.PRICE }}</p>
-            <p class="fine">One time. You file it yourself.</p>
-          </div>
-        </div>
-        <ul class="ticks">
-          {% if a.basis == 'own_sale' %}
-          <li>Your purchase laid out as evidence</li>
-          {% if a.comps|length >= C.OH_MIN_SALES %}<li>{{ a.comps|length }} recent comparable sales as backup</li>{% endif %}
-          {% elif sales %}
-          <li>{{ a.comps|length }} recent comparable sales with addresses and dates</li>
-          {% else %}
-          <li>{{ a.comps|length }} comparable homes with addresses</li>
-          {% endif %}
-          <li>Requested value: {{ a.target|usd }}</li>
-          {% if st.code == 'OH' %}
-          <li>Your complaint form (DTE 1), filled in and ready to sign</li>
-          <li>A hearing script: what to say and how to answer the board</li>
-          <li>A condition page from your photos of any problems</li>
-          <li>{{ a.county.name }} filing steps</li>
-          {% else %}
-          <li>A statement written for your protest</li>
-          <li>{{ a.county.name }} filing steps</li>
-          {% endif %}
-        </ul>
-        <form method="post" action="{{ url_for('checkout', pid=s.id) }}">
-          {% for k, v in (a.fix or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
-          <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}">Get my packet for ${{ C.PRICE }}</button>
-        </form>
-        <p class="fine center">Secure checkout by Stripe.{% if C.GUARANTEE %} No refund if you file and the board turns you down.{% endif %}</p>
-        {% if a.county.sales_note %}<p class="fine">{{ a.county.sales_note }}</p>{% endif %}
-        {% if st.code == 'OH' %}<p class="fine">Ohio generally allows one complaint per property every three years, and the board can raise a value as well as lower it. Look over the sales in your packet before you file.</p>{% endif %}
-      </aside>
+      {% include "_sales_buy.html" %}
       {% else %}
       <aside class="panel" aria-labelledby="wait-title">
         <h2 id="wait-title">{{ st.name }} packets open {{ st.opens }}</h2>
@@ -124,7 +88,7 @@
     <div class="verdict">
       <div class="panel">
         <span class="status warn">Borderline: {{ (a.pct * 100)|round|int }}% above recent sales</span>
-        <p class="lead-strong">Your value is a bit higher than what similar homes sold for, but not by enough to file on the sales alone.</p>
+        <p class="lead-strong">Your value is a bit higher than what similar homes sold for. That's a possible case, not a sure one.</p>
         {% include "_condition_q.html" %}
         {% if svg %}{{ svg|safe }}{% endif %}
         <div class="mini-stats">
@@ -141,12 +105,12 @@
         </table>
         <p class="fine">Estimated savings if you won the full amount: up to {{ a.high|usd }} a year.</p>
       </div>
-      {% if cv and cv.kind == 'buy' %}{% include "_condition_buy.html" %}{% else %}
+      {% if tier %}{% include "_sales_buy.html" %}{% else %}
       <aside class="panel">
         {% include "_remind.html" %}
       </aside>{% endif %}
     </div>
-    {% if cv and cv.kind == 'buy' %}<div class="panel slim remind-panel">{% include "_remind.html" %}</div>{% endif %}
+    {% if tier %}<div class="panel slim remind-panel">{% include "_remind.html" %}</div>{% endif %}
 
   {% elif a.status == 'ok' %}
     <div class="verdict">
@@ -159,6 +123,11 @@
         <span class="status good">Close to what you paid</span>
         <p class="lead-strong">You bought for {{ a.own_sale.price|usd }} on {{ a.own_sale.date|niceday }}, close to the county's value of {{ s.value|usd }}.</p>
         <p class="fine">In Ohio, a recent purchase is usually the strongest evidence of value, so a complaint would be hard to win. Errors in your property record, like wrong square footage, can still be worth raising with the {{ a.county.district }}.</p>
+        {% elif sales and raise_risk %}
+        <span class="status">Don't file on this one</span>
+        <p class="lead-strong">Similar homes sold for about {{ a.target|usd }}, {{ ((a.target / s.value - 1) * 100)|round|int }}% more than the county's value of {{ s.value|usd }}.</p>
+        <p class="fine">In Ohio the Board of Revision can raise a value as well as lower it. With sales like these, a complaint would more likely raise yours, so we won't sell you a packet for it. Errors in your property record, like wrong square footage, can still be worth raising with the {{ a.county.district }}.</p>
+        {% if svg %}{{ svg|safe }}{% endif %}
         {% elif sales %}
         <span class="status good">In line with recent sales</span>
         <p class="lead-strong">Your county value looks fair next to what similar homes sold for.</p>
@@ -172,12 +141,12 @@
         <p class="fine">A protest based on this comparison probably won't help. Errors in your property record, like wrong square footage, can still be worth protesting.</p>
         {% endif %}
       </div>
-      {% if cv and cv.kind == 'buy' %}{% include "_condition_buy.html" %}{% else %}
+      {% if tier == 'longshot' %}{% include "_condition_buy.html" %}{% else %}
       <aside class="panel">
         {% include "_remind.html" %}
       </aside>{% endif %}
     </div>
-    {% if cv and cv.kind == 'buy' %}<div class="panel slim remind-panel">{% include "_remind.html" %}</div>{% endif %}
+    {% if tier == 'longshot' %}<div class="panel slim remind-panel">{% include "_remind.html" %}</div>{% endif %}
 
   {% elif a.status == 'capped' %}
     <div class="verdict">

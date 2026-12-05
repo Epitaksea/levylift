@@ -19,7 +19,7 @@ import dte1
 import config as C
 import store
 from data import connect, covered, norm
-from engine import (analyze, condition_offer, condition_request, covered_city, find, fix_from_str, fix_str,
+from engine import (analyze, condition_offer, condition_request, raise_risk, covered_city, find, fix_from_str, fix_str,
                     parse_fix, place_hint, suggest)
 from packet import build, build_ohio_guide
 
@@ -243,14 +243,31 @@ def rough(cond, probs):
     return probs == "1" or (C.OH_CONDITION_DATED_OK and cond == "dated")
 
 
+def tier(a):
+    """Which packet an Ohio home can buy, if any. Everyone can, unless filing would likely raise the value:
+    strong (the sales back a lower value), possible (a bit above the sales), longshot (the sales say fair: the case
+    has to come from the home's condition), or None (filing could raise it, or there's nothing to build on)."""
+    if not a or a["state"]["code"] != "OH" or not a["state"]["open"] or raise_risk(a):
+        return None
+    if a["status"] == "flag":
+        return "strong"
+    if a["status"] == "borderline":
+        return "possible"
+    if a["status"] == "ok" and condition_offer(a) and not a.get("risk"):
+        return "longshot"
+    return None
+
+
 def condition_view(a, cond, probs):
     """What to tell an Ohio owner whose sales say fair or borderline, once they've answered the condition questions:
     {"kind": buy / toofar / dated / fair / generic, "offer": condition_offer(a)}."""
     offer = condition_offer(a)
+    if raise_risk(a):
+        return {"kind": "toofar", "offer": offer}
     if rough(cond, probs):
-        if not offer or not a["state"]["open"]:
+        if not offer:
             return {"kind": "generic", "offer": None}
-        return {"kind": "buy" if offer["ok"] else "toofar", "offer": offer}
+        return {"kind": "buy", "offer": offer}
     if cond == "dated":
         return {"kind": "dated", "offer": offer}
     return {"kind": "fair", "offer": offer}
@@ -274,9 +291,12 @@ def result(pid):
     probs = request.args.get("probs") in ("1", "0") and request.args.get("probs") == "1"
     answered = bool(cond) or request.args.get("probs") in ("1", "0")
     cv = condition_view(a, cond, request.args.get("probs")) if answered and a["status"] in ("ok", "borderline") else None
+    if a["status"] == "ok" and tier(a) == "longshot":
+        cv = dict(cv or {"kind": "fair", "offer": condition_offer(a)}, buyable=True)
     return render_template("result.html", a=a, s=a["subject"], svg=svg, has_email=unlocked(),
                            just_saved=request.args.get("saved") == "1", cond=cond, probs=probs, answered=answered,
-                           conditions=CONDITION, mailer_on=mailer.enabled(), cv=cv)
+                           conditions=CONDITION, mailer_on=mailer.enabled(), cv=cv,
+                           tier=tier(a), raise_risk=raise_risk(a))
 
 
 def _summary(a):
@@ -334,15 +354,15 @@ def checkout(pid):
     if not a or not a["state"]["open"]:
         abort(404)
     back = dict(fix)
+    t = tier(a) if a["state"]["code"] == "OH" else ("strong" if a["status"] == "flag" else None)
     if request.form.get("mode") == "condition":
-        # Checked again here: the owner said they have big problems, and the sales leave room for a repair case.
-        cond, probs = request.form.get("cond", ""), request.form.get("probs", "")
-        cv = condition_view(a, cond, probs) if a["status"] in ("ok", "borderline") else None
-        if not cv or cv["kind"] != "buy":
+        # Checked again here: the sales call the value fair, and similar homes didn't sell far above it.
+        if t != "longshot":
             abort(404)
         fix_s = condition_fix(fix)
-        back.update({k: v for k, v in (("cond", cond), ("probs", probs)) if v})
-    elif a["status"] == "flag":
+        back.update({k: v for k, v in (("cond", request.form.get("cond", "")),
+                                       ("probs", request.form.get("probs", ""))) if v})
+    elif t in ("strong", "possible"):
         fix_s = fix_str(fix)
     else:
         abort(404)
