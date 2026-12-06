@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install openpyxl
+      - run: pip install openpyxl pypdf
       - name: Start from the current data, so a county whose download fails keeps its old homes
         env:
           GH_TOKEN: ${{ github.token }}

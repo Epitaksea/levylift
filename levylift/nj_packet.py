@@ -5,7 +5,7 @@ from io import BytesIO
 from xml.sax.saxutils import escape as esc
 
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import NameObject
+from pypdf.generic import ArrayObject, NameObject
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.units import inch
 from reportlab.pdfgen import canvas
@@ -48,15 +48,18 @@ def market_line(a):
     prices = sorted(r["sale_adj"] for r in filed_comps(a))
     mid = prices[len(prices) // 2] if prices else 0
     return (f"{n} usable sales of comparable homes in {a['town']}, closed between October 1, {C.NJ_VALUE_YEAR - 1} "
-            f"and October 1, {C.NJ_VALUE_YEAR}, sold for {money(prices[0])} to {money(prices[-1])} (middle sale "
-            f"{money(mid)}). They indicate a market value of about {money(a['market'])} for this home.")
+            f"and October 1, {C.NJ_VALUE_YEAR}, sold for {money(prices[0])} to {money(prices[-1])}, with a middle "
+            f"sale of {money(mid)}"
+            + (f". Because they vary, this uses a conservative {money(a['market'])}, above the middle sale."
+               if a["market"] > mid + 500 else f", indicating a market value of {money(a['market'])} for this home."))
 
 
 def reason_text(a):
     if a["reval"]:
-        return f"Assessment exceeds market value as of 10/1/{C.NJ_VALUE_YEAR} (about {money(a['market'])}). See attached sales."
-    return (f"Assessed/market ratio {a['ratio']:.0f}% exceeds the Ch. 123 upper limit ({a['hi']:.0f}%). "
-            f"Market value about {money(a['market'])}; see attached sales.")
+        return (f"Assessment exceeds market value as of 10/1/{C.NJ_VALUE_YEAR} (about {money(a['market'])}). "
+                f"See attached sales.")
+    return (f"Assessment is {a['ratio']:.0f}% of market value (about {money(a['market'])}), above the Ch. 123 "
+            f"upper limit of {a['hi']:.0f}%. See attached sales.")
 
 
 def a1_fields(a):
@@ -78,7 +81,7 @@ def a1_fields(a):
         "undefined_4": money(a["target"] - req_land) if land else "",
         "undefined_8": money(a["target"]),
         "undefined_9": "/On",                                            # Tax Court pending: NO
-        "REASON FOR APPEAL": reason_text(a)[:110],
+        "REASON FOR APPEAL": reason_text(a),
     }
     if a.get("own_sale"):
         f["Purchase Price"] = money(a["own_sale"]["price"])
@@ -108,25 +111,30 @@ def fill_a1(fields, name="", address="", phone="", email="", hearing=""):
         values["Name address and telephone number of person or attorney to be notified of hearing date and judgment 2"] = phone
     if email:
         values["E-mail Address"] = email
-    box = {"in_person": "In-Person Hearing", "virtual": "Virtual Appeal Hearing", "summary": "Summary Hearing"}.get(hearing)
+    box = {"in_person": (45, 593, 61, 607), "virtual": (210, 593, 226, 607),
+           "summary": (45, 575, 61, 589)}.get(hearing)
     w = PdfWriter(clone_from=PdfReader(TEMPLATE))
     page = w.pages[0]
-    w.update_page_form_field_values(page, {k: v for k, v in values.items() if not str(v).startswith("/")},
-                                    auto_regenerate=False)
-    ticks = [k for k, v in values.items() if str(v).startswith("/")] + ([box] if box else [])
-    for x in page.get("/Annots") or []:
-        x = x.get_object()
-        if x.get("/T") in ticks and "/AP" in x:
-            on = [k for k in x["/AP"]["/N"].keys() if k != "/Off"]
-            if on:
-                x[NameObject("/V")] = NameObject(on[0])
-                x[NameObject("/AS")] = NameObject(on[0])
+    reason = values.pop("REASON FOR APPEAL", "")
+    values.pop("undefined_9", None)
+    w.update_page_form_field_values(page, values, auto_regenerate=False)
     w.set_need_appearances_writer(True)
-    # The form has no field for the municipality: write it on the line.
+    boxes = {"In-Person Hearing", "Virtual Appeal Hearing", "Summary Hearing", "NO", "undefined_9"}
+    page[NameObject("/Annots")] = ArrayObject([x for x in page["/Annots"] if x.get_object().get("/T") not in boxes])
+    # Written onto the page rather than into fields: the form has no municipality field, its reason field sits on
+    # the printed line, and its check boxes depend on a font many PDF viewers lack.
     buf = BytesIO()
     cv = canvas.Canvas(buf, pagesize=letter)
     cv.setFont("Helvetica", 9.5)
     cv.drawString(192, 726, fields.get("_municipality", ""))
+    cv.setFont("Helvetica", 8)
+    cv.drawString(136, 380, reason)
+    cv.setLineWidth(0.8)
+    for x0, y0, x1, y1 in [(45, 593, 61, 607), (210, 593, 226, 607), (45, 575, 61, 589)]:
+        cv.rect(x0 + 1, y0 + 0.5, x1 - x0 - 2, y1 - y0 - 1)
+    cv.setFont("Helvetica-Bold", 11)
+    for x0, y0, x1, y1 in [(471, 393, 484, 405)] + ([box] if box else []):  # Tax Court pending: NO
+        cv.drawCentredString((x0 + x1) / 2, (y0 + y1) / 2 - 3.8, "X")
     cv.save()
     buf.seek(0)
     page.merge_page(PdfReader(buf).pages[0])
@@ -179,7 +187,7 @@ def build_evidence(a, order_ref=""):
           f"{C.NJ_TAX_YEAR}. {esc(a['label'])}, {esc(a['parcel'])}. Prepared {date.today():%B %-d, %Y}.", S["sub"]),
         Spacer(1, 14),
     ]
-    facts = [["Property", f"{a['label']} ({a['town']})"], ["Block / lot", a["parcel"] or "On your tax bill"],
+    facts = [["Property", a["label"]], ["Block / lot", a["parcel"] or "On your tax bill"],
              [f"{a['value_year']} assessment", money(s["value"])]]
     if s.get("sqft"):
         facts.append(["Living area / year built", f"{s['sqft']:,.0f} sq ft / {s['year']:.0f}" if s.get("year")

@@ -101,8 +101,8 @@
         <p class="lead-sub"><b>Your ${{ C.PRICE }} is risk-free, and we'll only tell you to file if your numbers support a lower assessment.</b></p>
         <div class="mini-stats">
           <div><b>{{ a.implied|usd }}</b><span>market value your assessment stands for</span></div>
-          {% if est.assess %}<div><b>{{ est.assess.market|usd }}</b><span>homes assessed like yours sold for</span></div>{% endif %}
-          {% if est.sqft %}<div><b>{{ est.sqft.market|usd }}</b><span>homes your size sold for</span></div>{% endif %}
+          {% if est.assess %}<div><b>{{ est.assess.case_market|usd }}</b><span>homes assessed like yours sold for</span></div>{% endif %}
+          {% if est.sqft %}<div><b>{{ est.sqft.case_market|usd }}</b><span>homes your size sold for</span></div>{% endif %}
           {% if a.own_sale %}<div><b>{{ a.own_sale.price|usd }}</b><span>you paid ({{ a.own_sale.date|niceday }})</span></div>{% endif %}
         </div>
         {% if a.comps %}<p class="fine">Recent sales of similar homes in {{ a.town }}:</p>{{ comp_table(a.comps) }}{% endif %}

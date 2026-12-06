@@ -36,6 +36,12 @@ def parcel(s):
     return f"Block {i['block']}, Lot {i['lot']}" + (f", Qual. {i['qual']}" if i["qual"] else "")
 
 
+def _block(r):
+    """The tax-map block number: nearby blocks are usually nearby streets, so it breaks ties toward close sales."""
+    b = (r.get("info") or "").split("|")[0].split(".")[0]
+    return int(b) if b.isdigit() else 0
+
+
 def _rows(c, sql, args):
     return [dict(r) for r in c.execute("select * from homes where " + sql, args)]
 
@@ -59,7 +65,8 @@ def assess_estimate(c, s, pid, match_value):
             break
     if len(rows) < C.NJ_MIN_SALES:
         return None
-    rows = sorted(rows, key=lambda r: abs(r["value"] / match_value - 1))[:10]
+    b = _block(s)
+    rows = sorted(rows, key=lambda r: abs(r["value"] / match_value - 1) + abs(_block(r) - b) / 100)[:10]
     mult = [r["sale_adj"] / r["value"] for r in rows]  # sale price per $1 the assessor put on it
     med, q3, spread = _spread(mult)
     scattered = spread > C.OH_SCATTER
@@ -85,7 +92,8 @@ def sqft_estimate(c, s, pid):
             break
     if len(rows) < C.NJ_MIN_SALES:
         return None
-    rows = sorted(rows, key=lambda r: abs(r["sqft"] - s["sqft"]) / s["sqft"]
+    b = _block(s)
+    rows = sorted(rows, key=lambda r: abs(r["sqft"] - s["sqft"]) / s["sqft"] + abs(_block(r) - b) / 100
                   + (abs(r["year"] - s["year"]) / 40 if r["year"] and s.get("year") else 0.1))[:10]
     for r in rows:
         r["psf"] = r["sale_adj"] / r["sqft"]
@@ -140,48 +148,59 @@ def analyze(c, s, pid, county, fix):
     else:
         a["raise"] = all(e["ratio_mid"] < lo * (1 - C.NJ_RAISE_MARGIN) for e in have)
 
-    # The case: the owner's sale if there is one; otherwise the lowest market value that sales support.
-    case = own or min((e for e in have if e["kind"] != "own"), key=lambda e: e["market"])
+    # The case: the owner's sale if there is one; otherwise the lowest market value the sales support. What the
+    # board sees is the (at most five) sales filed with the form, so the case's market value comes from those.
+    for e in have:
+        case_market(e, s)
+    cands = [e for e in have if e["kind"] != "own"]
+    case = own or min(cands, key=lambda e: e["case_market"])
     green = own or est["assess"]
-    a["case"] = case["kind"]
-    a["comps"] = case["comps"] or (est["assess"] or est["sqft"] or {}).get("comps", [])
-    if case["kind"] == "sqft":
-        a.update(median_psf=case["median_psf"], target_psf=case["target_psf"])
-    market = case["market"]
-    a["market"] = market
-    a["ratio"] = case["ratio"]
-    target = round(market * avg / 100, -2)
-    a["target"] = min(target, s["value"])
-    cut = max(0, s["value"] - a["target"])
-    a["high"] = round(cut * rate, -1)
-    a["low"] = round(a["high"] * 0.5, -1)
-    a["excess"] = a["taxable_cut"] = cut
-    a["pct"] = cut / s["value"] if s["value"] else 0
-    # File only if the ratio is past the upper limit and the savings are worth it.
-    a["file"] = case["ratio"] > hi and a["high"] >= MIN_SAVINGS and not a["raise"]
-    if a["stale"]:
-        a["status"] = "ok"
-    elif (green and green["ratio"] > hi * (1 + C.NJ_FLAG_MARGIN) and not a["raise"]
-          and round(green["market"] * avg / 100, -2) < s["value"]
-          and (s["value"] - round(green["market"] * avg / 100, -2)) * rate >= MIN_SAVINGS):
+    if (not a["raise"] and not a["stale"] and green and green["ratio"] > hi * (1 + C.NJ_FLAG_MARGIN)
+            and _outcome(green, s, avg, hi, rate)["file"]):
         a["status"] = "flag"
-        if green is not case:  # the green check's own numbers make the case
-            a["case"], a["comps"], a["market"], a["ratio"] = green["kind"], green["comps"] or a["comps"], \
-                green["market"], green["ratio"]
-            a.pop("median_psf", None)
-            a["target"] = round(green["market"] * avg / 100, -2)
-            cut = s["value"] - a["target"]
-            a["high"] = round(cut * rate, -1)
-            a["low"] = round(a["high"] * 0.5, -1)
-            a["excess"] = a["taxable_cut"] = cut
-            a["pct"] = cut / s["value"]
-            a["file"] = True
+        case = green
         a["strength"] = "strong" if own or (green["n"] >= C.NJ_STRONG_SALES and not green["scattered"]) else "good"
     else:
         a["status"] = "ok"
+    a.update(_outcome(case, s, avg, hi, rate))
+    a["file"] = a["file"] and not a["raise"] and not a["stale"]
+    a["case"] = case["kind"]
+    a["comps"] = (case["comps"] or (est["assess"] or est["sqft"] or {}).get("comps", []))[:FILED]
+    if case["kind"] == "sqft":
+        a.update(median_psf=case["filed_psf"], target_psf=case["filed_target_psf"])
     a["risk"] = "raise" if a["raise"] else None
     a["lower_count"] = sum((r.get("sale_adj") or 0) < a["implied"] for r in a["comps"])
     return a
+
+
+FILED = 5  # Form A-1 takes at most five comparable sales
+
+
+def case_market(e, s):
+    """The market value the filed sales show: their median price (assessment-matched sales) or median price per
+    square foot times the home's living area. Leans high when they vary, so the case doesn't overreach."""
+    if e["kind"] == "own":
+        e["case_market"] = e["price"]
+        return
+    filed = e["comps"][:FILED]
+    vals = [r["sale_adj"] / r["sqft"] for r in filed] if e["kind"] == "sqft" else [r["sale_adj"] for r in filed]
+    med, q3, spread = _spread(vals)
+    m = med + (q3 - med) / 2 if spread > C.OH_SCATTER else med
+    if e["kind"] == "sqft":
+        e["filed_psf"], e["filed_target_psf"] = med, m
+        m *= s["sqft"]
+    e["case_market"] = round(m, -3)
+
+
+def _outcome(e, s, avg, hi, rate):
+    market = e["case_market"]
+    ratio = s["value"] / market * 100
+    target = min(round(market * avg / 100, -2), s["value"])
+    cut = max(0, s["value"] - target)
+    high = round(cut * rate, -1)
+    return {"market": market, "ratio": ratio, "target": target, "excess": cut, "taxable_cut": cut, "high": high,
+            "low": round(high * 0.5, -1), "pct": cut / s["value"] if s["value"] else 0,
+            "file": ratio > hi and high >= MIN_SAVINGS}
 
 
 def filing_fee(value):

@@ -66,7 +66,7 @@ def by_state():
     groups = {}
     for c in covered_counties():
         groups.setdefault(c["state"], []).append(c)
-    order = sorted(groups, key=lambda k: (not C.STATES[k]["open"], C.STATES[k]["name"]))
+    order = sorted(groups, key=lambda k: (not C.STATES[k]["open"], k != "OH", C.STATES[k]["name"]))  # Ohio leads
     return [(C.STATES[k], groups[k]) for k in order]
 
 
@@ -801,6 +801,7 @@ def admin():
 
 @app.get("/texas")
 @app.get("/ohio")
+@app.get("/new-jersey")
 def state_page():
     st = next(s for s in C.STATES.values() if s["slug"] == request.path.strip("/"))
     counties = [c for c in covered_counties() if c["state"] == st["code"]]
@@ -897,6 +898,10 @@ def guide(slug):
                                cities=top_cities(county["slug"]), guides=guides.GUIDES,
                                city_links=sorted(city_stats().get(county["slug"], {}),
                                                  key=lambda n: -city_stats()[county["slug"]][n]["homes"]))
+    if st["code"] == "NJ":
+        towns = [dict(r) for r in connect().execute(
+            "select * from districts where county=? order by name", (county["slug"],))]
+        return render_template("guide_nj.html", county=county, st=st, towns=towns)
     return render_template("guide.html", county=county, st=st)
 
 
@@ -918,7 +923,7 @@ def robots():
 
 @app.get("/sitemap.xml")
 def sitemap():
-    urls = (["/", "/ohio", "/texas", "/guides"] + [f"/guides/{g['slug']}" for g in guides.GUIDES]
+    urls = (["/", "/ohio", "/texas", "/new-jersey", "/guides"] + [f"/guides/{g['slug']}" for g in guides.GUIDES]
             + [f"/{c['guide']}" for c in covered_counties()]
             + [f"/{c['guide']}/{city_slug(n)}" for c, n, _ in city_pages()] + ["/terms", "/privacy"])
     body = "".join(f"<url><loc>{C.BASE_URL}{u}</loc></url>" for u in urls)

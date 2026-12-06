@@ -6,6 +6,8 @@
   <h1 style="font-size:clamp(32px,5vw,50px);max-width:18ch">{{ st.name }} {{ st.action }} guides by county</h1>
   {% if st.code == 'OH' %}
   <p class="lede">Ohio lets every homeowner challenge their value by filing a complaint with the county Board of Revision. Complaints about tax-year {{ C.VALUE_YEAR }} values are due {{ st.deadline }}.</p>
+  {% elif st.code == 'NJ' %}
+  <p class="lede">New Jersey lets every homeowner appeal their assessment to the county board of taxation. Appeals for tax year {{ C.NJ_TAX_YEAR }} are due {{ st.deadline }} (May 1 in towns where a revaluation takes effect). Burlington, Gloucester and Monmouth counties file by January 15 and aren't covered this year.</p>
   {% else %}
   <p class="lede">Texas lets every homeowner protest their appraisal. The rules are statewide; each county's appraisal district runs its own filing and hearings.{% if not st.open %} The {{ C.VALUE_YEAR }} deadlines have passed. The free check still works, and evidence packets open again {{ st.opens }}, when new values come out.{% endif %}</p>
   {% endif %}
@@ -15,7 +17,7 @@
 <h2 style="margin-top:36px;font-size:24px">Covered counties</h2>
 <ul class="county-grid">
   {% for c in counties %}
-  <li><a href="{{ url_for('guide', slug=c.guide) }}"><b>{{ c.name }}</b><span>{{ c.board if st.code == 'OH' else c.district }}</span></a></li>
+  <li><a href="{{ url_for('guide', slug=c.guide) }}"><b>{{ c.name }}</b><span>{{ c.board if st.code in ('OH', 'NJ') else c.district }}</span></a></li>
   {% endfor %}
 </ul>
 {% endif %}

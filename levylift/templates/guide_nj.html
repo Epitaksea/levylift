@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ county.name }}, NJ property tax appeal: {{ C.NJ_TAX_YEAR }} guide and town ratios | Levy Lift{% endblock %}
+{% block desc %}How to appeal your {{ county.name }}, New Jersey assessment for {{ C.NJ_TAX_YEAR }}: the {{ st.deadline }} deadline, Form A-1, filing fees, and every town's Chapter 123 average ratio and common level range.{% endblock %}
+{% block main %}
+<article class="prose guide">
+  <p class="crumb"><a href="/new-jersey">New Jersey appeal guides</a></p>
+  <h1>How to appeal your {{ county.name }} property assessment</h1>
+  <p class="lede">Your town's tax assessor sets an assessment for every home, and your property tax is based on it. If it's out of line with what your home would sell for, you can appeal to the {{ county.board }}. You don't need a lawyer.</p>
+
+  <h2>Deadline</h2>
+  <p>Appeals for tax year {{ C.NJ_TAX_YEAR }} must be <b>received</b> by the board by <b>{{ st.deadline }}</b>, or 45 days after your town mails assessment notices, whichever is later. In a town where a town-wide revaluation or reassessment takes effect in {{ C.NJ_TAX_YEAR }}, the deadline is May 1. A postmark isn't enough.</p>
+
+  <h2>The rule that decides most appeals: Chapter 123</h2>
+  <p>Most New Jersey towns assess homes at a fraction of market value, and the fraction differs by town. Each year the state measures it from sales: the town's <b>average ratio</b>. The board compares your assessment with your home's market value as of October 1, {{ C.NJ_VALUE_YEAR }}:</p>
+  <ul>
+    <li>If your assessment divided by market value is above the town's <b>upper limit</b> (115% of its average ratio), the board lowers it to market value times the average ratio.</li>
+    <li>If it's inside the range, nothing changes, even if the board agrees with your market value.</li>
+    <li>If it's below the <b>lower limit</b> (85% of the average ratio), the board must raise it. Check before you file.</li>
+  </ul>
+  <p>Example: in a town with a 60% average ratio, a home assessed at $300,000 stands for a market value of about $500,000. If it would only sell for $420,000, its ratio is 71%, above the 69% upper limit, so the board would set the assessment at $420,000 x 60% = $252,000.</p>
+
+  <h2>How to file in {{ county.name }}</h2>
+  <ol>
+    <li>Fill out the Petition of Appeal, <b>Form A-1</b>, with your block, lot, current assessment and the assessment you're asking for.</li>
+    <li>Attach up to five comparable sales: homes like yours that sold between October 1, {{ C.NJ_VALUE_YEAR - 1 }} and October 1, {{ C.NJ_VALUE_YEAR }}, and that the assessor coded "usable." Give each sale's block, lot, price and deed date. Boards accept sales as evidence of value, not other homes' assessments.</li>
+    <li>File the original with the {{ county.board }}, with the filing fee: $5 if your assessment is under $150,000, $25 under $500,000, $100 under $1 million, $150 above. Check its website for its address and whether it takes appeals online.</li>
+    <li>Send a copy of everything to your town's assessor and municipal clerk.</li>
+    <li>Make sure your taxes are paid through the first quarter of the year, or the board can dismiss the appeal.</li>
+  </ol>
+  <p>Hearings are short. You can ask for a summary hearing, decided on your paperwork alone. If you disagree with the board's judgment, you can appeal to the Tax Court within 45 days.</p>
+
+  <p><a class="btn" href="{{ url_for('home') }}">Check your home free</a></p>
+
+  {% if towns %}
+  <h2>{{ county.name }} town ratios for {{ C.NJ_TAX_YEAR }} appeals</h2>
+  <p class="fine">Average ratios and common level ranges certified by the Director, Division of Taxation, October 1, {{ C.NJ_VALUE_YEAR }}. Ratios over 100% count as 100%. Towns marked * have a revaluation or reassessment for {{ C.NJ_TAX_YEAR }} (as far as we know): there the ratio doesn't apply and the deadline is May 1.</p>
+  <table class="comp-list">
+    <thead><tr><th>Town</th><th>Average ratio</th><th>Lower limit</th><th>Upper limit</th></tr></thead>
+    <tbody>
+    {% for t in towns %}<tr><td>{{ t.name }}{{ ' *' if t.code in C.NJ_REVAL_2027 }}</td><td>{{ '%.2f'|format(t.avg) }}%</td><td>{{ '%.2f'|format(t.lo) }}%</td><td>{{ '%.2f'|format(t.hi) }}%</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</article>
+{% endblock %}
