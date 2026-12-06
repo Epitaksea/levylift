@@ -4,7 +4,7 @@ name: Ohio preview data
 on:
   workflow_dispatch:
   push:
-    branches: [oh-more]
+    branches: [oh-more, oh-lorain]
     paths: [levylift/counties_ohio.py, .github/workflows/oh-preview.yml]
 permissions:
   contents: write
@@ -24,7 +24,7 @@ jobs:
         working-directory: levylift
         env:
           DB_PATH: ${{ github.workspace }}/oh.db
-        run: python data.py build stark-oh greene-oh
+        run: python data.py build lorain-oh
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

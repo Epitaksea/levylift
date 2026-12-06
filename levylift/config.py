@@ -136,6 +136,12 @@ COUNTIES = {
                            "at 110 Central Plaza South, Suite 220, Canton, by March 31. Questions: 330-451-7998.",
                  "bor_url": "https://starkcountyohio.gov/government/offices/auditor/relief_and_appeals/"
                             "board_of_revision_property_value_complaint.php"},
+    "lorain-oh": {"name": "Lorain County", "state": "OH", "city": "Elyria",
+                  "district": "Lorain County Auditor", "board": "Lorain County Board of Revision",
+                  "tax_rate": 0.018, "nbhd_wide": 3,
+                  "filing": "Lorain County takes complaints by mail (postmarked by March 31) or in person at 226 Middle "
+                            "Ave., 2nd Floor, Elyria. The form must be notarized. Questions: 440-329-5207.",
+                  "bor_url": "https://loraincountyauditor.gov/board-of-revision"},
     "greene-oh": {"name": "Greene County", "state": "OH", "city": "Beavercreek",
                   "update_note": "Greene County reappraised every home for 2026, and its public data still shows "
                                  "2025 values until the new tax year starts.",
@@ -182,6 +188,10 @@ FILE_HOW = {
                          "County Board of Revision, 110 Central Plaza South, Suite 220, Canton, OH 44702, or drop it "
                          "off there.",
                  "phone": "330-451-7998"},
+    "lorain-oh": {"send": "Sign it in front of a notary first (banks and UPS stores usually have one), then mail it to "
+                          "Lorain County Board of Revision, 226 Middle Ave., 2nd Floor, Elyria, OH 44035, or drop it "
+                          "off there.",
+                  "phone": "440-329-5207"},
     "greene-oh": {"send": "Mail it to Greene County Auditor, Board of Revision, 69 Greene St., Xenia, OH 45385, or "
                           "drop it off there.",
                   "phone": "937-562-5072"},

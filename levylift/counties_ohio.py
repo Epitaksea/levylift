@@ -717,6 +717,69 @@ def load_greene():
         data.save_county_year("greene-oh", int(year))
 
 
+# Lorain County (Elyria, Lorain, North Ridgeville, Avon): the auditor publishes the whole CAMA system as SQLite.
+LORAIN = "https://loraincountyauditor.gov/api/Document/Public%20RecordsSqlite.zip"
+
+
+def load_lorain():
+    import shutil
+    import sqlite3
+    county = "lorain-oh"
+    zpath = fetch("lorain_sqlite", LORAIN)
+    db = os.path.join(WORK, "lorain_extract.db")
+    if not os.path.exists(db):
+        with zipfile.ZipFile(zpath) as z, z.open("extract.db") as src, open(db, "wb") as dst:
+            shutil.copyfileobj(src, dst, 1 << 20)
+    s = sqlite3.connect(db)
+    year = s.execute("select Current_Parcel_Tax_Year from County").fetchone()[0]
+    appr = {pid: (luc, nbhd, (land or 0) + (impr or 0)) for pid, luc, nbhd, land, impr in s.execute(
+        "select Property_ID, Land_Use_Code, Neighborhood, Total_Appraised_Land, Total_Appraised_Improvement "
+        "from Parcel_Appraisal where Tax_Year=? and Land_Use_Code in ('510', '511')", (year,))}
+    parcel = {pid: (num, acres) for pid, num, acres in s.execute(
+        "select Property_ID, Parcel_Number, Acres from Parcel where Tax_Year=?", (year,)) if pid in appr}
+    loc = {}
+    for pid, n, pre, st, suf, post, city in s.execute(
+            "select Property_ID, Number, PreDirection, Street, StreetSuffix, PostDirection, City from Parcel_Location "
+            "where Tax_Year=? and Principal='YES'", (year,)):
+        if pid in appr and pid not in loc:
+            loc[pid] = (" ".join(str(x).strip() for x in (n, pre, st, suf, post) if x and str(x).strip()), city or "")
+    dwell = {}
+    for pid, area, yr, typ in s.execute(
+            "select Property_ID, Living_Area, Year_Built, Type from Parcel_Dwelling where Tax_Year=?", (year,)):
+        if pid in appr:
+            dwell[pid] = None if pid in dwell else (area or 0, yr or 0, (typ or "").split("-", 1)[-1].strip())
+    rate = {}
+    for pid, eff in s.execute("select Property_ID, Effective_Rate from Parcel_Value where Tax_Year=?", (year,)):
+        if pid in appr and pid not in rate:
+            rate[pid] = eff or 0
+    sales = {}
+    for pid, price, d, valid, n, land_only in s.execute(
+            "select Property_ID, Consideration, Date_Conveyed, Valid_Sale, Number_Of_Parcels, Land_Only "
+            "from Parcel_Transfer"):
+        d = iso(d)
+        if pid in parcel and valid == "YES" and land_only != "YES" and (n or 1) <= 1 and (price or 0) >= 20000 \
+                and in_window(d):
+            acct = parcel[pid][0]
+            if acct not in sales or d > sales[acct][1]:
+                sales[acct] = (price, d)
+    s.close()
+    print(f"  tax year {year}: {len(appr):,} single-family parcels, {sum(1 for v in dwell.values() if v):,} with one "
+          f"dwelling, {len(sales):,} valid sales in the window")
+    rows = []
+    for pid, (luc, nbhd, value) in appr.items():
+        if pid not in parcel or pid not in loc:
+            continue
+        dw = dwell.get(pid)
+        eff = rate.get(pid, 0)
+        rows.append({"acct": parcel[pid][0], "addr": loc[pid][0], "city": loc[pid][1],
+                     "nbhd": (nbhd or "").split("-", 1)[0].strip(), "sqft": dw[0] if dw else 0,
+                     "year": dw[1] if dw else 0, "value": value, "style": dw[2] if dw else "",
+                     "lot": data.num(parcel[pid][1]) * 43560, "taxes": value * 0.35 * eff / 1000 if eff else 0})
+    write_rows(county, rows, sales)
+    # Lorain had no 2026 reappraisal or update, so its tax-year 2025 values carry into 2026 unchanged.
+    data.save_county_year(county, max(int(year), C.VALUE_YEAR))
+
+
 LOADERS = {"franklin-oh": load_franklin, "hamilton-oh": load_hamilton, "summit-oh": load_summit,
            "cuyahoga-oh": load_cuyahoga, "delaware-oh": load_delaware, "fairfield-oh": load_fairfield,
-           "stark-oh": load_stark, "greene-oh": load_greene}
+           "stark-oh": load_stark, "greene-oh": load_greene, "lorain-oh": load_lorain}
