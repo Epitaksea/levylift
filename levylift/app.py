@@ -218,6 +218,22 @@ def home():
     return render_template("index.html", example=chart.example(sales=sales), street=chart.street_svg())
 
 
+def city_slug(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+@app.get("/start")
+@app.get("/start/<slug>")
+def start(slug=None):
+    """The ad landing page: one thing to do, type your address. Not for search engines (see the template)."""
+    city = None
+    if slug:
+        city = next((c for c in C.TARGET_CITIES if city_slug(c) == slug), None)
+        if not city:
+            return redirect(url_for("start", **request.args))
+    return render_template("start.html", city=city)
+
+
 @app.get("/api/suggest")
 def api_suggest():
     return jsonify(suggest(request.args.get("q", "")))
