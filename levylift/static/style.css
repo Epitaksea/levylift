@@ -240,6 +240,7 @@ label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 8px; }
 .status.good { background: var(--lift-wash); color: var(--lift-ink); }
 .savings { font-weight: 800; font-size: clamp(42px, 6vw, 64px); line-height: 1; letter-spacing: -0.035em; color: var(--lift-ink); margin: 4px 0 18px; }
 .lead-strong { font-size: 22px; font-weight: 700; line-height: 1.35; }
+.lead-sub { font-size: 17px; line-height: 1.5; margin: 10px 0 0; }
 .mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; }
 .mini-stats div { background: var(--paper); border-radius: 10px; padding: 12px 14px; }
 .mini-stats b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
