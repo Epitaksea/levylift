@@ -23,14 +23,15 @@ for rnd in range(3):
         lines.append(f"{time.strftime('%H:%M:%S')} {code} {time.time()-t:5.1f}s {p}")
         print(lines[-1], flush=True)
     time.sleep(60)
-checks = [("/start/garfield-heights", "Garfield Heights homeowners", "landing: city page"),
-          ("/start/akron", "Akron homeowners", "landing: akron"),
-          ("/start", "Could your property taxes be lower?", "landing: plain page"),
-          ("/", "only tells you to file when your numbers support", "homepage FAQ updated")]
+checks = [("/cuyahoga-county-ohio/euclid", "Euclid property tax appeal", "city page: euclid"),
+          ("/summit-county-ohio/akron", "Akron property tax appeal", "city page: akron"),
+          ("/fairfield-county-ohio/lancaster", "Lancaster property tax appeal", "city page: fairfield (new city names)"),
+          ("/cuyahoga-county-ohio", "/cuyahoga-county-ohio/euclid", "county guide links cities"),
+          ("/sitemap.xml", "/summit-county-ohio/cuyahoga-falls", "sitemap has city pages")]
 for p, want, name in checks:
     try:
         code, h = get(p)
-        lines.append(f"{name}: {code} {want in h}")
+        lines.append(f"{name}: {code} {want in h}" + (f" ({h.count('county-ohio/')} city links)" if 'sitemap' in p else ""))
     except Exception as e:
         lines.append(f"{name}: {e}")
     print(lines[-1], flush=True)
