@@ -345,4 +345,14 @@ n = len(sent); cl4.get("/check?q=abc"); _time.sleep(0.2)
 expect(len(sent) == n, "very short searches aren't alerts")
 expect(b"123 Nowhere Rd" in cl4.get("/admin?token=test-admin-token").data, "admin page lists missed searches")
 
+# Ad landing pages: address first, one per target city, kept out of search engines.
+cl5 = app.test_client()
+h = cl5.get("/start/garfield-heights").data.decode()
+expect("Garfield Heights homeowners" in h and 'id="q"' in h and "autofocus" in h and 'content="noindex"' in h,
+       "city landing page: address box first, noindex")
+r = cl5.get("/start/nowhere-town?utm_source=meta")
+expect(r.status_code == 302 and "/start" in r.headers["Location"] and "utm_source=meta" in r.headers["Location"],
+       "unknown city falls back to the plain landing page, keeping the ad tags")
+expect(cl5.get("/start").status_code == 200, "plain landing page")
+
 print("ALL PASSED on", store.counts()["backend"])

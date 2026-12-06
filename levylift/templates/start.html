@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ city ~ ' homeowners: ' if city }}Could your property taxes be lower? | Levy Lift{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
+{% block page %}
+<section class="start band-ink" aria-labelledby="start-title">
+  <div class="container start-inner">
+    <p class="pill">{{ city ~ ' homeowners' if city else focus.name ~ ' homeowners' }}{% if focus.code == 'OH' %}: filing is open until {{ focus.deadline }}{% endif %}</p>
+    <h1 id="start-title">Could your property taxes be lower?</h1>
+    <p class="lede">Type your address. We check your {{ C.VALUE_YEAR }} value against what similar homes near you actually sold for. Free, in 10 seconds.</p>
+    <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off">
+      <label for="q" class="sr-only">Your home address</label>
+      <div class="search-row">
+        <input id="q" name="q" type="text" placeholder="{{ '123 Main St, ' ~ city if city else 'Enter your home address' }}" required minlength="3" autofocus
+               role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+        <button class="btn" type="submit">Check my home</button>
+      </div>
+      <ul id="suggest" class="suggest" role="listbox" aria-label="Matching addresses" hidden></ul>
+    </form>
+    <ul class="start-points">
+      <li><b>Free check.</b> No email needed.</li>
+      <li><b>${{ C.PRICE }} flat to appeal.</b> You keep 100% of what you save.</li>
+      {% if C.REFUND_IF_DENIED %}<li><b>Risk-free.</b> If the board doesn't lower your value, you get your ${{ C.PRICE }} back.</li>{% endif %}
+    </ul>
+  </div>
+</section>
+{% endblock %}
