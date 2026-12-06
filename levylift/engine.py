@@ -390,6 +390,8 @@ def raise_risk(a):
         return False
     if a.get("risk") == "own_sale_higher":
         return True
+    if C.OH_RAISE_RISK is None:
+        return False
     return bool(a.get("target")) and a["target"] > a["subject"]["value"] * (1 + C.OH_RAISE_RISK)
 
 
@@ -401,12 +403,14 @@ def condition_offer(a):
     to bring it below the county's value, by enough to be worth filing. Returns None when this doesn't apply, else:
     base: the typical-condition value from the sales; need: the repair total where a complaint starts to make
     sense; per10k: yearly savings for each $10,000 of repairs past that point; ok: whether to offer a packet."""
-    if (not a or a["state"]["code"] != "OH" or a.get("basis") != "sales" or a.get("status") not in ("ok", "borderline")
-            or a.get("risk") or not a.get("target") or a.get("matched") == "wide"):
+    if (not a or a["state"]["code"] != "OH" or a.get("status") not in ("ok", "borderline", "few")
+            or a.get("risk") == "own_sale_higher"):
         return None
     value, rate = a["subject"]["value"], a["rate"]
-    need = math.ceil((max(0.0, a["target"] - value) + MIN_SAVINGS / rate) / 1000) * 1000
-    return {"base": a["target"], "need": need, "per10k": round(10000 * rate, -1), "ok": not raise_risk(a)}
+    # Without enough comparable sales, the county's own value is the starting point.
+    base = a["target"] if a.get("basis") == "sales" and a.get("target") and a.get("median_psf") else value
+    need = math.ceil((max(0.0, base - value) + MIN_SAVINGS / rate) / 1000) * 1000
+    return {"base": base, "need": need, "per10k": round(10000 * rate, -1), "ok": not raise_risk(a)}
 
 
 def condition_request(base, value, rate, repairs):

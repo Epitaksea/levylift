@@ -49,7 +49,7 @@ def fields_for_condition(a, base):
     reason (box 9) depend on the repairs the owner enters, so they're filled in later by with_condition()."""
     f = _common(a)
     f.update(_mode="condition", _value=float(a["subject"]["value"]), _base=float(base), _rate=float(a["rate"]),
-             _median_psf=float(a["median_psf"]), _n=len(a["comps"]), _district=a["county"]["district"],
+             _median_psf=float(a.get("median_psf") or 0), _n=len(a["comps"]), _district=a["county"]["district"],
              _file_sales=float(base) < float(a["subject"]["value"]))
     return f
 

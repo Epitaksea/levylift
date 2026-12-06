@@ -145,19 +145,20 @@ def ensure_packet(order):
     if order.get("packet"):
         return order["packet"]
     a = analyze(order["pid"], fix_from_str(order.get("fix")))
-    if not a or a["status"] in ("few", "unavailable"):
+    if not a or a["status"] == "unavailable" or (a["status"] == "few" and not order_mode(order) and not a.get("thin")):
         app.logger.error("Order %s: couldn't build a packet (status %s)", order["session_id"],
                          a["status"] if a else "missing home")
         return None
     ref = order["session_id"][-8:]
     form = guide = None
     if order_mode(order):
-        if a["state"]["code"] != "OH" or a["basis"] != "sales" or not a.get("median_psf"):
-            app.logger.error("Order %s: condition packet without sales (status %s)", order["session_id"], a["status"])
+        offer = condition_offer(a)
+        if a["state"]["code"] != "OH" or not offer:
+            app.logger.error("Order %s: no condition packet possible (status %s)", order["session_id"], a["status"])
             return None
         a["mode"] = "condition"
         pdf = build(a, order_ref=ref).getvalue()
-        form = json.dumps(dte1.fields_for_condition(a, a["target"]))
+        form = json.dumps(dte1.fields_for_condition(a, offer["base"]))
         # The guide quotes the requested value, which waits for the owner's repairs: it's made at download time.
     else:
         pdf = build(a, order_ref=ref).getvalue()
@@ -180,9 +181,10 @@ def order_form(order):
     if not a or a["state"]["code"] != "OH" or a["status"] in ("few", "unavailable"):
         return None
     if order_mode(order):
-        if a["basis"] != "sales" or not a.get("median_psf"):
+        offer = condition_offer(a)
+        if not offer:
             return None
-        form = json.dumps(dte1.fields_for_condition(a, a["target"]))
+        form = json.dumps(dte1.fields_for_condition(a, offer["base"]))
     else:
         form = json.dumps(dte1.fields_for(a))
     store.save_form(order["session_id"], form)
@@ -307,10 +309,10 @@ def tier(a):
         return None
     if a["status"] == "flag":
         return "strong"
-    if a["status"] == "borderline":
-        return "possible"
-    if a["status"] == "ok" and condition_offer(a) and not a.get("risk"):
-        return "longshot"
+    if a["status"] == "borderline" or (a["status"] == "few" and a.get("thin")):
+        return "possible"  # the sales point lower, but not by enough (or not from close enough) to be sure
+    if condition_offer(a):
+        return "longshot"  # anything else we can't call: the case is built from the home's problems
     return None
 
 
@@ -347,7 +349,7 @@ def result(pid):
     probs = request.args.get("probs") in ("1", "0") and request.args.get("probs") == "1"
     answered = bool(cond) or request.args.get("probs") in ("1", "0")
     cv = condition_view(a, cond, request.args.get("probs")) if answered and a["status"] in ("ok", "borderline") else None
-    if a["status"] == "ok" and tier(a) == "longshot":
+    if tier(a) == "longshot":
         cv = dict(cv or {"kind": "fair", "offer": condition_offer(a)}, buyable=True)
     return render_template("result.html", a=a, s=a["subject"], svg=svg, has_email=unlocked(),
                            just_saved=request.args.get("saved") == "1", cond=cond, probs=probs, answered=answered,
@@ -546,10 +548,11 @@ def filing_kit(token):
         req, savings, capped = condition_request(fields["_base"], fields["_value"], fields["_rate"], repairs)
         if not req:
             left = fields["_base"] - repairs
+            start = (f"Similar homes sold for about ${fields['_base']:,.0f} in typical condition. Less "
+                     if fields["_base"] != fields["_value"] else "Your county value less ")
             return render_template(
                 "message.html", title="We'd skip filing this one", back=True, private_page=True,
-                body=f"Similar homes sold for about ${fields['_base']:,.0f} in typical condition. Less "
-                     f"${repairs:,.0f} of repairs, that's about ${left:,.0f}, "
+                body=start + f"${repairs:,.0f} of repairs is about ${left:,.0f}, "
                      + ("still above" if left >= fields["_value"] else "only a little below")
                      + f" the county's value of ${fields['_value']:,.0f}, so a complaint would save little or nothing. "
                      f"We'd skip filing this year. Email {C.CONTACT_EMAIL} and we'll refund your ${C.PRICE}. If you "

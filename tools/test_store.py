@@ -225,9 +225,9 @@ st_ = {k: engine.analyze(k)["status"] for k in (ok_id, far_id, bd_id, fl_id)}
 expect(st_ == {ok_id: "ok", far_id: "ok", bd_id: "borderline", fl_id: "flag"}, f"Ohio test homes ({st_})")
 o = engine.condition_offer(engine.analyze(ok_id))
 expect(o and o["base"] == 300000 and o["need"] == 29000 and o["ok"], f"break-even repairs worked out ({o})")
-expect(engine.raise_risk(engine.analyze(far_id)) and not engine.raise_risk(engine.analyze(ok_id)), "sales 10%+ above the value: raise risk")
+expect(not engine.raise_risk(engine.analyze(far_id)), "sales above the value alone no longer block a sale")
 from app import tier  # noqa: E402
-expect([tier(engine.analyze(k)) for k in (fl_id, bd_id, ok_id, far_id)] == ["strong", "possible", "longshot", None], "buy tiers")
+expect([tier(engine.analyze(k)) for k in (fl_id, bd_id, ok_id, far_id)] == ["strong", "possible", "longshot", "longshot"], "buy tiers")
 expect(engine.condition_offer(engine.analyze(fl_id)) is None, "flagged homes keep the usual packet")
 cl3 = app.test_client()
 h = cl3.get(f"/home/{ok_id}?cond=dated&probs=1").data.decode()
@@ -235,13 +235,12 @@ expect("Get my condition packet" in h and "$29,000" in h and "Long shot" not in 
 h = cl3.get(f"/home/{ok_id}").data.decode()
 expect("Get my condition packet" in h, "everyone can buy: a fair home gets the long-shot packet without answering")
 h = cl3.get(f"/home/{far_id}?cond=dated&probs=1").data.decode()
-expect("Don't file on this one" in h and "Get my" not in h, "sales well above the value: no packet, raise warning")
+expect("Get my condition packet" in h and "more than your county value" in h, "sales well above: can buy, with the numbers shown")
 h = cl3.get(f"/home/{bd_id}").data.decode()
 expect("Possible case" not in h and "Get my packet" in h, "borderline: the sales packet, no label")
 h = cl3.get(f"/home/{fl_id}").data.decode()
 expect("Best odds" in h and "board doesn't lower your value" in h, "flagged: best odds, refund if denied")
-expect(cl3.post(f"/checkout/{far_id}", data={"mode": "condition", "probs": "1"}).status_code == 404, "server refuses where filing could raise the value")
-expect(cl3.post(f"/checkout/{far_id}").status_code == 404, "no sales packet there either")
+expect(cl3.post(f"/checkout/{far_id}").status_code == 404, "no sales packet where the sales say fair")
 expect(cl3.post(f"/checkout/{ok_id}").status_code == 404, "a fair home gets the condition packet, not the sales one")
 expect(cl3.post(f"/checkout/{fl_id}", data={"mode": "condition", "probs": "1"}).status_code == 404, "flagged homes buy the usual packet")
 r = cl3.post(f"/checkout/{ok_id}", data={"mode": "condition", "probs": "1", "cond": "dated"})
@@ -299,6 +298,25 @@ r = cl3.post(f"/checkout/{fl_id}")
 expect(r.status_code == 302, "flagged Ohio home still buys the usual packet")
 fo = store.get_order(re.search(r"session_id=([\w]+)", r.headers["Location"]).group(1))
 expect(order_mode(fo) == "" and json.loads(fo["form"]).get("ColumnARow1") and fo.get("guide"), "usual packet unchanged")
+
+# Unknown cases can buy; only a likely raise (the owner paid more than the value) can't.
+data.save_homes("fairfield-oh", [
+    data.home_row("LONE", "9 Lonely Rd", "Lancaster", "NOSALES", 1500, 1990, 200000, cls="RANCH"),
+    data.home_row("PAID", "8 Paid More Ln", "Lancaster", "NOSALES", 1500, 1990, 200000, cls="RANCH",
+                  sale_price=260000, sale_date="2025-06-01", sale_adj=260000)])
+lone, paid = engine.analyze("fairfield-oh-LONE"), engine.analyze("fairfield-oh-PAID")
+expect(lone["status"] == "few" and tier(lone) == "longshot" and engine.condition_offer(lone)["base"] == 200000,
+       f"too few sales: can buy, starting from the county value ({lone['status']}, {tier(lone)})")
+expect(engine.raise_risk(paid) and tier(paid) is None, f"owner paid more: don't file ({paid.get('risk')}, {tier(paid)})")
+h = cl3.get("/home/fairfield-oh-LONE").data.decode()
+expect("Get my condition packet" in h and "worked out from the repairs" in h, "few-sales page shows the condition packet")
+expect(cl3.post("/checkout/fairfield-oh-PAID", data={"mode": "condition"}).status_code == 404, "server refuses where the owner paid more")
+r = cl3.post("/checkout/fairfield-oh-LONE", data={"mode": "condition"})
+ltok = re.search(r'/packet/([^"/]+)/kit', cl3.get(r.headers["Location"]).data.decode()).group(1)
+r = cl3.post(f"/packet/{ltok}/kit", data=dict(base_form, i_roof="1", c_roof="25000"), content_type="multipart/form-data")
+expect(r.status_code == 200 and _R(BytesIO(r.data)).get_fields()["ColumnARow1"].get("/V") == "$175,000",
+       "few-sales kit: county value less repairs")
+expect(cl3.get(f"/packet/{ltok}/guide").status_code == 200, "few-sales guide builds")
 
 # Searches we can't match are saved (with where the visitor came from) and emailed to the owner.
 import mailer as _mailer  # noqa: E402

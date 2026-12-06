@@ -186,21 +186,25 @@
       <div class="panel">
         <span class="status">Not enough data</span>
         {% if a.thin %}
-        <p class="lead-strong">Your value is higher than recent sales nearby, but there weren't enough sales of homes like yours in your own neighborhood to be confident.</p>
-        <p class="fine">Ohio generally gives you one complaint per three-year cycle, so we don't sell a packet on thin evidence. A licensed appraiser's report as of January 1 is the strongest evidence in a case like this.</p>
+        <p class="lead-strong">Your value is {{ (a.pct * 100)|round|int }}% higher than what similar homes sold for nearby. The closest sales came from outside your own neighborhood.</p>
+        <p class="fine">Ohio generally gives you one complaint per three-year cycle. A licensed appraiser's report as of January 1 is the strongest extra evidence in a case like this.</p>
         {% elif sales %}
-        <p class="lead-strong">We found {{ a.comps|length }} recent sales of similar homes. We need at least {{ C.OH_MIN_SALES }} for a fair comparison.</p>
-        <p class="fine">This happens with unusual homes and neighborhoods with few sales. We won't sell a packet without enough evidence. A licensed appraiser's report as of January 1 is the other strong evidence in Ohio.</p>
+        <p class="lead-strong">We found {{ a.comps|length }} recent sales of homes like yours nearby, too few to compare your value against.</p>
+        <p class="fine">This happens with unusual homes and neighborhoods with few sales. Your case can still come from your home's problems, or from a licensed appraiser's report as of January 1.</p>
         {% else %}
         <p class="lead-strong">We found {{ a.comps|length }} similar homes. We need at least {{ C.MIN_COMPS }} for a fair comparison.</p>
         <p class="fine">This happens with unusual homes and small neighborhoods. We won't sell a packet without enough evidence.</p>
         {% endif %}
       </div>
+      {% if tier == 'possible' %}{% include "_sales_buy.html" %}
+      {% elif tier == 'longshot' %}{% include "_condition_buy.html" %}
+      {% else %}
       <aside class="panel">
         <h2>Want to hear if that changes?</h2>
         {% include "_remind.html" %}
-      </aside>
+      </aside>{% endif %}
     </div>
+    {% if tier %}<div class="panel slim remind-panel">{% include "_remind.html" %}</div>{% endif %}
   {% endif %}
   </div>
 </section>

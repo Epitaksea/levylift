@@ -254,7 +254,7 @@ def files_sales(a):
     """Whether a condition complaint files the sales. Only when they sit below the county's value (borderline):
     when similar homes sold for more than the county's value, filing them would hand the board a reason to raise
     it, so the request is worked out from them but argued on the repairs alone."""
-    return a.get("file_sales", a["target"] < a["subject"]["value"])
+    return a.get("file_sales", bool(a.get("target") and a.get("median_psf")) and a["target"] < a["subject"]["value"])
 
 
 def condition_script(a):
@@ -302,7 +302,7 @@ def condition_script(a):
          "Answer honestly. If you've remodeled or added anything, say so: the board can find out, and hiding it "
          "hurts your credibility."),
     ]
-    if not files_sales(a):
+    if not files_sales(a) and a.get("target") and a.get("median_psf") and a["target"] > s["value"]:
         qa.append(("Why aren't you asking for the full cost of the repairs?",
                    f"Answer honestly: \"Similar homes nearby sold for about {money(a['target'])} in typical condition, "
                    f"more than the county's value. My request takes the repairs off what those homes sold for, so it "
@@ -442,9 +442,11 @@ def build_ohio(a, order_ref="", part="evidence"):
     if s.get("record"):
         facts.append(["Source", f"Owner's notice (county record {money(s['record']['value'])}, "
                                 f"{s['record']['sqft']:,.0f} sq ft)"])
-    if cond:
+    if cond and a.get("target") and a.get("median_psf"):
         facts.append(["Value in typical condition", f"{money(a['target'])}, from the sales below"])
         facts.append(["Requested value", f"{money(a['target'])} less documented repairs (condition pages)"])
+    elif cond:
+        facts.append(["Requested value", "The county value less documented repairs (condition pages)"])
     else:
         facts.append(["Requested value", money(a["target"])])
     t = Table(facts, colWidths=[2.0 * inch, 5.0 * inch])
@@ -525,11 +527,9 @@ def build_ohio_guide(a, order_ref=""):
                  "<b>\"what you file\"</b>: your filled-in complaint form (DTE 1), "
                  + ("the sales evidence and " if files_sales(a) else "") + "your condition pages. " + (
                      f"You're asking the board to lower your value from {money(s['value'])} to "
-                     f"{money(ask['requested'])}: what similar homes sold for, {money(a['target'])}, less "
-                     f"{money(ask['repairs'])} of repairs." if ask.get("requested") else
-                     f"You're asking the board to lower your value from {money(s['value'])} to what similar homes "
-                     f"sold for, {money(a['target'])}, less the repairs you documented. The exact figure is on "
-                     f"your form."))
+                     f"{money(ask['requested'])}, after {money(ask['repairs'])} of repairs." if ask.get("requested")
+                     else f"You're asking the board to lower your value from {money(s['value'])}, taking off the "
+                          f"repairs you documented. The exact figure is on your form."))
     else:
         intro = (f"<b>Filing takes about 10 minutes.</b> Everything the board needs is in the other PDF, "
                  f"<b>\"what you file\"</b>: your filled-in complaint form (DTE 1), your evidence, and your "
