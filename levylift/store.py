@@ -90,6 +90,8 @@ def _schema(c):
                   label text, viewed integer, form text, guide {blob})""")
     c.execute("""create table if not exists leads(email text, pid text, area text, kind text,
                  created timestamp default current_timestamp)""")
+    c.execute("""create table if not exists misses(query text, state text, city text, source text,
+                 created timestamp default current_timestamp)""")
     if PG:  # tables made before a column existed
         c.execute("alter table orders add column if not exists form text")
         c.execute("alter table orders add column if not exists guide bytea")
@@ -158,6 +160,23 @@ def counts():
     o = _run("select count(*) as n from orders", fetch=True)[0]["n"]
     l = _run("select count(*) as n from leads", fetch=True)[0]["n"]
     return {"backend": "postgres" if PG else "sqlite", "orders": o, "leads": l}
+
+
+def save_miss(query, state, city, source):
+    """An address someone searched that we don't have: where people (and the ads) are sending us."""
+    _run("insert into misses(query, state, city, source) values (?, ?, ?, ?)",
+         (query[:200], state or "", city or "", source[:200]))
+
+
+def misses_today():
+    q = ("select count(*) as n from misses where created >= now() - interval '1 day'" if PG else
+         "select count(*) as n from misses where created >= datetime('now', '-1 day')")
+    return _run(q, fetch=True)[0]["n"]
+
+
+def recent_misses(limit=100):
+    return _run(f"select query, state, city, source, created from misses order by created desc limit {int(limit)}",
+                fetch=True)
 
 
 def recent_leads(limit=200):

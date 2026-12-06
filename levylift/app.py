@@ -3,12 +3,14 @@ import hashlib
 import json
 import re
 import secrets
+import threading
 from datetime import datetime
 from io import BytesIO
 from urllib.parse import urlencode
 
 from flask import (Flask, abort, flash, jsonify, make_response, redirect, render_template, request, send_file,
                    url_for, Response)
+from markupsafe import escape
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 import chart
@@ -230,9 +232,63 @@ def check():
         return redirect(url_for("result", pid=matches[0]["id"]))
     z = re.search(r"\b(\d{5})(?:-\d{4})?\s*$", q)
     known = covered_city(state, city, z.group(1) if z else None) if not matches and state != "other" else None
+    if not matches and len(q) >= 6:
+        note_miss(q, state, city)
     return render_template("choose.html", q=q, matches=matches, hint_state=C.STATES.get(state),
                            hint_city=city.title() if city else None, elsewhere=elsewhere,
                            other_state=state == "other", known=known), (200 if matches else 404)
+
+
+SOURCE_KEYS = ("utm_source", "utm_medium", "utm_campaign", "gclid", "fbclid")
+
+
+@app.before_request
+def remember_source():
+    """Note where a visitor first came from (an ad click carries gclid/fbclid/utm tags), for the miss alerts."""
+    if request.method == "GET" and any(k in request.args for k in SOURCE_KEYS) and not request.cookies.get("ll_src"):
+        tags = {k: request.args[k][:60] for k in SOURCE_KEYS if k in request.args}
+        if "gclid" in tags:
+            tags["gclid"] = "yes"  # the click id itself isn't useful here
+        if "fbclid" in tags:
+            tags["fbclid"] = "yes"
+        request.environ["ll_src"] = "&".join(f"{k}={v}" for k, v in tags.items())
+
+
+@app.after_request
+def keep_source(resp):
+    src = request.environ.get("ll_src")
+    if src:
+        resp.set_cookie("ll_src", src, max_age=30 * 86400, httponly=True, samesite="Lax", secure=not app.debug)
+    return resp
+
+
+def visitor_source():
+    src = request.cookies.get("ll_src") or request.environ.get("ll_src") or ""
+    if not src:
+        ref = request.referrer or ""
+        src = "" if not ref or "levylift.com" in ref else "referrer=" + ref[:120]
+    return src or "direct"
+
+
+def note_miss(q, state, city):
+    """Save a search we couldn't match, and email the owner (capped per day), without slowing the page."""
+    src = visitor_source()
+    try:
+        store.save_miss(q, state, city, src)
+        send = mailer.enabled() and C.ALERT_EMAIL and store.misses_today() <= C.MISS_ALERTS_PER_DAY
+    except Exception:
+        app.logger.exception("Couldn't save a missed search")
+        return
+    if not send:
+        return
+    where = ", ".join(x for x in ((city or "").title(), C.STATES.get(state, {}).get("name", "")) if x) or "unknown area"
+    text = (f"Someone searched an address we don't have.\n\nThey typed: {q}\nArea: {where}\nCame from: {src}\n\n"
+            f"All misses: {C.BASE_URL}/admin (with your token)")
+    html = (f"<p>Someone searched an address we don't have.</p><p><b>They typed:</b> {escape(q)}<br>"
+            f"<b>Area:</b> {escape(where)}<br><b>Came from:</b> {escape(src)}</p>"
+            f"<p style='color:#55666F;font-size:13px'>Every miss is listed on your admin page.</p>")
+    threading.Thread(target=mailer.send, args=(C.ALERT_EMAIL, f"Address not found: {q[:60]}", html, text),
+                     daemon=True).start()
 
 
 CONDITION = {"updated": "Updated or remodeled", "average": "About average", "dated": "Dated or needs work"}
@@ -662,6 +718,7 @@ def admin():
         o["link"] = C.BASE_URL + url_for("packet", token=signer.dumps({"sid": o["session_id"]}))
     return render_template("admin.html", orders=orders, email=email, token=request.args["token"],
                            counts=store.counts(), leads=store.recent_leads(50) if not email else [],
+                           misses=store.recent_misses(100) if not email else [],
                            private_page=True)  # no ad pixel: the URL holds the token and buyer emails
 
 

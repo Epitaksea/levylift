@@ -191,5 +191,7 @@ STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
 META_PIXEL_ID = os.getenv("META_PIXEL_ID", "")
 GOOGLE_TAG_ID = os.getenv("GOOGLE_TAG_ID", "GTM-WG6ZFHMK")  # Google Ads tag; set to "" to turn off
 CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "hello@levylift.com")
+ALERT_EMAIL = os.getenv("ALERT_EMAIL", CONTACT_EMAIL)  # where "address not found" alerts go
+MISS_ALERTS_PER_DAY = 25  # at most this many alert emails a day (every miss is still saved)
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")  # opens /admin, the owner's order and signup lookup
 DEMO_MODE = os.getenv("DEMO_MODE") == "1"  # skips payment. Never turn on in production.
