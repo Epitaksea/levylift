@@ -564,7 +564,9 @@ def build_ohio_guide(a, order_ref=""):
         step(2, "Sign it (1 minute)",
              ["Sign and date the form where it says <b>Complainant or agent</b>, and print your name under it."
               + (" Cuyahoga County only: a mailed form must be signed in front of a notary, so file online "
-                 "instead (step 3)." if county["slug"] == "cuyahoga-oh" else "")]),
+                 "instead (step 3)." if county["slug"] == "cuyahoga-oh" else
+                 " Lorain County requires the form to be signed in front of a notary: banks and UPS stores usually "
+                 "have one, often free." if county["slug"] == "lorain-oh" else "")]),
         step(3, f"Send it by {esc(deadline)} (5 minutes)",
              [esc(how.get("send") or county.get("filing", "")),
               ("Send all pages: the form and the condition pages. " if cond and not files_sales(a) else
