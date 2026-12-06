@@ -88,7 +88,7 @@
     <div class="verdict">
       <div class="panel">
         <span class="status warn">Borderline: {{ (a.pct * 100)|round|int }}% above recent sales</span>
-        <p class="lead-strong">Your value is a bit higher than what similar homes sold for. That's a possible case, not a sure one.</p>
+        <p class="lead-strong">Your value is {{ (a.pct * 100)|round|int }}% higher than what similar homes sold for.</p>
         {% include "_condition_q.html" %}
         {% if svg %}{{ svg|safe }}{% endif %}
         <div class="mini-stats">

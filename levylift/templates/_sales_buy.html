@@ -4,7 +4,7 @@
   <div class="buy-head">
     {{ packet_thumb() }}
     <div>
-      {% if tier == 'possible' %}<span class="tier possible">Possible case</span>{% elif tier == 'strong' %}<span class="tier strong">Best odds: the sales back you up</span>{% endif %}
+      {% if tier == 'strong' %}<span class="tier strong">Best odds: the sales back you up</span>{% endif %}
       <h2 id="buy-title">Your evidence packet</h2>
       <p class="price">${{ C.PRICE }}</p>
       <p class="fine">One time. You file it yourself.</p>
@@ -35,7 +35,7 @@
     <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}">Get my packet for ${{ C.PRICE }}</button>
   </form>
   <p class="fine center">Secure checkout by Stripe.{% if C.REFUND_IF_DENIED %} If the board doesn't lower your value, email us and we'll refund your ${{ C.PRICE }}.{% elif C.GUARANTEE %} No refund if you file and the board turns you down.{% endif %}</p>
-  {% if tier == 'possible' %}<p class="fine">Your value is only {{ (a.pct * 100)|round|int }}% above these sales, so this could go either way at a hearing. Repairs the county doesn't know about make it stronger.</p>{% endif %}
+  
   {% if a.county.sales_note %}<p class="fine">{{ a.county.sales_note }}</p>{% endif %}
   {% if st.code == 'OH' %}<p class="fine">Ohio generally allows one complaint per property every three years, and the board can raise a value as well as lower it. Look over the sales in your packet before you file.</p>{% endif %}
 </aside>

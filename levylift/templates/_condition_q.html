@@ -33,7 +33,7 @@
       {% elif cv and cv.kind == 'toofar' %}<b>Even so, we'd steer clear.</b> Similar homes sold for well above the county's {{ s.value|usd }}, so a complaint is more likely to raise your value than lower it. If your home really needs major repairs, a licensed appraiser's report as of January 1 is the safer way to show it.
       {% elif cv and cv.kind == 'dated' %}<b>Dated finishes alone rarely move a board.</b> The county expects an older home to have an older kitchen and baths. If something is actually broken or failing, like the roof, the basement or the furnace, answer Yes above.
       {% elif cv and cv.kind == 'generic' %}<b>You may still have a case the sales can't show.</b> The county assumes typical condition, so problems you can document with dated photos and written repair estimates can justify a lower value. <a href="/guides/ohio-property-tax-appeal-evidence">What evidence wins</a>.
-      {% elif cv and cv.buyable %}<b>Then the sales say your value is fair.</b> A complaint would be a long shot. You can still get the packet: if the problems you enter don't make a case, it tells you not to file and you get your money back.
+      {% elif cv and cv.buyable %}You can still get the packet: if the problems you enter don't make a case, it tells you not to file and you get your money back.
       {% else %}<b>Then your value is probably fair.</b> We'd skip filing this year and check again when values change.{% endif %}
     {% endif %}
   </div>
