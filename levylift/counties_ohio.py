@@ -341,6 +341,12 @@ def summit_urls():
     return urls
 
 
+# Summit's parcel file cuts city names at 11 characters.
+SUMMIT_CITY = {"Cuyahoga Fa": "Cuyahoga Falls", "Munroe Fall": "Munroe Falls", "North Canto": "North Canton",
+               "Canal Fulto": "Canal Fulton", "Marshallvil": "Marshallville", "New Frankli": "New Franklin",
+               "Coventry To": "Coventry Township", "Boston Heig": "Boston Heights", "E Barberton": "Barberton"}
+
+
 def zip_csv_rows(path):
     z = zipfile.ZipFile(path)
     with z.open(z.namelist()[0]) as f:
@@ -409,6 +415,7 @@ def load_summit():
                 continue
             # The parcel file's city is in UDATE1 and its ZIP in USER2 (ZIPCD holds something else).
             city = (p.get("UDATE1") or "").strip()
+            city = SUMMIT_CITY.get(data.nice(city), city)
             if not re.fullmatch(r"[A-Za-z .'-]{3,}", city):
                 zc = (p.get("USER2") or "")[:5]
                 city = zip_city[zc].most_common(1)[0][0] if zip_city.get(zc) else ""
@@ -571,7 +578,8 @@ FAIRFIELD = "https://services2.arcgis.com/L7YSCDUQyC7Biss6/arcgis/rest/services/
 
 
 def load_fairfield():
-    fields = ["FID", "PARID", "ADRNO", "ADRDIR", "ADRSTR", "ADRSUF", "ADRSUF2", "MCITYNAME", "MSTATECODE", "LUC", "NBHD",
+    fields = ["FID", "PARID", "ADRNO", "ADRDIR", "ADRSTR", "ADRSUF", "ADRSUF2", "PADDR1", "MADDR1", "MCITYNAME",
+              "MSTATECODE", "MZIP1", "LUC", "NBHD",
               "STYLE", "SFLA", "YRBLT", "SALEDT", "PRICE", "SALEVAL", "SALETYPE", "APPRVAL", "ACRES"]
     raw = list(arcgis_rows(FAIRFIELD, "LUC IN ('510','511')", fields, oid="FID"))
     print(f"  {len(raw):,} single-family parcels")
