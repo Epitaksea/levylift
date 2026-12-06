@@ -96,7 +96,7 @@ def statement(label, parcel, ask):
                     f"estimates. I request that the market value as of January 1, {VALUE_YEAR} be set at "
                     f"{money(ask['requested'])}, a reduction of {money(ask['value'] - ask['requested'])}, well under the "
                     f"cost of those repairs.")
-    s += ("Recent valid sales of comparable homes, listed in this packet, support "
+    s += ("Recent sales of comparable homes, listed in this packet, support "
          f"{money(ask['base'])} for a home like this in typical condition. This home is not in typical condition: it "
          f"needs {money(ask['repairs'])} of repairs, documented on this page with photos and estimates. ")
     if ask.get("capped"):
@@ -125,7 +125,7 @@ def build(label, parcel, issues, photos, ai=None, ask=None):
         rows = [["Condition problem", "Owner's notes", "Repair estimate"]]
         total = 0
         for _, text, note, cost in issues:
-            rows.append([P(esc(text), S["body"]), P(esc(note or ""), S["body"]), money(cost) if cost else ""])
+            rows.append([P(esc(text), S["body"]), P(esc(note or ""), S["body"]), money(cost) if cost else "Not estimated yet"])
             total += cost or 0
         if total:
             rows.append([P("<b>Total estimated repairs</b>", S["body"]), "", money(total)])
@@ -231,6 +231,10 @@ def from_request(form, files, label, parcel, ask=None):
     """Build the PDF from the order page's form, using the descriptions exactly as the owner left them.
     Returns (pdf_bytes, error_message)."""
     issues = _issues(form)
+    blank = [text for _, text, note, _ in issues if len(note) < 5]
+    if blank:  # a checked box with nothing written is no evidence: the board needs to know what's wrong
+        return None, ("Describe each problem you checked, like how old it is and what's wrong: "
+                      + "; ".join(t.split(",")[0].split(" or ")[0].lower() for t in blank) + ".")
     photos, bad = _photos(files, form.getlist("caption"))
     if not issues and not photos:
         return None, BAD_PHOTOS.format(n=bad) if bad else "Check at least one problem or add a photo."

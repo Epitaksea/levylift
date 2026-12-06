@@ -61,7 +61,7 @@ def with_condition(fields, requested, repairs, capped=False):
     f["ColumnARow1"] = _money(requested)
     f["ColumnCRow1"] = "-" + _money(value - requested)
     if f.get("_file_sales"):
-        why = (f"Recent valid sales of comparable homes support {_money(base)} for a home in typical condition "
+        why = (f"Recent sales of comparable homes support {_money(base)} for a home in typical condition "
                f"(adjusted to 1/1/{VALUE_YEAR}). This home needs {_money(repairs)} of documented repairs that value "
                f"doesn't reflect")
         why += (f"; the requested value is held to {_money(requested)}." if capped
@@ -94,7 +94,8 @@ def fields_for(a):
         f["and sale price"] = f"{own['price']:,.0f}"
     else:
         n, med = len(a["comps"]), a["median_psf"]
-        why = (f"{n} recent valid, arm's-length sales of comparable homes sold for a median of ${med:,.0f}/sq ft "
+        kind = "recorded" if a["county"].get("sales_note") else "valid, arm's-length"
+        why = (f"{n} recent {kind} sales of comparable homes sold for a median of ${med:,.0f}/sq ft "
                f"(adjusted to 1/1/{VALUE_YEAR}). ")
         if a.get("target_basis") == "conservative":
             why += f"Requested value uses a conservative ${a['target_psf']:,.0f}/sq ft "
