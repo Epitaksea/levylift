@@ -77,6 +77,17 @@ COUNTY_2026 = {
     "delaware-oh": {"what": "Delaware County's last full reappraisal was in 2023, and its triennial update falls in 2026. "
                             "The next full reappraisal has moved to 2030.",
                     "source": SCHEDULE},
+    "greene-oh": {"what": "Greene County completed its six-yearly full reappraisal for tax year 2026, so most "
+                          "homes have a new value. The new values show up on the tax bills mailed in early 2027.",
+                  "source": SCHEDULE},
+    "stark-oh": {"what": "Stark County had no reappraisal or update for tax year 2026, so most values carry over from "
+                         "2025. If you already filed a complaint since the last update, you can only file again if one of "
+                         "the exceptions applies.",
+                 "source": SCHEDULE},
+    "lorain-oh": {"what": "Lorain County had no reappraisal or update for tax year 2026, so most values carry over from "
+                          "2025. If you already filed a complaint since the last update, you can only file again if one of "
+                          "the exceptions applies.",
+                  "source": SCHEDULE},
     "fairfield-oh": {"what": "Fairfield County completed a full reappraisal for tax year 2025, so most tax-year 2026 values "
                              "carry over. If you already filed a complaint about the 2025 values, you can only file again "
                              "if one of the exceptions applies.",
