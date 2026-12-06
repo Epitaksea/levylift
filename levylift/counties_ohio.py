@@ -73,10 +73,12 @@ def iso(d):
     m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", d)
     if m:
         return m.group(0)
-    m = re.match(r"^(\d{1,2})-([A-Za-z]{3})-(\d{4})", d)  # 30-DEC-2010
+    m = re.match(r"^(\d{1,2})-([A-Za-z]{3})-(\d{4}|\d{2})\b", d)  # 30-DEC-2010, 18-DEC-09
     months = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
     if m and m.group(2).upper() in months:
-        return f"{m.group(3)}-{months.index(m.group(2).upper()) + 1:02d}-{int(m.group(1)):02d}"
+        y = int(m.group(3))
+        y = y if y > 100 else (2000 + y if y <= 60 else 1900 + y)
+        return f"{y}-{months.index(m.group(2).upper()) + 1:02d}-{int(m.group(1)):02d}"
     return ""
 
 
@@ -612,5 +614,110 @@ def load_fairfield():
     write_rows("fairfield-oh", rows, sales)
 
 
+# Stark County (Canton): the auditor's full CAMA export, one zip of CSV tables.
+STARK = "https://scwebnet.starkcountyohio.gov/cama_public/cama_data_stark_oh.zip"
+STARK_CITIES = ["NORTH CANTON", "EAST CANTON", "EAST SPARTA", "CANAL FULTON", "BEACH CITY", "NORTH LAWRENCE",
+                "MEYERS LAKE", "HILLS AND DALES", "CANTON", "MASSILLON", "ALLIANCE", "LOUISVILLE", "HARTVILLE",
+                "UNIONTOWN", "NAVARRE", "BELOIT", "BREWSTER", "MAGNOLIA", "MINERVA", "WAYNESBURG", "WILMOT",
+                "HOMEWORTH", "LIMAVILLE", "GREENTOWN", "PARIS", "ROBERTSVILLE", "MAXIMO", "STRASBURG", "SEBRING",
+                "DALTON", "MOGADORE", "BOLIVAR", "DUNDEE", "HOMEWORTH", "MALVERN", "WINESBURG"]
+
+
+def stark_address(situs):
+    """' 430 BELDEN AVE SE CANTON OH 44707 ' -> ('430 BELDEN AVE SE', 'CANTON')."""
+    s = re.sub(r"\s+", " ", situs or "").strip()
+    s = re.sub(r"\s+OH(\s+\d{5}(-\d{4})?)?$", "", s)
+    for c in sorted(STARK_CITIES, key=len, reverse=True):
+        if s.endswith(" " + c):
+            return s[: -len(c) - 1].strip(), c
+    return s, ""
+
+
+def load_stark():
+    county = "stark-oh"
+    z = zipfile.ZipFile(fetch("stark_cama", STARK))
+
+    def rows(name):
+        with z.open(name) as f:
+            yield from csv.DictReader(io.TextIOWrapper(f, encoding="latin-1", newline=""))
+
+    dwell = {}
+    for r in rows("SC_EXP_BLDG_RES.csv"):
+        if r["ROLL_TYPE"] != "RP_OH" or r["TAX_YEAR"] != str(C.VALUE_YEAR):
+            continue
+        p = r["PARCEL_ID"]
+        dwell[p] = None if p in dwell else (data.num(r["LIVING_AREA_SQ_FT"]), data.num(r["ACT_YR_BUILT"]),
+                                            (r["BLDG_TYPE"] or "").split("-", 1)[-1].strip())
+    print(f"  {len(dwell):,} parcels with a dwelling record")
+    desc, sales = collections.Counter(), {}
+    for r in rows("SC_EXP_TRANSFERS.csv"):
+        d, price = iso(r["TRANSFER_DATE"]), data.num(r["STATED_VALUE"])
+        code = (r["SALE_DESC"] or "").upper()
+        if not in_window(d) or price < 20000:
+            continue
+        desc[code] += 1
+        valid = code.startswith("Q") or (("QUALIFIED" in code or "VALID" in code) and "UNQUALIFIED" not in code
+                                         and "INVALID" not in code)
+        if valid and data.num(r["NUMBER_OF_PARCELS"]) <= 1 and (r["PARCEL_ID"] not in sales or d > sales[r["PARCEL_ID"]][1]):
+            sales[r["PARCEL_ID"]] = (price, d)
+    print("  sale codes in the window:", desc.most_common(12))
+    print(f"  {len(sales):,} qualified sales in the window")
+    out, seen = [], set()
+    for r in rows("SC_EXP_BASE.csv"):
+        if r["ROLL_TYPE"] != "RP_OH" or r["TAX_YEAR"] != str(C.VALUE_YEAR) or r["USE_CODE"] not in SINGLE_FAMILY:
+            continue
+        p = r["PARCEL_ID"]
+        if p in seen:
+            continue
+        seen.add(p)
+        dw = dwell.get(p)
+        addr, city = stark_address(r["SITUS_ADDRESS"])
+        eff = data.num(r["EFFECTIVE_RATE"])  # mills on the 35% assessed value
+        value = data.num(r["MKT_TOTAL_VAL"])
+        out.append({"acct": p, "addr": addr, "city": city, "nbhd": (r["NBHD_ID"] or "").strip(),
+                    "sqft": dw[0] if dw else 0, "year": dw[1] if dw else 0, "value": value,
+                    "style": dw[2] if dw else "", "lot": data.num(r["TOTAL_ACRES"]) * 43560,
+                    "taxes": value * 0.35 * eff / 1000 if eff else 0})
+    print(f"  {len(out):,} single-family parcels")
+    write_rows(county, out, sales)
+    data.save_county_year(county, C.VALUE_YEAR)
+
+
+# Greene County (Beavercreek, Fairborn, Xenia): the auditor's parcel layer carries the whole CAMA record.
+GREENE = "https://gis.greenecountyohio.gov/webgis2/rest/services/OpenData/OpenData/MapServer/1"
+
+
+def load_greene():
+    fields = ["OBJECTID", "Tax_Year", "Parcel_Id", "Property_Address", "Property_City_St_Zip", "Neighborhood",
+              "Living_Area", "Year_Built", "Style", "Sale_Date", "Sale_Price", "Valid_Sale", "Appraised_Total",
+              "Total_Taxes", "Acres", "Land_Use_Code", "Card"]
+    raw = list(arcgis_rows(GREENE, "Land_Use_Code IN ('510','511')", fields, oid="OBJECTID"))
+    years = collections.Counter(r.get("Tax_Year") for r in raw)
+    print(f"  {len(raw):,} single-family parcels; tax years {years.most_common(3)}; "
+          f"valid-sale codes {collections.Counter(r.get('Valid_Sale') for r in raw).most_common(5)}")
+    rows, sales, seen = [], {}, set()
+    for r in raw:
+        p = r["Parcel_Id"]
+        if p in seen:
+            continue
+        seen.add(p)
+        csz = (r.get("Property_City_St_Zip") or "").strip()
+        city = re.sub(r"\s+OH(IO)?\s*\d{0,5}(-\d{4})?$", "", csz).strip()
+        value = data.num(r.get("Appraised_Total"))
+        rows.append({"acct": p, "addr": (r.get("Property_Address") or "").strip(), "city": city,
+                     "nbhd": (r.get("Neighborhood") or "").strip(), "sqft": data.num(r.get("Living_Area")),
+                     "year": data.num(r.get("Year_Built")), "value": value, "style": (r.get("Style") or "").strip(),
+                     "lot": data.num(r.get("Acres")) * 43560, "taxes": data.num(r.get("Total_Taxes"))})
+        price, d = data.num(r.get("Sale_Price")), ms_date(r.get("Sale_Date"))
+        if str(r.get("Valid_Sale")) == "1" and price >= 20000 and in_window(d):
+            sales[p] = (price, d)
+    print(f"  {len(sales):,} valid sales in the window")
+    write_rows("greene-oh", rows, sales)
+    year = years.most_common(1)[0][0] if years else None
+    if year:
+        data.save_county_year("greene-oh", int(year))
+
+
 LOADERS = {"franklin-oh": load_franklin, "hamilton-oh": load_hamilton, "summit-oh": load_summit,
-           "cuyahoga-oh": load_cuyahoga, "delaware-oh": load_delaware, "fairfield-oh": load_fairfield}
+           "cuyahoga-oh": load_cuyahoga, "delaware-oh": load_delaware, "fairfield-oh": load_fairfield,
+           "stark-oh": load_stark, "greene-oh": load_greene}

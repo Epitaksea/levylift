@@ -129,6 +129,21 @@ COUNTIES = {
                      "filing": "Fairfield County takes complaints by email at boardofrevision@fairfieldcountyohio.gov, "
                                "by mail (postmarked by March 31) or in person at 108 N High St, Lancaster.",
                      "bor_url": "https://www.co.fairfield.oh.us/auditor/fc-board-of-revision.html"},
+    "stark-oh": {"name": "Stark County", "state": "OH", "city": "Canton",
+                 "district": "Stark County Auditor", "board": "Stark County Board of Revision",
+                 "tax_rate": 0.018, "nbhd_wide": 3,
+                 "filing": "Stark County takes complaints online through its SmartFile system, by mail or in person "
+                           "at 110 Central Plaza South, Suite 220, Canton, by March 31. Questions: 330-451-7998.",
+                 "bor_url": "https://starkcountyohio.gov/government/offices/auditor/relief_and_appeals/"
+                            "board_of_revision_property_value_complaint.php"},
+    "greene-oh": {"name": "Greene County", "state": "OH", "city": "Beavercreek",
+                  "update_note": "Greene County reappraised every home for 2026, and its public data still shows "
+                                 "2025 values until the new tax year starts.",
+                  "district": "Greene County Auditor", "board": "Greene County Board of Revision",
+                  "tax_rate": 0.018, "nbhd_wide": 5,
+                  "filing": "Greene County takes complaints at the Auditor's office in Xenia, by mail or in person, "
+                            "by March 31. Questions: 937-562-5072.",
+                  "bor_url": "https://www.greenecountyohio.gov/"},
 }
 for _slug, _c in COUNTIES.items():
     _c["slug"] = _slug
@@ -163,6 +178,13 @@ FILE_HOW = {
     "fairfield-oh": {"send": "Email the signed form to boardofrevision@fairfieldcountyohio.gov, or mail it to Board "
                              "of Revision, 108 N. High St., Lancaster, OH 43130.",
                      "phone": "740-652-7030"},
+    "stark-oh": {"send": "File online with Stark County's SmartFile system (attach the PDF), or mail it to Stark "
+                         "County Board of Revision, 110 Central Plaza South, Suite 220, Canton, OH 44702, or drop it "
+                         "off there.",
+                 "phone": "330-451-7998"},
+    "greene-oh": {"send": "Mail it to the Greene County Board of Revision at the Greene County Auditor's office in "
+                          "Xenia, or drop it off there. Check the address on the Auditor's website, or call first.",
+                  "phone": "937-562-5072"},
 }
 for _slug, _f in FILE_HOW.items():
     COUNTIES[_slug]["file_how"] = _f

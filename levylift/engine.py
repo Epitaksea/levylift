@@ -59,7 +59,8 @@ _cities = None
 # Springfield Township in Hamilton County.
 ZIP3 = {"collin": "750", "dallas": "750 751 752 753", "harris": "770 772 773 774 775", "tarrant": "760 761",
         "travis": "786 787", "franklin-oh": "430 432", "hamilton-oh": "450 452", "summit-oh": "440 442 443",
-        "cuyahoga-oh": "440 441", "delaware-oh": "430 433", "fairfield-oh": "430 431"}
+        "cuyahoga-oh": "440 441", "delaware-oh": "430 433", "fairfield-oh": "430 431", "stark-oh": "446 447",
+        "greene-oh": "453"}
 
 
 def covered_city(state, city, zipcode=None):
@@ -237,7 +238,9 @@ def analyze(pid, fix=None):
         a = analyze_sales(c, s, pid, county)
         a["fix"] = fix
         # The county's data is a year behind: the result uses last year's value until the owner enters this year's.
-        a["value_year"] = C.VALUE_YEAR if fix.get("value") else county.get("bulk_year", C.VALUE_YEAR)
+        import data
+        a["value_year"] = C.VALUE_YEAR if fix.get("value") else (data.county_year(s["county"])
+                                                                 or county.get("bulk_year", C.VALUE_YEAR))
         a["stale"] = a["value_year"] < C.VALUE_YEAR
         return a
 
