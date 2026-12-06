@@ -17,6 +17,13 @@
     </tbody>
   </table>
   {% else %}<p>No orders{{ ' for ' ~ email if email }}.</p>{% endif %}
+  {% if misses %}
+  <h2 style="font-size:22px;margin-top:32px">Addresses we didn't have</h2>
+  <table class="comp-list">
+    <thead><tr><th>When</th><th>They typed</th><th>Area</th><th>Came from</th></tr></thead>
+    <tbody>{% for m in misses %}<tr><td>{{ m.created|string|truncate(16, True, '') }}</td><td>{{ m.query }}</td><td>{{ (m.city or '')|title }} {{ m.state|upper }}</td><td>{{ m.source }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
   {% if leads %}
   <h2 style="font-size:22px;margin-top:32px">Latest email signups</h2>
   <table class="comp-list">
