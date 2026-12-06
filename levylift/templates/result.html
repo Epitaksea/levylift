@@ -87,7 +87,6 @@
   {% elif a.status == 'borderline' %}
     <div class="verdict">
       <div class="panel">
-        <span class="status warn">Borderline: {{ (a.pct * 100)|round|int }}% above recent sales</span>
         <p class="lead-strong">Your value is {{ (a.pct * 100)|round|int }}% higher than what similar homes sold for.</p>
         {% include "_condition_q.html" %}
         {% if svg %}{{ svg|safe }}{% endif %}
@@ -96,7 +95,7 @@
           <div><b>{{ a.lower_count }}</b><span>sold for less per sq ft than your value</span></div>
           <div><b>{{ a.target|usd }}</b><span>value at their median</span></div>
         </div>
-        <p class="fine">A gap this size could go either way at a hearing, and {% if st.code == 'OH' %}Ohio generally gives you one complaint per three-year cycle, and the board can raise a value too{% else %}the district may not agree{% endif %}. Filing can still make sense if your home has problems the county doesn't know about, like needed repairs, or if you get an appraisal. Here are the sales we used, so you can judge for yourself:</p>
+        <p class="fine">{% if st.code == 'OH' %}Ohio generally gives you one complaint per three-year cycle, and the board can raise a value as well as lower it. {% endif %}Problems the county doesn't know about, like needed repairs, add to your case. Here are the sales we used:</p>
         <table class="comp-list">
           <thead><tr><th>Address</th><th>Sq ft</th><th>Built</th><th>Sold</th><th>Price</th></tr></thead>
           <tbody>
