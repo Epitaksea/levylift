@@ -23,12 +23,9 @@ for rnd in range(3):
         lines.append(f"{time.strftime('%H:%M:%S')} {code} {time.time()-t:5.1f}s {p}")
         print(lines[-1], flush=True)
     time.sleep(60)
-checks = [("/home/franklin-oh-010-003706-00", "Enter your 2026 value", "franklin: asks for the 2026 value"),
-          ("/home/franklin-oh-010-003706-00", "2025 market value", "franklin: labeled 2025"),
-          ("/home/franklin-oh-010-003706-00?value=600000", "Get my", "franklin: buy box after entering a value"),
-          ("/api/suggest?q=618+Rock+Mill", "Lancaster", "fairfield: city names"),
-          ("/api/suggest?q=4571+Northampton", "Cuyahoga Falls", "summit: full city name"),
-          ("/home/cuyahoga-oh-78503175", "Enter your 2026 value", "cuyahoga: no 2025 prompt (want False)")]
+checks = [("/home/cuyahoga-oh-64102002", "Appealing could lower your property taxes", "fair value: new headline"),
+          ("/home/cuyahoga-oh-64102002", "only tell you to file if your numbers support", "fair value: risk-free line"),
+          ("/home/cuyahoga-oh-64102002", "looks fair", "old 'looks fair' gone (want False)")]
 for p, want, name in checks:
     try:
         code, h = get(p)
