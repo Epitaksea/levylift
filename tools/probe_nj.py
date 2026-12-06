@@ -17,12 +17,26 @@ for name, url in FILES.items():
     with urllib.request.urlopen(req, timeout=900) as r, open("nj/" + name, "wb") as f:
         while (b := r.read(1 << 20)):
             f.write(b)
+REVAL = set()
+for yr in (2027, 2026):
+    for u in (f"{B}pdf/lpt/revaluation/{yr}RevalList.pdf", f"https://www.nj.gov/www.nj.gov/treasury/taxation/pdf/lpt/revaluation/{yr}RevalList.pdf"):
+        try:
+            req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 levylift-probe"})
+            open(f"nj/reval{yr}.pdf", "wb").write(urllib.request.urlopen(req, timeout=120).read())
+            txt = "\n".join((pg.extract_text() or "") for pg in PdfReader(f"nj/reval{yr}.pdf").pages)
+            codes = {a + b for a, b in re.findall(r"\b(\d{2})-?(\d{2})\s+[A-Z]", txt)}
+            log(f"reval list {yr}: {len(codes)} districts from {u}")
+            if yr == 2027: REVAL |= codes
+            break
+        except Exception as e:
+            log(f"reval list {yr} not at {u}: {e}")
 clr = {}
 for p in PdfReader("nj/ch123_2027.pdf").pages:
     for line in (p.extract_text() or "").splitlines():
         m = re.match(r"\s*(\d{4})\s+(.+?)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*$", line)
         if m:
-            clr[m[1]] = (float(m[3]), float(m[4]), float(m[5]))
+            a = min(float(m[3]), 100.0)  # ratios over 100% count as 100%
+            clr[m[1]] = (a, round(a * 0.85, 2), round(a * 1.15, 2))
 COUNTY = {"01": "Atlantic", "02": "Bergen", "03": "Burlington", "04": "Camden", "05": "Cape May", "06": "Cumberland",
           "07": "Essex", "08": "Gloucester", "09": "Hudson", "10": "Hunterdon", "11": "Mercer", "12": "Middlesex",
           "13": "Monmouth", "14": "Morris", "15": "Ocean", "16": "Passaic", "17": "Salem", "18": "Somerset",
@@ -76,7 +90,7 @@ for name in sorted(n for n in FILES if n.endswith(".zip") and n != "modiv2026.zi
                 if not usable or price < 50000 or not dd.isdigit():
                     continue
                 d = f"20{dd[0:2]}-{dd[2:4]}-{dd[4:6]}"
-                if "2025-07-01" <= d <= "2026-10-01" and l[0:4] in clr and l[624:626] == "26" and num(l[73:82]) > 0:
+                if "2025-10-01" <= d <= "2026-10-01" and l[0:4] in clr and l[624:626] == "26" and num(l[73:82]) > 0:
                     sales.append((k, price, d, sqft, yr, num(l[73:82])))
                     if len(ssamp) < 8 and len(sales) % 5000 == 1:
                         ssamp.append(k)
@@ -86,7 +100,7 @@ for s in sales:
     if s[0] not in latest or s[2] > latest[s[0]][2]:
         latest[s[0]] = s
 matched = sum(k in mod for k in latest)
-log(f"usable home sales 2025-07-01..2026-10-01: {len(latest):,}; matched to MOD IV: {matched:,} ({matched/max(len(latest),1):.0%})")
+log(f"usable home sales 2025-10-01..2026-10-01: {len(latest):,}; matched to MOD IV: {matched:,} ({matched/max(len(latest),1):.0%})")
 # Records: k, price, date, sqft, year, assessed, tract, cls
 recs = []
 skipped = collections.Counter()
@@ -98,12 +112,15 @@ for k, price, d, sqft, yr, av in latest.values():
     if m[2] == "condo":
         skipped["condo"] += 1
         continue
+    if k[0] in REVAL:
+        skipped["reval_2027"] += 1
+        continue
     sq = sqft or sqft_of.get(k)
     if not sq or sq < 300:
-        continue
+        sq = 0
     recs.append({"k": k, "price": price, "d": d, "sqft": sq, "year": m[3] or yr, "av": av, "tract": m[1],
                  "cls": m[2], "dist": k[0]})
-log("houses (not condos) with a clean match, 2026 assessment and living space:", len(recs), dict(skipped))
+log("houses with a clean match and 2026 assessment:", len(recs), "with living space:", sum(1 for r in recs if r["sqft"]), dict(skipped))
 # Monthly market index per county: median price / 2026 assessment, relative to Oct 2026
 by = collections.defaultdict(lambda: collections.defaultdict(list))
 for r in recs:
@@ -130,53 +147,84 @@ for r in recs:
 groups = collections.defaultdict(list); dgroups = collections.defaultdict(list)
 for r in recs:
     groups[(r["dist"], r["tract"], r["cls"])].append(r); dgroups[(r["dist"], r["cls"])].append(r)
-def comps(s, level):
+def sq_comps(s, level):
     pool = groups[(s["dist"], s["tract"], s["cls"])] if level < 2 and s["tract"] else dgroups[(s["dist"], s["cls"])]
     lo, hi, yrs = (0.8, 1.2, 15) if level == 0 else (0.75, 1.25, 25)
-    return [r for r in pool if r is not s and lo * s["sqft"] <= r["sqft"] <= hi * s["sqft"]
+    return [r for r in pool if r is not s and r["sqft"] and lo * s["sqft"] <= r["sqft"] <= hi * s["sqft"]
             and (not s["year"] or not r["year"] or abs(r["year"] - s["year"]) <= yrs)]
-res = collections.defaultdict(lambda: collections.Counter())
-fp_gap = []
-for s in recs:
-    avg, lo, hi = clr[s["dist"]]
+def av_comps(s, level):
+    pool = groups[(s["dist"], s["tract"], s["cls"])] if level == 0 and s["tract"] else dgroups[(s["dist"], s["cls"])]
+    band = 0.15 if level < 2 else 0.25
+    return [r for r in pool if r is not s and abs(r["av"] / s["av"] - 1) <= band]
+def sq_pred(s):
     for level in (0, 1, 2):
-        cs = comps(s, level)
-        if len(cs) >= 5:
-            break
-    c = s["dist"][:2]
-    true_ratio = s["av"] / s["adj"] * 100
-    truth = true_ratio > hi
-    res[c]["n"] += 1; res[c]["truth"] += truth
-    if len(cs) < 5:
-        res[c]["few"] += 1
-        continue
+        cs = sq_comps(s, level)
+        if len(cs) >= 5: break
+    if len(cs) < 5 or level == 2: return None
     cs = sorted(cs, key=lambda r: abs(r["sqft"] - s["sqft"]) / s["sqft"] + abs((r["year"] or 0) - (s["year"] or 0)) / 40)[:10]
     psf = sorted(r["adj"] / r["sqft"] for r in cs)
     med = st.median(psf); q1, _, q3 = st.quantiles(psf, n=4, method="inclusive")
     scattered = (q3 - q1) / med > 0.30
     tpsf = med + (q3 - med) / 2 if scattered else med
-    market = tpsf * s["sqft"]
-    pred = s["av"] / market * 100
-    for m, tag in ((0.0, "m0"), (0.05, "m5"), (0.10, "m10")):
-        if pred > hi * (1 + m) and level < 2:
-            res[c][tag] += 1; res[c][tag + "_ok"] += truth; res[c][tag + "_any"] += true_ratio > avg
-            if tag == "m5" and not truth:
-                fp_gap.append(true_ratio / hi)
-    if pred > hi * 1.05 and level < 2:
-        strong = len(cs) >= 7 and not scattered and sum(r["adj"] / r["sqft"] < s["av"] / (avg / 100) / s["sqft"] for r in cs) >= 0.75 * len(cs)
-        if strong:
+    return s["av"] / (tpsf * s["sqft"]) * 100, len(cs), scattered
+def av_pred(s):
+    for level in (0, 1, 2):
+        cs = av_comps(s, level)
+        if len(cs) >= 5: break
+    if len(cs) < 5: return None
+    cs = sorted(cs, key=lambda r: abs(r["av"] / s["av"] - 1))[:10]
+    mult = sorted(r["adj"] / r["av"] for r in cs)  # sale price per $1 of assessment
+    med = st.median(mult); q1, _, q3 = st.quantiles(mult, n=4, method="inclusive")
+    scattered = (q3 - q1) / med > 0.30
+    m = med + (q3 - med) / 2 if scattered else med  # conservative when spread
+    return 100 / m, len(cs), scattered, level
+JAN15 = {"03", "08", "13"}
+def run(name, subjects, pred):
+    res = collections.defaultdict(collections.Counter)
+    for s in subjects:
+        avg, lo, hi = clr[s["dist"]]
+        c = s["dist"][:2]
+        true_ratio = s["av"] / s["adj"] * 100
+        truth = true_ratio > hi
+        res[c]["n"] += 1; res[c]["truth"] += truth; res[c]["raise_truth"] += true_ratio < lo
+        p = pred(s)
+        if p is None:
+            res[c]["few"] += 1; continue
+        pr, n, scattered = p[0], p[1], p[2]
+        if pr < lo * 0.95:
+            res[c]["raise"] += 1; res[c]["raise_ok"] += true_ratio < lo; res[c]["raise_wrong"] += truth
+        for mg, tag in ((0.0, "m0"), (0.05, "m5"), (0.10, "m10")):
+            if pr > hi * (1 + mg):
+                res[c][tag] += 1; res[c][tag + "_ok"] += truth
+        if pr > hi * 1.05 and n >= 7 and not scattered:
             res[c]["strong"] += 1; res[c]["strong_ok"] += truth
-log("\nBy county. truth = share truly over the 2027 limit by their own sale. Flag = what the check would say.")
-log("m0/m5/m10 = estimated ratio over the upper limit by 0/5/10%. prec = share of flagged truly over the limit.")
-tot = collections.Counter()
-for c in sorted(res):
-    r = res[c]; tot.update(r); n = r["n"] or 1
-    def p(t): return f"{r[t]/n:5.1%} prec {r[t+'_ok']/max(r[t],1):4.0%}"
-    log(f"{COUNTY.get(c,c):11s} n {r['n']:6,} truth {r['truth']/n:5.1%} few {r['few']/n:4.0%} | m0 {p('m0')} | m5 {p('m5')} | m10 {p('m10')} | strong {r['strong']/n:5.1%} prec {r['strong_ok']/max(r['strong'],1):4.0%}")
-n = tot["n"] or 1
-log(f"ALL         n {tot['n']:6,} truth {tot['truth']/n:5.1%} | m0 flag {tot['m0']/n:5.1%} prec {tot['m0_ok']/max(tot['m0'],1):4.0%} "
-    f"over-avg {tot['m0_any']/max(tot['m0'],1):4.0%} | m5 flag {tot['m5']/n:5.1%} prec {tot['m5_ok']/max(tot['m5'],1):4.0%} "
-    f"over-avg {tot['m5_any']/max(tot['m5'],1):4.0%} | m10 flag {tot['m10']/n:5.1%} prec {tot['m10_ok']/max(tot['m10'],1):4.0%} | strong flag {tot['strong']/n:5.1%} prec {tot['strong_ok']/max(tot['strong'],1):4.0%}")
-if fp_gap:
-    log(f"m5 false positives: true ratio / upper limit median {st.median(fp_gap):.2f}, 25th pct {st.quantiles(fp_gap, n=4)[0]:.2f}")
+    log(f"\n=== {name}: {len(subjects):,} homes. truth = sold below assessment / upper limit (a win under Ch.123).")
+    tot = collections.Counter(); tot_apr = collections.Counter()
+    for c in sorted(res):
+        r = res[c]; tot.update(r)
+        if c not in JAN15: tot_apr.update(r)
+        n = r["n"] or 1
+        f = lambda t: f"{r[t]/n:5.1%} prec {r[t+'_ok']/max(r[t],1):4.0%}"
+        log(f"{COUNTY.get(c,c):11s} n {r['n']:5,} truth {r['truth']/n:5.1%} few {r['few']/n:4.0%} | m0 {f('m0')} | m5 {f('m5')} | m10 {f('m10')} | strong {f('strong')} | raise-warn {r['raise']/n:4.1%} right {r['raise_ok']/max(r['raise'],1):4.0%} wrong-way {r['raise_wrong']/max(r['raise'],1):4.0%}")
+    for lab, t in (("ALL", tot), ("APRIL-1 CTYS", tot_apr)):
+        n = t["n"] or 1
+        f = lambda k: f"{t[k]/n:5.1%} prec {t[k+'_ok']/max(t[k],1):4.0%}"
+        log(f"{lab:12s} n {t['n']:,} truth {t['truth']/n:5.1%} few {t['few']/n:4.0%} | m0 {f('m0')} | m5 {f('m5')} | m10 {f('m10')} | strong {f('strong')} | raise-warn {t['raise']/n:4.1%} right {t['raise_ok']/max(t['raise'],1):4.0%}")
+    return res
+withsq = [r for r in recs if r["sqft"]]
+run("SQ FT method, homes with living space", withsq, sq_pred)
+run("ASSESSMENT method, same homes", withsq, av_pred)
+run("ASSESSMENT method, all clean homes", recs, av_pred)
+# Coverage: how many MOD IV houses (all, not only sold) have 5+ assessment comps in their town
+byd = collections.defaultdict(list)
+for r in recs: byd[(r["dist"], r["cls"])].append(r["av"])
+import bisect
+for v in byd.values(): v.sort()
+cov = collections.Counter()
+for k, m in mod.items():
+    if not m or m[2] != "house" or not m[0] or k[0] in REVAL or k[0] not in clr: continue
+    v = byd.get((k[0], "house"), [])
+    n = bisect.bisect_right(v, m[0] * 1.25) - bisect.bisect_left(v, m[0] * 0.75)
+    cov["all"] += 1; cov["ok"] += n >= 5; cov["jan15"] += k[0][:2] in JAN15
+log(f"\ncoverage: {cov['ok']/max(cov['all'],1):.0%} of {cov['all']:,} NJ houses (excl. 2027 reval towns) have 5+ sales in their town assessed within 25%")
 open("probe/nj_backtest.txt", "w").write("\n".join(out) + "\n")
