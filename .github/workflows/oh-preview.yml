@@ -1,0 +1,34 @@
+name: Ohio preview data
+# Builds only the named new counties into a separate database and publishes it as the "oh-preview" release file
+# for local previews. Doesn't touch data-latest.
+on:
+  workflow_dispatch:
+  push:
+    branches: [oh-more]
+    paths: [levylift/counties_ohio.py, .github/workflows/oh-preview.yml]
+permissions:
+  contents: write
+concurrency:
+  group: oh-preview
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install openpyxl pypdf
+      - name: Build
+        working-directory: levylift
+        env:
+          DB_PATH: ${{ github.workspace }}/oh.db
+        run: python data.py build stark-oh greene-oh
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gzip -6 -c oh.db > oh.db.gz && ls -lh oh.db oh.db.gz
+          gh release view oh-preview >/dev/null 2>&1 || gh release create oh-preview --title "Ohio preview data" --notes "Preview only." --latest=false --prerelease
+          gh release upload oh-preview oh.db.gz --clobber

@@ -97,6 +97,7 @@ def connect():
             primary key(county, nbhd));
         create table if not exists county_stats(county text, kind text, protests integer, reduced integer,
             avgcut real, year integer, primary key(county, kind));
+        create table if not exists county_years(county text primary key, year integer);
     """)
     # Orders and email signups live in store.py (Postgres in production).
 
@@ -111,6 +112,27 @@ def save_homes(county, rows):
                   [(f"{county}-{r['acct']}", county) + tuple(r.get(k) for k in HOME_COLS) for r in rows])
     c.commit()
     print(f"{len(rows):,} {county} homes saved to {DB}")
+
+
+def save_county_year(county, year):
+    """The tax year of the values a county's data carries, so pages can say when a county's file is a year behind
+    (and stop saying it the week the auditor's file rolls over)."""
+    c = connect()
+    c.execute("insert or replace into county_years values(?,?)", (county, int(year)))
+    c.commit()
+
+
+_years = {}
+
+
+def county_year(county):
+    if county not in _years:
+        try:
+            r = connect().execute("select year from county_years where county=?", (county,)).fetchone()
+            _years[county] = r[0] if r else None
+        except sqlite3.Error:
+            _years[county] = None
+    return _years[county]
 
 
 def covered():
@@ -503,7 +525,7 @@ def write_city_stats(min_homes=300, min_sales=30):
     out = {}
     for county in [k for k, v in C.COUNTIES.items() if v["state"] == "OH"]:
         cfg = C.COUNTIES[county]
-        current = cfg.get("bulk_year", C.VALUE_YEAR) >= C.VALUE_YEAR and not cfg.get("live_year")
+        current = (county_year(county) or cfg.get("bulk_year", C.VALUE_YEAR)) >= C.VALUE_YEAR and not cfg.get("live_year")
         homes, sales = {}, {}
         for city, value, sale_adj, sale_date in c.execute(
                 "select city, value, sale_adj, sale_date from homes where county=? and city != ''", (county,)):
