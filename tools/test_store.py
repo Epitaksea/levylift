@@ -372,4 +372,16 @@ expect(cl5.get(f"/{gslug}/atlantis").status_code == 404, "unknown city: 404")
 r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_roof="1", c_roof="60000"), content_type="multipart/form-data")
 expect(r.status_code == 400 and b"Describe each problem" in r.data, "condition kit: checked box with no description is refused")
 
+
+# Stark's CAMA export: two-digit years and ZIP+4 in situs addresses
+import counties_ohio as _co  # noqa: E402
+expect(_co.iso("18-DEC-09") == "2009-12-18" and _co.iso("05-MAR-26") == "2026-03-05" and _co.iso("30-DEC-2010") == "2010-12-30",
+       "dates with two- and four-digit years")
+expect(_co.stark_address(" 6650 CARRIAGE LANE AVE NE CANTON OH 44721 2581 ") == ("6650 CARRIAGE LANE AVE NE", "CANTON")
+       and _co.stark_address(" 12 MAIN ST NORTH CANTON OH 44720 ")[1] == "NORTH CANTON", "Stark situs addresses split into street and city")
+data.save_county_year("summit-oh", 2025)
+data._years.clear()
+expect(data.county_year("summit-oh") == 2025, "a county's data year is saved with its data")
+c.execute("delete from county_years where county='summit-oh'"); c.commit(); data._years.clear()
+
 print("ALL PASSED on", store.counts()["backend"])
