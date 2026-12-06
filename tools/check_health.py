@@ -23,12 +23,10 @@ for rnd in range(3):
         lines.append(f"{time.strftime('%H:%M:%S')} {code} {time.time()-t:5.1f}s {p}")
         print(lines[-1], flush=True)
     time.sleep(60)
-checks = [("/privacy", "areas to add next", "privacy note live"),
-          ("/healthz", "email_sending", "healthz ok")]
-try:  # a search we can't match should come back as not found (and be saved + emailed)
-    get("/check?q=1+Probe+Test+Ln%2C+Nowhere%2C+OH+45999&utm_source=probe")
-except urllib.error.HTTPError as e:
-    lines.append(f"miss search: {e.code} (404 expected)")
+checks = [("/home/franklin-oh-184-002119-00", "more than your county value", "sales above: can buy, numbers shown"),
+          ("/home/franklin-oh-152-000454-00", "Get my condition packet", "too few sales: can buy"),
+          ("/home/franklin-oh-010-020216-00", "Get my", "owner paid more: no buy button (want False)"),
+          ("/home/franklin-oh-010-003706-00", "Best odds", "flagged: best odds")]
 for p, want, name in checks:
     try:
         code, h = get(p)
