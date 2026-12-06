@@ -1,5 +1,5 @@
-"""Probe 3: Clermont open data catalog; Ohio statewide parcels (OGRIP); Lake/Warren/Licking/Mahoning layers. Output: probe/health.txt"""
-import json, os, urllib.parse, urllib.request
+"""Probe 4: Lorain (SQLite export) and Medina (Governmax extracts). Output: probe/health.txt"""
+import io, json, os, re, sqlite3, urllib.parse, urllib.request, zipfile
 os.makedirs("probe", exist_ok=True)
 out = []
 def say(*a):
@@ -7,44 +7,50 @@ def say(*a):
     open("probe/health.txt", "w").write("\n".join(out) + "\n")
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36"}
 def get(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
-        return json.loads(r.read().decode("utf-8", "replace"))
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=600) as r:
+        return r.read(), r.geturl()
 def tryit(name, f):
     try: f()
     except Exception as e: say(f"  {name} failed: {e}")
-def layer(url, where="1=1", n=1):
-    meta = get(url + "?f=json")
-    say(f"   {meta.get('name')} fields: {', '.join(f['name'] for f in meta.get('fields') or [])[:2500]}")
-    q = urllib.parse.urlencode({"where": where, "outFields": "*", "resultRecordCount": n, "returnGeometry": "false", "f": "json"})
-    for f in get(f"{url}/query?{q}").get("features", []):
-        say("   sample:", json.dumps(f["attributes"])[:2000])
-def clermont():
-    j = get("https://api.us.socrata.com/api/catalog/v1?" + urllib.parse.urlencode({"domains": "opendata.clermontauditor.org", "limit": 400}))
-    say("== clermont catalog:", j.get("resultSetSize"))
-    for r in j.get("results", []):
-        res = r["resource"]
-        cols = res.get("columns_field_name", [])
-        if any(k in " ".join(cols).lower() for k in ("sqft", "sq_ft", "living", "finished", "year_built", "yrblt", "sale")):
-            say(f"  {res['id']} | {res['name']} | {res.get('type')} | cols: {', '.join(cols)[:1200]}")
-tryit("clermont", clermont)
-def ogrip():
-    j = get("https://www.arcgis.com/sharing/rest/search?" + urllib.parse.urlencode({"q": "Ohio Statewide Parcels", "f": "json", "num": 20}))
-    for it in j.get("results", []):
-        say(f"  item {it['id']} | {it['title']} | {it['type']} | {it.get('url')} | owner {it.get('owner')}")
-    for it in j.get("results", []):
-        if it.get("url") and "Feature" in (it.get("type") or ""):
-            u = it["url"].rstrip("/")
-            if not u.split("/")[-1].isdigit():
-                u += "/0"
-            say(f"== {it['title']}"); tryit("ogrip layer", lambda: layer(u, n=2)); break
-tryit("ogrip", ogrip)
-for name, url in (("lake assessment parcels", "https://gis.lakecountyohio.gov/arcgis/rest/services/Auditor/Auditor_AssessmentParcels/MapServer"),
-                  ("lake parcels", "https://gis.lakecountyohio.gov/arcgis/rest/services/GIS/GIS_Parcels_WGS84/FeatureServer/0")):
-    def go(url=url, name=name):
-        m = get(url + "?f=json")
-        say(f"== {name}:", [(l["id"], l["name"]) for l in m.get("layers", [])] or m.get("name"))
-        if m.get("layers"):
-            layer(f"{url}/{m['layers'][0]['id']}")
-        else:
-            layer(url)
-    tryit(name, go)
+def lorain():
+    for page in ("https://loraincountyauditor.gov/links", "https://www.loraincountyauditor.gov/links"):
+        try:
+            html, u = get(page); break
+        except Exception as e:
+            say("  lorain page", page, e)
+    html = html.decode("utf-8", "replace")
+    links = re.findall(r'href="([^"]+)"[^>]*>\s*Full Real Estate Data[^<]*', html)
+    say("== lorain links:", links)
+    for l in links:
+        if "sql" in l.lower() or "SQL" in html[html.find(l):html.find(l) + 200]:
+            pass
+    for l in links:
+        url = urllib.parse.urljoin(u, l)
+        b, final = get(url)
+        say(f"  {url} -> {final} {len(b):,} bytes, head {b[:8]!r}")
+        if b[:2] == b"PK":
+            z = zipfile.ZipFile(io.BytesIO(b)); say("   zip:", [(i.filename, i.file_size) for i in z.infolist()][:20])
+            for i in z.infolist():
+                if i.filename.lower().endswith((".db", ".sqlite", ".sqlite3")):
+                    open("/tmp/lorain.db", "wb").write(z.read(i)); b = b"SQLite"
+        elif b[:6] == b"SQLite":
+            open("/tmp/lorain.db", "wb").write(b)
+        if os.path.exists("/tmp/lorain.db"):
+            c = sqlite3.connect("/tmp/lorain.db")
+            for (t,) in c.execute("select name from sqlite_master where type='table'"):
+                cols = [r[1] for r in c.execute(f"pragma table_info('{t}')")]
+                n = c.execute(f"select count(*) from '{t}'").fetchone()[0]
+                say(f"   table {t} rows {n:,}: {', '.join(cols)[:1500]}")
+                say("     sample:", str(c.execute(f"select * from '{t}' limit 1").fetchone())[:1200])
+            break
+tryit("lorain", lorain)
+def medina():
+    for f in ("MedinaGovernmaxExtract.zip", "MedinaGovernmaxTransfer.zip", "MedinaGovernmaxCAMA.zip"):
+        b, u = get("https://medinacountyauditor.org/" + f)
+        z = zipfile.ZipFile(io.BytesIO(b))
+        say(f"== medina {f} {len(b):,}:", [(i.filename, i.file_size) for i in z.infolist()])
+        for i in z.infolist()[:6]:
+            with z.open(i) as fh:
+                head = fh.read(1600).decode("latin-1")
+            say(f"  -- {i.filename}:", head.replace("\r", "")[:1200])
+tryit("medina", medina)
