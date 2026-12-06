@@ -237,4 +237,26 @@
   </div>
 {% endif %}
 </div>
+<script>
+(function () {
+  // A checked problem needs a few words: the board has to know what's wrong.
+  var form = document.querySelector('.kit-form');
+  if (!form) return;
+  form.querySelectorAll('input[name^="i_"]').forEach(function (c) {
+    var note = form.querySelector('input[name="n_' + c.name.slice(2) + '"]');
+    if (!note) return;
+    function sync() {
+      note.required = c.checked;
+      note.minLength = c.checked ? 5 : 0;
+      note.placeholder = c.checked ? 'Required: how old, what\u2019s wrong' : 'Details (age, what\u2019s wrong)';
+    }
+    c.addEventListener('change', sync); sync();
+  });
+  // If a required box is inside the collapsed optional section, open it so the browser can point to it.
+  form.addEventListener('invalid', function (e) {
+    var d = e.target.closest('details');
+    if (d) d.open = true;
+  }, true);
+})();
+</script>
 {% endblock %}

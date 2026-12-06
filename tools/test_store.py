@@ -163,7 +163,7 @@ expect(parcel_number({"acct": "0370002050400", "county": "hamilton-oh"}) == "037
 from pypdf import PdfReader as _R  # noqa: E402
 img = BytesIO(); Image.new("RGB", (900, 700), (100, 80, 60)).save(img, "JPEG"); img.seek(0)
 r = cl.post(f"/packet/{otok}/kit", data={"name": "Pat Owner", "address": "1 Test St, Cincinnati, OH 45227",
-                                       "q10": "no", "q12": "no", "q13": "no", "i_roof": "1",
+                                       "q10": "no", "q12": "no", "q13": "no", "i_roof": "1", "n_roof": "Original 1998 roof, leaks",
                                        "photos": [(img, "r.jpg")]}, content_type="multipart/form-data")
 kit = _R(BytesIO(r.data)) if r.status_code == 200 else None
 expect(kit and len(kit.pages) >= 4 and kit.get_fields()["NameRow1"].get("/V") == "Pat Owner"
@@ -267,12 +267,12 @@ h = cl3.get(f"/success?session_id={csid}").data.decode()
 expect("Your home's problems" in h and "This is your case" in h and "condition_packet" in h, "condition order page asks for the problems")
 ctok = re.search(r'/packet/([^"/]+)/kit', h).group(1)
 base_form = {"name": "Pat Owner", "q10": "no", "q12": "no", "q13": "no"}
-r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_roof="1"), content_type="multipart/form-data")
+r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_roof="1", n_roof="old and leaking"), content_type="multipart/form-data")
 expect(r.status_code == 400 and b"costs to fix" in r.data, "condition kit needs at least one repair cost")
-r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_roof="1", c_roof="10,000"), content_type="multipart/form-data")
+r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_roof="1", n_roof="22 years old, leaking", c_roof="10,000"), content_type="multipart/form-data")
 expect(r.status_code == 200 and b"skip filing" in r.data and b"refund" in r.data, "small repairs: we say skip it, with the refund")
 img = BytesIO(); Image.new("RGB", (900, 700), (100, 80, 60)).save(img, "JPEG"); img.seek(0)
-r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_roof="1", c_roof="14,000", i_water="1", c_water="46000",
+r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_roof="1", n_roof="22 years old, leaking", c_roof="14,000", i_water="1", n_water="water in basement", c_water="46000",
                                              photos=[(img, "w.jpg")]), content_type="multipart/form-data")
 kit = _R(BytesIO(r.data)) if r.status_code == 200 else None
 kf = kit.get_fields() if kit else {}
@@ -285,7 +285,7 @@ g = cl3.get(f"/packet/{ctok}/guide")
 gtext = " ".join(p.extract_text() for p in _R(BytesIO(g.data)).pages)
 expect(g.status_code == 200 and "$240,000" in gtext and "condition rating" in gtext and "full cost of the repairs" in gtext,
        "guide quotes the requested value and prepares the owner for the sales question")
-r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_structure="1", c_structure="400000"), content_type="multipart/form-data")
+r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_structure="1", n_structure="foundation failing", c_structure="400000"), content_type="multipart/form-data")
 expect(r.status_code == 200 and _R(BytesIO(r.data)).get_fields()["ColumnARow1"].get("/V") == "$168,000",
        "a huge repair bill is held to 40% off the county value")
 r = cl3.post(f"/checkout/{bd_id}")
@@ -324,7 +324,7 @@ expect("Get my condition packet" in h and "worked out from the repairs" in h, "f
 expect(cl3.post("/checkout/fairfield-oh-PAID", data={"mode": "condition"}).status_code == 404, "server refuses where the owner paid more")
 r = cl3.post("/checkout/fairfield-oh-LONE", data={"mode": "condition"})
 ltok = re.search(r'/packet/([^"/]+)/kit', cl3.get(r.headers["Location"]).data.decode()).group(1)
-r = cl3.post(f"/packet/{ltok}/kit", data=dict(base_form, i_roof="1", c_roof="25000"), content_type="multipart/form-data")
+r = cl3.post(f"/packet/{ltok}/kit", data=dict(base_form, i_roof="1", n_roof="old and leaking", c_roof="25000"), content_type="multipart/form-data")
 expect(r.status_code == 200 and _R(BytesIO(r.data)).get_fields()["ColumnARow1"].get("/V") == "$175,000",
        "few-sales kit: county value less repairs")
 expect(cl3.get(f"/packet/{ltok}/guide").status_code == 200, "few-sales guide builds")
@@ -367,5 +367,9 @@ expect(r.status_code == 200 and "Columbus property tax appeal" in h and "single-
 expect(f"/{gslug}/columbus" in cl5.get("/sitemap.xml").data.decode(), "city page in the sitemap")
 expect(f"/{gslug}/columbus" in cl5.get(f"/{gslug}").data.decode(), "county guide links to its cities")
 expect(cl5.get(f"/{gslug}/atlantis").status_code == 404, "unknown city: 404")
+
+# A checked problem needs a description, for both packet kinds.
+r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_roof="1", c_roof="60000"), content_type="multipart/form-data")
+expect(r.status_code == 400 and b"Describe each problem" in r.data, "condition kit: checked box with no description is refused")
 
 print("ALL PASSED on", store.counts()["backend"])

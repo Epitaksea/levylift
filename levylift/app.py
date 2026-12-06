@@ -559,6 +559,11 @@ def filing_kit(token):
     ask = None
     if fields.get("_mode") == "condition":
         # The requested value comes from the repairs the owner entered: work it out, or say it isn't worth filing.
+        blank = [t for _, t, n, _ in condition._issues(f) if len(n) < 5]
+        if blank:
+            return render_template("message.html", title="One thing to fix", back=True, private_page=True,
+                                   body="Describe each problem you checked, like how old it is and what's wrong. "
+                                        "The board needs to know what each repair is for."), 400
         repairs = condition.repair_total(f)
         if not repairs:
             return render_template("message.html", title="One thing to fix", back=True, private_page=True,
