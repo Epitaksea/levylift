@@ -1,37 +1,29 @@
-"""Time the main live pages, then check the condition packet is live. Output: probe/health.txt"""
-import os, time, urllib.error, urllib.request
+"""Probe: run the Fairfield and Summit loaders into a scratch database and count homes by city.
+Output: probe/health.txt"""
+import collections, os, sqlite3, sys
 os.makedirs("probe", exist_ok=True)
-lines = []
-time.sleep(420)  # let the new deploy go live first
-paths = ["/", "/healthz", "/home/hamilton-oh-0370002050400"]
+os.environ["DB_PATH"] = "/tmp/cities.db"
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "levylift"))
+import counties_ohio as O  # noqa: E402
+
+out = []
 
 
-def get(p):
-    with urllib.request.urlopen("https://levylift.com" + p, timeout=90) as r:
-        return r.status, r.read().decode()
+def say(*a):
+    line = " ".join(str(x) for x in a)
+    print(line, flush=True)
+    out.append(line)
+    open("probe/health.txt", "w").write("\n".join(out) + "\n")
 
 
-for rnd in range(3):
-    for p in paths:
-        t = time.time()
-        try:
-            code, _ = get(p)
-        except urllib.error.HTTPError as e:
-            code = e.code
-        except Exception as e:
-            code = type(e).__name__
-        lines.append(f"{time.strftime('%H:%M:%S')} {code} {time.time()-t:5.1f}s {p}")
-        print(lines[-1], flush=True)
-    time.sleep(60)
-checks = [("/home/franklin-oh-184-002119-00", "more than your county value", "sales above: can buy, numbers shown"),
-          ("/home/franklin-oh-152-000454-00", "Get my condition packet", "too few sales: can buy"),
-          ("/home/franklin-oh-010-020216-00", "Get my", "owner paid more: no buy button (want False)"),
-          ("/home/franklin-oh-010-003706-00", "Best odds", "flagged: best odds")]
-for p, want, name in checks:
+for name in ("fairfield-oh", "summit-oh"):
     try:
-        code, h = get(p)
-        lines.append(f"{name}: {code} {want in h}")
+        O.LOADERS[name]()
     except Exception as e:
-        lines.append(f"{name}: {e}")
-    print(lines[-1], flush=True)
-open("probe/health.txt", "w").write("\n".join(lines) + "\n")
+        say(f"{name} failed: {e}")
+c = sqlite3.connect("/tmp/cities.db")
+for name in ("fairfield-oh", "summit-oh"):
+    rows = c.execute("select city, count(*) from homes where county=? group by city order by 2 desc", (name,)).fetchall()
+    total = sum(n for _, n in rows)
+    say(f"== {name}: {total:,} homes, {sum(n for cty, n in rows if not cty):,} without a city")
+    say("  " + ", ".join(f"{cty or '(none)'} {n:,}" for cty, n in rows[:40]))
