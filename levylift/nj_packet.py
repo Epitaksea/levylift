@@ -304,7 +304,8 @@ def build_guide(a, order_ref=""):
           S["body"]), Spacer(1, 14),
         step(1, "Check your assessment (2 minutes)",
              [f"Find the assessment postcard your town mailed by February 1. If its total isn't {money(s['value'])}, "
-              f"go back to your Levy Lift page, enter the new number and download again: the math depends on it."
+              f"email {esc(C.CONTACT_EMAIL)} before you file and we'll redo your packet with the new number: the math "
+              f"depends on it."
               + (" Your town's revaluation takes effect this year, so use the new assessment." if a["reval"] else "")]),
         step(2, "Pay your taxes through the first quarter",
              ["The board can dismiss an appeal if taxes and municipal charges aren't paid through the first quarter "
@@ -321,9 +322,9 @@ def build_guide(a, order_ref=""):
               "appeal dismissed. Keep a copy for yourself."]),
         Spacer(1, 6),
         P("What happens next", S["h2"]),
-        P("<b>The town may call you first.</b> Assessors often offer a settlement before the hearing. If they offer "
+        P("<b>The town may call you first.</b> Assessors sometimes offer a settlement before the hearing. If they offer "
           f"close to {money(a['target'])}, taking it is usually wise.", S["body"]), Spacer(1, 4),
-        P("<b>The hearing</b> is short, often 5 to 10 minutes, usually in May or June. If you chose a summary hearing, "
+        P("<b>The hearing</b> is short, and comes a few weeks to a few months after the deadline. If you chose a summary hearing, "
           "the board decides on your paperwork alone. Your comparable sales must reach the board, the assessor and "
           "the clerk at least 7 days before the hearing; they're already attached to your appeal.", S["body"]),
         Spacer(1, 4),
