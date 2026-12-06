@@ -489,6 +489,43 @@ def write_cities():
     print(f"Saved {len(rows)} county cities to {CITIES}")
 
 
+CITY_STATS = DB + ".citystats.json"
+
+
+def write_city_stats(min_homes=300, min_sales=30):
+    """Per-city numbers for the Ohio city pages, worked out once when the data loads: how many homes,
+    the typical value and recent sale price, and what share of recent sales came in at least 5% below
+    the county's value (only where the data has this year's values)."""
+    import json
+    import statistics
+    import config as C
+    c = sqlite3.connect(DB)
+    out = {}
+    for county in [k for k, v in C.COUNTIES.items() if v["state"] == "OH"]:
+        cfg = C.COUNTIES[county]
+        current = cfg.get("bulk_year", C.VALUE_YEAR) >= C.VALUE_YEAR and not cfg.get("live_year")
+        homes, sales = {}, {}
+        for city, value, sale_adj, sale_date in c.execute(
+                "select city, value, sale_adj, sale_date from homes where county=? and city != ''", (county,)):
+            homes.setdefault(city, []).append(value)
+            if sale_adj and sale_adj >= 50000 and value and sale_date and \
+                    C.OH_OWN_SALE_FROM <= sale_date <= C.OH_SALES_TO:
+                sales.setdefault(city, []).append((sale_adj, value))
+        for city, vals in homes.items():
+            s = sales.get(city, [])
+            if len(vals) < min_homes or len(s) < min_sales:
+                continue
+            row = {"homes": len(vals), "sales": len(s), "median_sale": round(statistics.median(p for p, _ in s), -3)}
+            if current:  # last year's values would make these numbers wrong
+                row["median_value"] = round(statistics.median(vals), -3)
+                row["below"] = round(sum(v >= p * 1.05 for p, v in s) / len(s), 3)
+            out.setdefault(county, {})[city] = row
+    c.close()
+    with open(CITY_STATS, "w") as f:
+        json.dump(out, f)
+    print(f"Saved city stats for {sum(len(v) for v in out.values())} Ohio cities to {CITY_STATS}")
+
+
 def download():
     """Fetch the prebuilt database. Falls back to downloading Collin directly if that fails."""
     import gzip
@@ -508,6 +545,10 @@ def download():
         os.replace(tmp, DB)
         print("Loaded: " + ", ".join(f"{k} {n:,}" for k, n in counts))
         write_cities()
+        try:
+            write_city_stats()
+        except Exception as e:  # the city pages are optional; never fail a deploy over them
+            print(f"City stats skipped: {e}")
     except Exception as e:
         print(f"Prebuilt data unavailable ({e}); downloading Collin directly instead.")
         fetch("collin")
@@ -517,6 +558,8 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["sample"]:
         sample()
         write_cities()
+    elif sys.argv[1:] == ["citystats"]:
+        write_city_stats()
     elif sys.argv[1:] == ["download"]:
         download()
     elif len(sys.argv) >= 3 and sys.argv[1] == "build":

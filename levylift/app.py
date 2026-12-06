@@ -222,6 +222,9 @@ def city_slug(name):
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
+app.jinja_env.filters["cslug"] = city_slug
+
+
 @app.get("/start")
 @app.get("/start/<slug>")
 def start(slug=None):
@@ -793,6 +796,41 @@ def guide_page(slug):
                            updated_nice=_nice_date(guides.UPDATED))
 
 
+_city_stats = {}
+
+
+def city_stats():
+    """Per-city numbers for the Ohio city pages (written when the data loads; see data.write_city_stats)."""
+    if "data" not in _city_stats:
+        import data as datamod
+        try:
+            _city_stats["data"] = json.load(open(datamod.CITY_STATS))
+        except (OSError, ValueError):
+            _city_stats["data"] = {}
+    return _city_stats["data"]
+
+
+def city_pages():
+    """(county config, city name, stats) for every Ohio city with a page."""
+    out = []
+    for county in oh_counties():
+        for city, s in sorted(city_stats().get(county["slug"], {}).items(), key=lambda kv: -kv[1]["homes"]):
+            out.append((county, city, s))
+    return out
+
+
+@app.get("/<slug>/<city>")
+def city_page(slug, city):
+    county = next((c for c in oh_counties() if c["guide"] == slug), None)
+    stats = city_stats().get(county["slug"], {}) if county else {}
+    name = next((n for n in stats if city_slug(n) == city), None)
+    if not name:
+        abort(404)
+    nearby = [n for n in sorted(stats, key=lambda n: -stats[n]["homes"]) if n != name][:8]
+    return render_template("city_oh.html", county=county, st=C.STATES["OH"], city=name, s=stats[name],
+                           facts=guides.COUNTY_2026.get(county["slug"]), nearby=nearby)
+
+
 @app.get("/<slug>")
 def guide(slug):
     county = next((c for c in covered_counties() if c["guide"] == slug), None)
@@ -801,7 +839,9 @@ def guide(slug):
     st = C.STATES[county["state"]]
     if st["code"] == "OH":
         return render_template("guide_oh.html", county=county, st=st, facts=guides.COUNTY_2026.get(county["slug"]),
-                               cities=top_cities(county["slug"]), guides=guides.GUIDES)
+                               cities=top_cities(county["slug"]), guides=guides.GUIDES,
+                               city_links=sorted(city_stats().get(county["slug"], {}),
+                                                 key=lambda n: -city_stats()[county["slug"]][n]["homes"]))
     return render_template("guide.html", county=county, st=st)
 
 
@@ -824,7 +864,8 @@ def robots():
 @app.get("/sitemap.xml")
 def sitemap():
     urls = (["/", "/ohio", "/texas", "/guides"] + [f"/guides/{g['slug']}" for g in guides.GUIDES]
-            + [f"/{c['guide']}" for c in covered_counties()] + ["/terms", "/privacy"])
+            + [f"/{c['guide']}" for c in covered_counties()]
+            + [f"/{c['guide']}/{city_slug(n)}" for c, n, _ in city_pages()] + ["/terms", "/privacy"])
     body = "".join(f"<url><loc>{C.BASE_URL}{u}</loc></url>" for u in urls)
     return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset '
                     f'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',

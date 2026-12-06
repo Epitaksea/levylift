@@ -355,4 +355,17 @@ expect(r.status_code == 302 and "/start" in r.headers["Location"] and "utm_sourc
        "unknown city falls back to the plain landing page, keeping the ad tags")
 expect(cl5.get("/start").status_code == 200, "plain landing page")
 
+# Ohio city pages: built from per-city numbers written when the data loads.
+data.write_cities(); data.write_city_stats(min_homes=5, min_sales=5)
+import app as _appmod  # noqa: E402
+_appmod._city_stats.clear(); _appmod._covered["at"] = 0
+gslug = _C.COUNTIES["franklin-oh"]["guide"]
+r = cl5.get(f"/{gslug}/columbus")
+h = r.data.decode()
+expect(r.status_code == 200 and "Columbus property tax appeal" in h and "single-family homes" in h and 'id="q"' in h,
+       f"city page renders ({r.status_code})")
+expect(f"/{gslug}/columbus" in cl5.get("/sitemap.xml").data.decode(), "city page in the sitemap")
+expect(f"/{gslug}/columbus" in cl5.get(f"/{gslug}").data.decode(), "county guide links to its cities")
+expect(cl5.get(f"/{gslug}/atlantis").status_code == 404, "unknown city: 404")
+
 print("ALL PASSED on", store.counts()["backend"])

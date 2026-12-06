@@ -60,6 +60,11 @@
     </form>
   </div>
 
+  {% if city_links %}
+  <h2>Property tax appeals by city in {{ county.name }}</h2>
+  <p class="city-links">{% for n in city_links %}<a href="/{{ county.guide }}/{{ n|cslug }}">{{ n }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>
+  {% endif %}
+
   {% if facts %}<p class="fine">Source for tax-year {{ C.VALUE_YEAR }} changes: <a href="{{ facts.source[1] }}" rel="noopener">{{ facts.source[0] }}</a>. This guide is general information, not legal or tax advice. Rules and deadlines can change, so confirm them with the {{ county.board }}.</p>{% endif %}
 </article>
 {% endblock %}
