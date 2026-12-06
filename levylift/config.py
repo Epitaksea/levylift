@@ -54,6 +54,19 @@ STATES = {
             "Keep a copy of everything you submit and the written decision you receive.",
         ],
     },
+    "NJ": {
+        "code": "NJ", "name": "New Jersey", "slug": "new-jersey",
+        "open": True,
+        "opens": "",
+        "method": "nj",           # Chapter 123: assessed value vs. market value from sales, against the town's ratio
+        "value_label": "assessment", "authority": "tax assessor",
+        "board": "County Board of Taxation", "action": "appeal",
+        # VERIFY yearly. Form A-1 instructions: April 1; May 1 where a town-wide revaluation or reassessment took
+        # effect. Burlington, Gloucester and Monmouth use January 15 and aren't covered for 2027.
+        "deadline": "April 1, 2027",
+        "season": {"months": [1, 2], "note": "Filing window", "deadline_month": 3, "deadline_frac": 0.0, "deadline": "Deadline: April 1"},
+        "steps": [],
+    },
 }
 
 # Counties Levy Lift knows about. A county only shows as covered once its data is loaded
@@ -130,11 +143,27 @@ COUNTIES = {
                                "by mail (postmarked by March 31) or in person at 108 N High St, Lancaster.",
                      "bor_url": "https://www.co.fairfield.oh.us/auditor/fc-board-of-revision.html"},
 }
+# New Jersey: one statewide data set (MOD IV assessments, SR1A sales). County code -> name. Burlington (03),
+# Gloucester (08) and Monmouth (13) file by January 15, too soon for 2027, so they're left out.
+NJ_COUNTY_CODES = {"01": "Atlantic", "02": "Bergen", "04": "Camden", "05": "Cape May", "06": "Cumberland",
+                   "07": "Essex", "09": "Hudson", "10": "Hunterdon", "11": "Mercer", "12": "Middlesex",
+                   "14": "Morris", "15": "Ocean", "16": "Passaic", "17": "Salem", "18": "Somerset", "19": "Sussex",
+                   "20": "Union", "21": "Warren"}
+NJ_SEATS = {"Atlantic": "Atlantic City", "Bergen": "Hackensack", "Camden": "Camden", "Cape May": "Cape May Court House",
+            "Cumberland": "Vineland", "Essex": "Newark", "Hudson": "Jersey City", "Hunterdon": "Flemington",
+            "Mercer": "Trenton", "Middlesex": "New Brunswick", "Morris": "Morristown", "Ocean": "Toms River",
+            "Passaic": "Paterson", "Salem": "Salem", "Somerset": "Somerville", "Sussex": "Newton",
+            "Union": "Westfield", "Warren": "Belvidere"}
+for _code, _name in NJ_COUNTY_CODES.items():
+    COUNTIES[f"{_name.lower().replace(' ', '-')}-nj"] = {
+        "name": f"{_name} County", "state": "NJ", "city": NJ_SEATS[_name], "nj_code": _code,
+        "district": "municipal tax assessor", "board": f"{_name} County Board of Taxation", "tax_rate": 0.02}
+
 for _slug, _c in COUNTIES.items():
     _c["slug"] = _slug
     _c.setdefault("state", "TX")
     _st = STATES[_c["state"]]
-    _base = _slug[:-3] if _slug.endswith("-oh") else _slug
+    _base = _slug[:-3] if _slug.endswith(("-oh", "-nj")) else _slug
     _c["guide"] = f"{_base}-county" + ("" if _c["state"] == "TX" else f"-{_st['slug']}")
     _c.setdefault("board", "Appraisal Review Board")
     _c["steps"] = [s.format(district=_c["district"], board=_c["board"], filing=_c.get("filing", ""),
@@ -191,6 +220,41 @@ OH_RAISE_RISK = None  # e.g. 0.10: also refuse when similar homes sold 10%+ abov
 REFUND_IF_DENIED = True  # $49 back on request if the board doesn't lower the value (or the packet says don't file)
 OH_CONDITION_MAX_CUT = 0.40   # and never ask for more than 40% off the county value (that needs an appraiser)
 OH_CONDITION_DATED_OK = False  # True: "dated or needs work" alone qualifies; False: only "big problems: yes" does
+
+# New Jersey (Chapter 123). An assessment is cut only when assessed / market value is above the town's upper limit
+# (115% of its average ratio); below the lower limit (85%) the board must raise it. Values are as of October 1.
+NJ_TAX_YEAR = 2027
+NJ_VALUE_YEAR = 2026            # the assessments in the state's MOD IV file (2027's are mailed by February 1)
+NJ_VALUATION_DATE = "2026-10-01"
+NJ_SALES_FROM = "2025-10-01"    # boards want sales from the year before October 1 of the pre-tax year
+NJ_SALES_TO = "2026-10-01"
+NJ_MIN_SALES = 5                # sales needed to estimate a market value
+NJ_STRONG_SALES = 7
+NJ_FLAG_MARGIN = 0.05           # the green check: estimated ratio at least 5% past the upper limit (backtest: right
+                                # about 58% of the time when matched by assessment)
+NJ_MATCH_BAND = (0.15, 0.25)    # comparable sales assessed within 15% of the home, then 25%
+NJ_RAISE_MARGIN = 0.15          # block checkout only when every estimate puts the ratio 15%+ under the lower limit
+# Towns with a town-wide revaluation or reassessment taking effect in 2027: the 2026 values in the state file are
+# out of date, Chapter 123 doesn't apply (the new assessment should equal market value) and the deadline is May 1.
+# From county board lists and notices, Dec 2026. VERIFY in January against the state's 2027 list.
+NJ_REVAL_2027 = {
+    # Bergen
+    "0203", "0206", "0214", "0215", "0217", "0219", "0220", "0221", "0222", "0223", "0224", "0226", "0227",
+    "0231", "0233", "0235", "0236", "0247", "0251", "0253", "0256", "0261", "0263", "0270",
+    # Essex: Caldwell, Fairfield, Newark, West Caldwell
+    "0703", "0707", "0714", "0721",
+    # Hunterdon annual reassessments (2026 list)
+    "1005", "1009", "1014", "1016", "1017", "1020", "1026",
+    # Middlesex: annual reassessments (Dunellen, Middlesex, Piscataway), Old Bridge, Plainsboro, South Plainfield
+    "1203", "1210", "1217", "1215", "1218", "1222",
+    # Morris: Boonton Town, Chatham Twp, Jefferson
+    "1401", "1405", "1414",
+    # Ocean: Berkeley
+    "1506",
+    # Union: Hillside, New Providence, Scotch Plains
+    "2007", "2011", "2016",
+}
+NJ_FILING_FEES = [(150000, 5), (500000, 25), (1000000, 100), (float("inf"), 150)]
 
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:5000").rstrip("/")

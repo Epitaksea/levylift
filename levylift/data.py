@@ -24,8 +24,11 @@ HOME_COLS = ["acct", "address", "city", "addr_n", "nbhd", "sqft", "year", "value
              "cls", "pool", "lot", "assessed", "hs", "exempt", "entities",
              # Ohio: the home's last valid sale, that price adjusted to the January 1 value date, and the
              # home's own tax rate (share of market value paid in tax each year)
-             "sale_price", "sale_date", "sale_adj", "rate"]
-NEW_COLS = {"sale_price": "real", "sale_date": "text", "sale_adj": "real", "rate": "real"}
+             "sale_price", "sale_date", "sale_adj", "rate",
+             # New Jersey: the land part of the assessment, and "block|lot|qualifier|lot size|building" for the form
+             "land", "info"]
+NEW_COLS = {"sale_price": "real", "sale_date": "text", "sale_adj": "real", "rate": "real", "land": "real",
+            "info": "text"}
 
 # Candidate header names for CSV exports (lowercase). Add your file's header to the right list.
 CANDS = {
@@ -87,7 +90,7 @@ def connect():
         create table if not exists homes(id text primary key, county text, acct text, address text,
             city text, addr_n text, nbhd text, sqft real, year real, value real, cls text, pool integer,
             lot real, assessed real, hs integer, exempt text, entities text,
-            sale_price real, sale_date text, sale_adj real, rate real);
+            sale_price real, sale_date text, sale_adj real, rate real, land real, info text);
         create index if not exists homes_addr on homes(addr_n);
         create index if not exists homes_nbhd on homes(county, nbhd);
         create index if not exists homes_sales on homes(county, nbhd, sale_date);
@@ -97,6 +100,8 @@ def connect():
             primary key(county, nbhd));
         create table if not exists county_stats(county text, kind text, protests integer, reduced integer,
             avgcut real, year integer, primary key(county, kind));
+        create table if not exists districts(code text primary key, county text, name text, avg real, lo real,
+            hi real, rate real, homes integer, sales integer);
     """)
     # Orders and email signups live in store.py (Postgres in production).
 
@@ -137,20 +142,23 @@ def nice(s):
 
 
 def home_row(acct, address, city, nbhd, sqft, year, value, cls="", pool=0, lot=0.0, assessed=None,
-             hs=0, exempt="", entities="", sale_price=None, sale_date=None, sale_adj=None, rate=None):
+             hs=0, exempt="", entities="", sale_price=None, sale_date=None, sale_adj=None, rate=None, land=None,
+             info=None):
     return {"acct": str(acct).strip(), "address": nice(address), "city": nice(city),
             "addr_n": norm(address), "nbhd": (nbhd or "").strip(), "sqft": sqft, "year": year, "value": value,
             "cls": (cls or "").strip(), "pool": pool, "lot": lot, "assessed": assessed if assessed else value,
             "hs": hs, "exempt": (exempt or "").strip(), "entities": (entities or "").strip(),
-            "sale_price": sale_price, "sale_date": sale_date, "sale_adj": sale_adj, "rate": rate}
+            "sale_price": sale_price, "sale_date": sale_date, "sale_adj": sale_adj, "rate": rate, "land": land,
+            "info": info}
 
 
 class CountyWriter:
     """Replaces one county's homes inside a transaction: if loading fails or finds too few homes,
     the county's old data stays."""
 
-    def __init__(self, county, minimum=1000):
+    def __init__(self, county, minimum=1000, need_sqft=True):
         self.county, self.minimum, self.saved, self.skipped, self.batch = county, minimum, 0, 0, []
+        self.need_sqft = need_sqft  # New Jersey's data has living area only for homes that sold
         self.c = connect()
         self.ins = f"insert or replace into homes values({','.join('?' * (len(HOME_COLS) + 2))})"
 
@@ -160,7 +168,7 @@ class CountyWriter:
 
     def add(self, h):
         """h: a home_row() dict, or None to count a skipped record."""
-        if h is None or not h["addr_n"] or not h["sqft"] or not h["value"]:
+        if h is None or not h["addr_n"] or (self.need_sqft and not h["sqft"]) or not h["value"]:
             self.skipped += 1
             return
         self.batch.append((f"{self.county}-{h['acct']}", self.county) + tuple(h[k] for k in HOME_COLS))

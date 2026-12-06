@@ -23,7 +23,7 @@ def _prefix(c, q, limit):
 
 US_STATES = set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY "
                 "NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split())
-STATE_NAMES = {"OHIO": "OH", "TEXAS": "TX"}
+STATE_NAMES = {"OHIO": "OH", "TEXAS": "TX", "JERSEY": "NJ"}  # "New Jersey": the last word is enough
 DIRECTIONS = {"N", "S", "E", "W", "NE", "NW", "SE", "SW"}
 
 
@@ -36,18 +36,19 @@ def place_hint(q):
     m = re.search(r"\b(\d{5})(?:-\d{4})?\b", tail)
     if m:
         z = int(m.group(1))
-        state = "OH" if 43000 <= z <= 45999 else "TX" if 75000 <= z <= 79999 or 88500 <= z <= 88599 else "other"
+        state = ("OH" if 43000 <= z <= 45999 else "TX" if 75000 <= z <= 79999 or 88500 <= z <= 88599
+                 else "NJ" if 7000 <= z <= 8999 else "other")
     alpha = re.findall(r"[A-Z]+", tail)
     if alpha and alpha[-1] in STATE_NAMES:
         state = STATE_NAMES[alpha[-1]]
     elif alpha and alpha[-1] in US_STATES and len(alpha) >= 1 and (len(parts) > 2 or len(alpha) > 1 or
                                                                   re.search(r"\d{5}", tail)):
-        state = alpha[-1] if alpha[-1] in ("OH", "TX") else "other"
+        state = alpha[-1] if alpha[-1] in ("OH", "TX", "NJ") else "other"
     city = None
     if len(parts) > 1:
         c = re.sub(r"\b\d{5}(-\d{4})?\b", "", parts[1].upper())
-        c = re.sub(r"\s+(OH|TX|OHIO|TEXAS)\s*$", "", c).strip()
-        if c and not (c in US_STATES or c in STATE_NAMES):
+        c = re.sub(r"\s+(OH|TX|NJ|OHIO|TEXAS|NEW JERSEY)\s*$", "", c).strip()
+        if c and not (c in US_STATES or c in STATE_NAMES or c == "NEW JERSEY"):
             city = norm(c)
     return state, city
 
@@ -207,7 +208,7 @@ def analyze(pid, fix=None):
     if not s:
         return None
     s = dict(s)
-    s["psf"] = s["value"] / s["sqft"]
+    s["psf"] = s["value"] / s["sqft"] if s["sqft"] else 0
     s["assessed"] = s.get("assessed") or s["value"]
     county = COUNTIES[s["county"]]
     if county.get("live_year"):
@@ -226,13 +227,16 @@ def analyze(pid, fix=None):
         if fix.get("value") and fix["value"] != s["value"]:
             if s.get("rate"):
                 s["rate"] = s["rate"] * s["value"] / fix["value"]
-            sales_state = STATES[county["state"]]["method"] == "sales"
+            sales_state = STATES[county["state"]]["method"] in ("sales", "nj")
             # Texas: a homestead cap keeps the taxable value at or below the appraised value
             s["assessed"] = fix["value"] if sales_state else min(s["assessed"], fix["value"])
             s["value"] = fix["value"]
         if fix.get("sqft"):
             s["sqft"] = fix["sqft"]
-        s["psf"] = s["value"] / s["sqft"]
+        s["psf"] = s["value"] / s["sqft"] if s["sqft"] else 0
+    if STATES[county["state"]]["method"] == "nj":
+        import nj
+        return nj.analyze(c, s, pid, county, fix)
     if STATES[county["state"]]["method"] == "sales":
         a = analyze_sales(c, s, pid, county)
         a["fix"] = fix
@@ -389,6 +393,8 @@ def case_strength(a):
 def raise_risk(a):
     """Whether filing would likely get an Ohio value raised: the owner bought for more than the county's value, or
     similar homes sold for well above it. The only case where we don't sell a packet."""
+    if a and a["state"]["code"] == "NJ":
+        return bool(a.get("raise"))
     if not a or a["state"]["code"] != "OH":
         return False
     if a.get("risk") == "own_sale_higher":
@@ -459,4 +465,7 @@ def parcel_number(s):
         return f"{d[:2]}-{d[2:]}"
     if county == "delaware-oh":
         return ""  # the county's public layer has only part of the parcel number
+    if (county or "").endswith("-nj"):
+        import nj
+        return nj.parcel(s)
     return acct
