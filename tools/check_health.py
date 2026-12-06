@@ -23,11 +23,12 @@ for rnd in range(3):
         lines.append(f"{time.strftime('%H:%M:%S')} {code} {time.time()-t:5.1f}s {p}")
         print(lines[-1], flush=True)
     time.sleep(60)
-checks = [("/home/franklin-oh-570-225789-00?cond=dated&probs=1", "Get my condition packet", "fair home, big problems: offer"),
-          ("/home/franklin-oh-010-127164-00?cond=average&probs=1", "Get my condition packet", "borderline, big problems: offer"),
-          ("/home/franklin-oh-200-001402-00?cond=dated&probs=1", "Probably not enough to win", "far below sales: honest no"),
-          ("/home/franklin-oh-570-225789-00?cond=dated&probs=0", "Dated finishes alone", "dated only: no offer"),
-          ("/terms", "condition packet", "terms cover condition packets")]
+checks = [("/home/franklin-oh-010-003706-00", "Best odds", "flagged: best odds label"),
+          ("/home/franklin-oh-273-001963-00", "Get my packet", "slightly above sales: can buy"),
+          ("/home/franklin-oh-273-001963-00", "Borderline:", "no borderline pill (want False)"),
+          ("/home/franklin-oh-010-044740-00", "Get my condition packet", "fair value: condition packet"),
+          ("/home/franklin-oh-040-005375-00", "Don't file on this one", "sales well above: no packet"),
+          ("/terms", "doesn't lower your value", "terms: refund if denied")]
 for p, want, name in checks:
     try:
         code, h = get(p)
