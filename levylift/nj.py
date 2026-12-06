@@ -163,7 +163,12 @@ def analyze(c, s, pid, county, fix):
     else:
         a["status"] = "ok"
     a.update(_outcome(case, s, avg, hi, rate))
-    a["file"] = a["file"] and not a["raise"] and not a["stale"]
+    # Say "file" only if no estimate puts the home under the lower limit: when the methods disagree that much, the
+    # board may well side with the higher value, and then it must raise the assessment.
+    a["split"] = not own and any(e["ratio_mid"] < lo for e in cands)
+    a["file"] = a["file"] and not a["raise"] and not a["stale"] and not a["split"]
+    if a["status"] == "flag" and not a["file"]:
+        a["status"] = "ok"
     a["case"] = case["kind"]
     a["comps"] = (case["comps"] or (est["assess"] or est["sqft"] or {}).get("comps", []))[:FILED]
     if case["kind"] == "sqft":

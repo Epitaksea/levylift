@@ -93,12 +93,32 @@
       <aside class="panel">{% include "_remind.html" %}</aside>
     </div>
 
+  {% elif a.status == 'ok' and not tier %}
+    <div class="verdict">
+      <div class="panel">
+        <p class="lead-strong">Recent sales put your home inside {{ a.town }}'s range{% if a.split %}, or below it{% endif %}.</p>
+        <p class="lead-sub">{% if a.split %}Some similar homes sold for well more than your assessment stands for. In New Jersey the board must raise an assessment that's below the town's range, so an appeal on these sales could backfire.{% else %}Under New Jersey's Chapter 123 rule, the board only lowers an assessment that's more than {{ '%.0f'|format(a.hi) }}% of market value. On these sales yours isn't, so an appeal based on them wouldn't change it.{% endif %}</p>
+        <div class="mini-stats">
+          <div><b>{{ a.implied|usd }}</b><span>market value your assessment stands for</span></div>
+          {% if est.assess %}<div><b>{{ est.assess.case_market|usd }}</b><span>homes assessed like yours sold for</span></div>{% endif %}
+          {% if est.sqft %}<div><b>{{ est.sqft.case_market|usd }}</b><span>homes your size sold for</span></div>{% endif %}
+          {% if a.own_sale %}<div><b>{{ a.own_sale.price|usd }}</b><span>you paid ({{ a.own_sale.date|niceday }})</span></div>{% endif %}
+        </div>
+        {% if a.comps %}<p class="fine">Recent sales of similar homes in {{ a.town }}:</p>{{ comp_table(a.comps) }}{% endif %}
+        <p class="fine">If your home has problems the sales can't see, like a failing roof or foundation damage, a licensed appraiser's report as of October 1, {{ C.NJ_VALUE_YEAR }} is the way to show that in New Jersey.{% if not s.sqft %} Adding your living area at the top can also change the comparison.{% endif %}</p>
+      </div>
+      <aside class="panel">
+        <h2>Check again next year</h2>
+        {% include "_remind.html" %}
+      </aside>
+    </div>
+
   {% elif a.status == 'ok' %}
     <div class="verdict">
       <div class="panel">
         <p class="lead-strong">Appealing could lower your property taxes.</p>
         <p class="lead-sub">We'll build your strongest case from recent sales in {{ a.town }}, do the Chapter 123 math and fill in your appeal form.</p>
-        <p class="lead-sub"><b>Your ${{ C.PRICE }} is risk-free, and we'll only tell you to file if your numbers support a lower assessment.</b></p>
+        <p class="lead-sub"><b>Your ${{ C.PRICE }} is risk-free: if the board doesn't lower your assessment, we refund it.</b></p>
         <div class="mini-stats">
           <div><b>{{ a.implied|usd }}</b><span>market value your assessment stands for</span></div>
           {% if est.assess %}<div><b>{{ est.assess.case_market|usd }}</b><span>homes assessed like yours sold for</span></div>{% endif %}

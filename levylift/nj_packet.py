@@ -317,7 +317,9 @@ def build_guide(a, order_ref=""):
              [f"The <b>{esc(county['board'])}</b> must <b>receive</b> the original (a postmark isn't enough) with the "
               "fee, by the close of business on the deadline. Its address, and whether it takes appeals online, are "
               "on the board's website. Mailing a week early with tracking, or dropping it off, takes the worry out.",
-              f"<b>Send a copy of everything to your town's tax assessor and to the municipal clerk</b> of "
+              "Many boards ask for 5 copies of your comparable sales with the original; check the "
+              f"{esc(county['board'])}'s instructions.",
+              f"<b>Send one copy of everything to your town's tax assessor and one to the municipal clerk</b> of "
               f"{esc(a['town'])}, the same day. The form says you did: it's required, and skipping it can get an "
               "appeal dismissed. Keep a copy for yourself."]),
         Spacer(1, 6),

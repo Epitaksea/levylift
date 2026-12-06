@@ -22,6 +22,6 @@
     {% for k, v in (a.fix or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
     <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}">Get my packet for ${{ C.PRICE }}</button>
   </form>
-  <p class="fine center">Secure checkout by Stripe.{% if C.REFUND_IF_DENIED %} If your packet says not to file, or the board doesn't lower your assessment, email us and we'll refund your ${{ C.PRICE }}.{% endif %}</p>
-  <p class="fine">In New Jersey, the board can also raise an assessment that's below the town's range. Your packet checks this before you file.</p>
+  <p class="fine center">Secure checkout by Stripe.{% if C.REFUND_IF_DENIED %} If the board doesn't lower your assessment, email us and we'll refund your ${{ C.PRICE }}.{% endif %}</p>
+  <p class="fine">In New Jersey, the board can also raise an assessment that's below the town's range. We checked your home against that, but the board weighs the evidence its own way.</p>
 </aside>

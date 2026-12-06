@@ -337,6 +337,9 @@ def tier(a):
         # Everyone can buy unless filing would likely raise the assessment, or there are no sales to build on.
         if not a["state"]["open"] or raise_risk(a) or a.get("stale") or not a.get("case"):
             return None
+        # No condition packet in NJ, so the packet's answer is already known here: sell it only when it says file.
+        if not a.get("file"):
+            return None
         return "strong" if a["status"] == "flag" else "possible"
     if not a or a["state"]["code"] != "OH" or not a["state"]["open"] or raise_risk(a) or a.get("stale"):
         return None

@@ -240,7 +240,8 @@
         <div>
           <button class="btn" type="submit">Download what you file</button>
           <p class="fine">Your filled-in Form A-1 and your evidence: the Chapter 123 math and {{ (a.comps or [])[:5]|length }}
-            comparable sales. Print it, sign the form, and send it with a ${{ form.get('_fee') }} check.</p>
+            comparable sales. Print it, sign the form, and send it with a ${{ form.get('_fee') }} check. Make copies for the
+            board (many ask for 5), your town's assessor and its clerk: the guide says who gets what.</p>
         </div>
         <div>
           <a class="btn secondary" href="{{ url_for('filing_guide', token=token) }}">Download your step-by-step guide</a>
