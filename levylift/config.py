@@ -131,7 +131,7 @@ COUNTIES = {
                      "bor_url": "https://www.co.fairfield.oh.us/auditor/fc-board-of-revision.html"},
     "stark-oh": {"name": "Stark County", "state": "OH", "city": "Canton",
                  "district": "Stark County Auditor", "board": "Stark County Board of Revision",
-                 "tax_rate": 0.018, "nbhd_wide": 3,
+                 "tax_rate": 0.018, "nbhd_wide": 5,  # RS12438 -> RS124
                  "filing": "Stark County takes complaints online through its SmartFile system, by mail or in person "
                            "at 110 Central Plaza South, Suite 220, Canton, by March 31. Questions: 330-451-7998.",
                  "bor_url": "https://starkcountyohio.gov/government/offices/auditor/relief_and_appeals/"

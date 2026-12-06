@@ -626,7 +626,7 @@ STARK_CITIES = ["NORTH CANTON", "EAST CANTON", "EAST SPARTA", "CANAL FULTON", "B
 def stark_address(situs):
     """' 430 BELDEN AVE SE CANTON OH 44707 ' -> ('430 BELDEN AVE SE', 'CANTON')."""
     s = re.sub(r"\s+", " ", situs or "").strip()
-    s = re.sub(r"\s+OH(\s+\d{5}(-\d{4})?)?$", "", s)
+    s = re.sub(r"\s+OH(\s+\d{5}([- ]?\d{4})?)?$", "", s)
     for c in sorted(STARK_CITIES, key=len, reverse=True):
         if s.endswith(" " + c):
             return s[: -len(c) - 1].strip(), c
