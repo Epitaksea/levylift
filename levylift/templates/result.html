@@ -137,11 +137,12 @@
         <p class="fine">In Ohio the Board of Revision can raise a value as well as lower it. With sales like these, a complaint would more likely raise yours, so we won't sell you a packet for it. Errors in your property record, like wrong square footage, can still be worth raising with the {{ a.county.district }}.</p>
         {% if svg %}{{ svg|safe }}{% endif %}
         {% elif sales %}
-        <span class="status good">In line with recent sales</span>
-        <p class="lead-strong">Your county value looks fair next to what similar homes sold for.</p>
+        <p class="lead-strong">Appealing could lower your property taxes.</p>
+        <p class="lead-sub">We'll build your strongest case. Tell us about anything wrong with your home, like an old roof, water in the basement, foundation cracks or a failing furnace, and we'll turn it into evidence the board can use, in about 15 minutes.</p>
+        <p class="lead-sub"><b>Your ${{ C.PRICE }} is risk-free, and we'll only tell you to file if your numbers support a lower value.</b></p>
         {% include "_condition_q.html" %}
         {% if svg %}{{ svg|safe }}{% endif %}
-        <p class="fine">A complaint based on these sales probably wouldn't help, and in Ohio the board can raise a value too. Errors in your property record, like wrong square footage, can still be worth raising with the {{ a.county.district }}.</p>
+        <p class="fine">Recent sales of similar homes near you.</p>
         {% else %}
         <span class="status good">In line with similar homes</span>
         <p class="lead-strong">Your appraisal looks fair compared with your neighbors.</p>
