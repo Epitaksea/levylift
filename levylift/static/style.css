@@ -311,6 +311,7 @@ footer a { color: #D4DFDB; }
 .nbhd-proof b { color: var(--lift-ink); }
 
 /* Owner corrections */
+.stale-note { background: rgba(255,255,255,.08); color: inherit; border: 1px solid rgba(255,255,255,.25); border-radius: 10px; padding: 12px 14px; margin: 18px 0 0; font-size: 15px; line-height: 1.45; }
 .fixed-note { margin: 14px 0 0; font-size: 14px; color: rgba(255,255,255,.8); }
 .fixed-note a { color: inherit; text-decoration: underline; }
 .fix-form { margin-top: 14px; font-size: 14px; color: rgba(255,255,255,.85); }

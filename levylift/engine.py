@@ -236,6 +236,9 @@ def analyze(pid, fix=None):
     if STATES[county["state"]]["method"] == "sales":
         a = analyze_sales(c, s, pid, county)
         a["fix"] = fix
+        # The county's data is a year behind: the result uses last year's value until the owner enters this year's.
+        a["value_year"] = C.VALUE_YEAR if fix.get("value") else county.get("bulk_year", C.VALUE_YEAR)
+        a["stale"] = a["value_year"] < C.VALUE_YEAR
         return a
 
     rows, matched = _comps(c, s, pid, strict=True), "strict"

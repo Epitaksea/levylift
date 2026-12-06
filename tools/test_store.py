@@ -210,6 +210,10 @@ expect('rel="canonical"' in cl.get("/").data.decode(), "pages carry a canonical 
 expect(cl.get("/favicon.ico").status_code == 200 and cl.get("/apple-touch-icon.png").status_code == 200
        and "favicon-96.png" in cl.get("/").data.decode(), "site icon served as .ico and PNG for Google and phones")
 
+# A county whose data is a year behind: show last year's value, ask for this year's, no buy box until then.
+import config as _C  # noqa: E402
+_C.COUNTIES["franklin-oh"]["bulk_year"] = 2025
+
 # Condition packets: Ohio homes the sales call fair or borderline, whose owners report big problems.
 psfs = [195, 197, 198, 199, 200, 200, 201, 202, 203, 205]
 rows = [data.home_row(f"C{i}", f"{100 + i} Comp St", "Columbus", "TEST01", 1500, 1990, 280000, cls="RANCH",
@@ -221,6 +225,13 @@ rows += [data.home_row("OKAY", "1 Okay St", "Columbus", "TEST01", 1500, 1990, 28
          data.home_row("FLAG", "4 Flag St", "Columbus", "TEST01", 1500, 1990, 345000, cls="RANCH")]
 data.save_homes("franklin-oh", rows)
 ok_id, far_id, bd_id, fl_id = "franklin-oh-OKAY", "franklin-oh-FAR", "franklin-oh-BORDER", "franklin-oh-FLAG"
+h = app.test_client().get(f"/home/{fl_id}").data.decode()
+expect("Enter your 2026 value" in h and "2025 market value" in h and "Get my" not in h,
+       f"stale county: asks for the 2026 value, no buy box ({'Enter your 2026 value' in h}, {'2025 market value' in h}, {'Get my' in h})")
+h = app.test_client().get(f"/home/{fl_id}?value=345000").data.decode()
+expect("Enter your 2026 value" not in h and "Get my packet" in h, "stale county: buy box once the 2026 value is entered")
+expect(app.test_client().post(f"/checkout/{fl_id}").status_code == 404, "stale county: no checkout on last year's value")
+_C.COUNTIES["franklin-oh"]["bulk_year"] = 2026  # the rest of these tests use current values
 st_ = {k: engine.analyze(k)["status"] for k in (ok_id, far_id, bd_id, fl_id)}
 expect(st_ == {ok_id: "ok", far_id: "ok", bd_id: "borderline", fl_id: "flag"}, f"Ohio test homes ({st_})")
 o = engine.condition_offer(engine.analyze(ok_id))
