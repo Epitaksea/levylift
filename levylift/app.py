@@ -305,7 +305,7 @@ def tier(a):
     """Which packet an Ohio home can buy, if any. Everyone can, unless filing would likely raise the value:
     strong (the sales back a lower value), possible (a bit above the sales), longshot (the sales say fair: the case
     has to come from the home's condition), or None (filing could raise it, or there's nothing to build on)."""
-    if not a or a["state"]["code"] != "OH" or not a["state"]["open"] or raise_risk(a):
+    if not a or a["state"]["code"] != "OH" or not a["state"]["open"] or raise_risk(a) or a.get("stale"):
         return None
     if a["status"] == "flag":
         return "strong"

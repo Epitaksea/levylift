@@ -11,7 +11,7 @@
     <p class="crumb"><a href="{{ url_for('home') }}">Check another address</a></p>
     <h1>{{ a.label }}</h1>
     <div class="stats">
-      <div><span>{{ C.VALUE_YEAR }} {{ st.value_label }}</span><b>{{ s.value|usd if a.status != 'unavailable' else '—' }}</b></div>
+      <div><span>{{ a.value_year or C.VALUE_YEAR }} {{ st.value_label }}</span><b>{{ s.value|usd if a.status != 'unavailable' else '—' }}</b></div>
       <div><span>Living area</span><b>{{ '{:,.0f}'.format(s.sqft) }} sq ft</b></div>
       <div><span>Built</span><b>{{ '%.0f'|format(s.year) }}</b></div>
       <div><span>Per sq ft</span><b>{{ ('$' ~ '{:,.0f}'.format(s.psf)) if a.status != 'unavailable' else '—' }}</b></div>
@@ -19,7 +19,10 @@
     {% if a.fix %}
     <p class="fixed-note">Using the {{ 'value' if a.fix.value }}{{ ' and ' if a.fix.value and a.fix.sqft }}{{ 'living area' if a.fix.sqft }} you entered.{% if s.record %} County record: {{ s.record.value|usd }}, {{ '{:,.0f}'.format(s.record.sqft) }} sq ft.{% endif %} <a href="{{ url_for('result', pid=s.id) }}">Use the county record</a></p>
     {% endif %}
-    <details class="fix-form"{% if a.status == 'unavailable' %} open{% endif %}>
+    {% if a.stale %}
+    <p class="stale-note"><b>Enter your {{ C.VALUE_YEAR }} value to check your home.</b> {{ a.county.update_note }} We're showing your {{ a.value_year }} value until the county's data catches up. It's on the notice the county mailed you, or on your parcel's page on the county auditor's website.</p>
+    {% endif %}
+    <details class="fix-form"{% if a.status == 'unavailable' or a.stale %} open{% endif %}>
       <summary>Doesn't match your notice?</summary>
       <form method="get" action="{{ url_for('result', pid=s.id) }}">
         <p class="fine">Enter what your {{ C.VALUE_YEAR }} notice or tax bill shows and we'll re-run the check. If the county has your living area wrong, that's worth raising on its own.</p>
@@ -67,7 +70,13 @@
         {% include "_rate_note.html" %}
       </div>
 
-      {% if st.open %}
+      {% if st.open and a.stale %}
+      <aside class="panel">
+        <h2>Enter your {{ C.VALUE_YEAR }} value first</h2>
+        <p class="fine">This result uses your {{ a.value_year }} value. Enter the {{ C.VALUE_YEAR }} value from your notice at the top of the page, and we'll re-check it and show your packet.</p>
+        {% include "_remind.html" %}
+      </aside>
+      {% elif st.open %}
       {% include "_sales_buy.html" %}
       {% else %}
       <aside class="panel" aria-labelledby="wait-title">
@@ -78,7 +87,7 @@
       {% endif %}
     </div>
 
-    {% if st.open %}
+    {% if st.open and not a.stale %}
     <div class="panel slim remind-panel">
       {% include "_remind.html" %}
     </div>

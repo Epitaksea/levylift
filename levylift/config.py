@@ -74,6 +74,11 @@ COUNTIES = {
     "williamson": {"name": "Williamson County", "district": "Williamson Central Appraisal District", "tax_rate": 0.019},
     # Ohio. Slugs end in -oh because Texas has a Franklin and a Hamilton County too.
     "franklin-oh": {"name": "Franklin County", "state": "OH", "city": "Columbus",
+                    # The bulk files still carry tax-year 2025 values; the 2026 update (about +10% for homes) is
+                    # final in December. Until the files have 2026 values, ask owners for the value on their notice.
+                    "bulk_year": 2025,
+                    "update_note": "Franklin County mailed new 2026 values in June (up about 10% for homes on "
+                                   "average) and finalizes them in December.",
                     "district": "Franklin County Auditor", "board": "Franklin County Board of Revision",
                     "tax_rate": 0.017,
                     "nbhd_wide": 4,  # NBHD 03801000 -> area 0380, when a neighborhood has too few sales
@@ -107,6 +112,9 @@ COUNTIES = {
                               "Questions: 216-443-7195.",
                     "bor_url": "https://cuyahogacounty.gov/bor/forms"},
     "delaware-oh": {"name": "Delaware County", "state": "OH", "city": "Delaware",
+                    "bulk_year": 2025,  # see Franklin: the county's public parcel layer still has 2025 values
+                    "update_note": "Delaware County updated values for 2026, and its public data still shows "
+                                   "2025 values.",
                     "district": "Delaware County Auditor", "board": "Delaware County Board of Revision",
                     "tax_rate": 0.02, "nbhd_wide": 3,
                     "sales_note": "Delaware County's public data doesn't mark which sales were arm's-length, so "
