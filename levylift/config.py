@@ -141,9 +141,9 @@ COUNTIES = {
                                  "2025 values until the new tax year starts.",
                   "district": "Greene County Auditor", "board": "Greene County Board of Revision",
                   "tax_rate": 0.018, "nbhd_wide": 5,
-                  "filing": "Greene County takes complaints at the Auditor's office in Xenia, by mail or in person, "
-                            "by March 31. Questions: 937-562-5072.",
-                  "bor_url": "https://www.greenecountyohio.gov/"},
+                  "filing": "Greene County takes complaints at the Auditor's office, 69 Greene St., Xenia, by mail "
+                            "(postmarked by March 31) or in person. Questions: 937-562-5072.",
+                  "bor_url": "https://www.greenecountyohio.gov/366/Auditor"},
 }
 for _slug, _c in COUNTIES.items():
     _c["slug"] = _slug
@@ -182,8 +182,8 @@ FILE_HOW = {
                          "County Board of Revision, 110 Central Plaza South, Suite 220, Canton, OH 44702, or drop it "
                          "off there.",
                  "phone": "330-451-7998"},
-    "greene-oh": {"send": "Mail it to the Greene County Board of Revision at the Greene County Auditor's office in "
-                          "Xenia, or drop it off there. Check the address on the Auditor's website, or call first.",
+    "greene-oh": {"send": "Mail it to Greene County Auditor, Board of Revision, 69 Greene St., Xenia, OH 45385, or "
+                          "drop it off there.",
                   "phone": "937-562-5072"},
 }
 for _slug, _f in FILE_HOW.items():

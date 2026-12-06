@@ -656,8 +656,7 @@ def load_stark():
         if not in_window(d) or price < 20000:
             continue
         desc[code] += 1
-        valid = code.startswith("Q") or (("QUALIFIED" in code or "VALID" in code) and "UNQUALIFIED" not in code
-                                         and "INVALID" not in code)
+        valid = code.startswith("0-")  # 0-QUALIFIED - ARMSLENGTH (1- is "questionable", left out)
         if valid and data.num(r["NUMBER_OF_PARCELS"]) <= 1 and (r["PARCEL_ID"] not in sales or d > sales[r["PARCEL_ID"]][1]):
             sales[r["PARCEL_ID"]] = (price, d)
     print("  sale codes in the window:", desc.most_common(12))
