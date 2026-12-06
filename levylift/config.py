@@ -178,7 +178,8 @@ OH_OWN_SALE_FROM = "2025-01-01"  # a purchase this close to the lien date is str
 # Ohio condition packets: homes the sales call fair or borderline, whose owners report serious problems. The sales
 # show what the home would sell for in typical condition; the case is that value less documented repairs.
 OH_CONDITION_MAX_NEED = 0.20  # offer one only if the break-even repair total is at most 20% of the county value
-OH_RAISE_RISK = 0.10  # similar homes sold 10%+ above the county value: filing could raise it, so we don't sell
+OH_RAISE_RISK = None  # e.g. 0.10: also refuse when similar homes sold 10%+ above the value. None: only when the
+                      # owner's own recent purchase was above it (a complaint would most likely raise the value)
 REFUND_IF_DENIED = True  # $49 back on request if the board doesn't lower the value (or the packet says don't file)
 OH_CONDITION_MAX_CUT = 0.40   # and never ask for more than 40% off the county value (that needs an appraiser)
 OH_CONDITION_DATED_OK = False  # True: "dated or needs work" alone qualifies; False: only "big problems: yes" does

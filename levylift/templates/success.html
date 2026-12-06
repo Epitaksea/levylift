@@ -115,8 +115,9 @@
     {% if cmode %}
     <section class="card strong kit-step" id="kit-problems">
       <h2><span class="kit-num">2</span>Your home's problems <small>This is your case</small></h2>
-      <p>Similar homes sold for about <b>{{ form.get('_base')|usd }}</b> in typical condition. Your requested value is
-        that, less the repairs you list here. Check each problem, say what's wrong, and enter what it costs to fix.</p>
+      <p>{% if form.get('_base') != form.get('_value') %}Similar homes sold for about <b>{{ form.get('_base')|usd }}</b> in typical
+        condition. Your requested value is that, less the repairs you list here.{% else %}The county values your home at
+        <b>{{ form.get('_value')|usd }}</b>. Your requested value is that, less the repairs you list here.{% endif %} Check each problem, say what's wrong, and enter what it costs to fix.</p>
       <ul class="fine">
         <li>Written quotes from contractors, or an inspection report, are the strongest support. If a figure is your own
           estimate, say so in the details.</li>

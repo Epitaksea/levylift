@@ -13,7 +13,8 @@
   <p class="cond-rests"><b>Your case is built from your home's problems.</b> You'll need a photo of each one and, ideally, written repair quotes.</p>
   <ul class="ticks">
     {% if o.base < s.value %}<li>{{ a.comps|length }} recent sales showing your home's value in typical condition: about {{ o.base|usd }}</li>
-    {% else %}<li>A requested value that already allows for what similar homes sold for, and how to answer if the county brings them up</li>{% endif %}
+    {% elif o.base > s.value %}<li>A requested value that already allows for what similar homes sold for, and how to answer if the county brings them up</li>
+    {% else %}<li>A requested value worked out from the repairs you enter</li>{% endif %}
     <li>Your complaint form (DTE 1), filled in from the repairs you enter</li>
     <li>A condition page: your photos, notes and repair figures, laid out for the board</li>
     <li>A hearing script built around your home's problems</li>
@@ -31,5 +32,6 @@
     <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}" data-name="condition_packet">Get my condition packet for ${{ C.PRICE }}</button>
   </form>
   <p class="fine center">Secure checkout by Stripe. If the repairs you enter don't clear that bar, the packet tells you to skip filing and we'll refund you on request.{% if C.REFUND_IF_DENIED %} If you file and the board doesn't lower your value, we'll refund you too.{% else %} No refund if you file and the board turns you down.{% endif %}</p>
+  {% if o.base > s.value * 1.1 %}<p class="fine"><b>Similar homes sold for about {{ o.base|usd }}, {{ ((o.base / s.value - 1) * 100)|round|int }}% more than your county value.</b> In Ohio the board can raise a value as well as lower it.</p>{% endif %}
   <p class="fine">Boards often allow part of a repair cost rather than all of it. Ohio generally allows one complaint per property every three years, and the board can raise a value as well as lower it.</p>
 </aside>
