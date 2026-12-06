@@ -211,6 +211,56 @@
         <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a>.</p>
     </section>
   </form>
+{% elif a.state.code == 'NJ' %}
+  {% if form.get('_file') %}
+  <h1 style="font-size:clamp(30px,4.6vw,46px)">You're almost done.</h1>
+  <p class="lede">{{ a.label }}. Filing takes about 20 minutes: add your details, download your two PDFs, sign,
+    and send.</p>
+  <form method="post" action="{{ url_for('nj_kit', token=token) }}" class="kit-form">
+    <section class="card strong kit-step">
+      <h2><span class="kit-num">1</span>A few details for your form</h2>
+      <p class="fine">These go on your Petition of Appeal (Form A-1). They're used to fill it in and aren't saved.</p>
+      <div class="stack-form">
+        <label>Owner's name (last name, first name)<input type="text" name="name" maxlength="80" autocomplete="name"></label>
+        <label>Mailing address<input type="text" name="address" maxlength="120" autocomplete="street-address"
+          placeholder="Street, City, State ZIP"></label>
+        <label>Daytime phone<input type="text" name="phone" maxlength="40" autocomplete="tel"></label>
+        <label>Email<input type="text" name="email" maxlength="80" value="{{ order.email or '' }}"></label>
+      </div>
+      <fieldset class="kit-q">
+        <legend>How do you want your hearing?</legend>
+        <label><input type="radio" name="hearing" value="summary"> On my paperwork alone (summary hearing): no need to go</label>
+        <label><input type="radio" name="hearing" value="in_person" checked> In person</label>
+        <label><input type="radio" name="hearing" value="virtual"> Virtual, if my county offers it</label>
+      </fieldset>
+    </section>
+    <section class="card strong kit-step">
+      <h2><span class="kit-num">2</span>Download your two PDFs</h2>
+      <div class="kit-downloads">
+        <div>
+          <button class="btn" type="submit">Download what you file</button>
+          <p class="fine">Your filled-in Form A-1 and your evidence: the Chapter 123 math and {{ (a.comps or [])[:5]|length }}
+            comparable sales. Print it, sign the form, and send it with a ${{ form.get('_fee') }} check.</p>
+        </div>
+        <div>
+          <a class="btn secondary" href="{{ url_for('filing_guide', token=token) }}">Download your step-by-step guide</a>
+          <p class="fine">Where to file by {{ form.get('_deadline') }}, who gets copies, and what to say at your hearing.
+            This one's for you; don't send it.</p>
+        </div>
+      </div>
+      <p class="fine"><b>Bookmark this page.</b> It works for 120 days, so you can come back and download again.
+        {% if order.email %}Your receipt went to {{ order.email }}. {% endif %}Questions? Email
+        <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a>.</p>
+    </section>
+  </form>
+  {% else %}
+  <h1 style="font-size:clamp(30px,4.6vw,46px)">Our recommendation: don't file.</h1>
+  <p class="lede">{{ a.label }}. We ran the full Chapter 123 check, and the numbers don't support a lower assessment
+    this year{% if a.raise %}: an appeal would more likely raise it{% endif %}.</p>
+  <p><a class="btn" href="{{ url_for('packet', token=token) }}">Download the details (PDF)</a></p>
+  <p>Email <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a> with your receipt and we'll refund your
+    ${{ C.PRICE }}.</p>
+  {% endif %}
 {% else %}
   <h1 style="font-size:clamp(30px,4.6vw,46px)">Your packet is ready.</h1>
   <p class="lede">{{ a.label }}</p>

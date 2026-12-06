@@ -1,0 +1,27 @@
+{# New Jersey buy box. Everyone can buy unless filing would likely raise the assessment. #}
+{% from "_art.html" import packet_thumb %}
+<aside class="panel buy" id="sales-buy" aria-labelledby="buy-title">
+  <div class="buy-head">
+    {{ packet_thumb() }}
+    <div>
+      {% if tier == 'strong' %}<span class="tier strong">Best odds: the sales back you up</span>{% endif %}
+      <h2 id="buy-title">Your appeal packet</h2>
+      <p class="price">${{ C.PRICE }}</p>
+      <p class="fine">One time. You file it yourself.</p>
+    </div>
+  </div>
+  <ul class="ticks">
+    {% if a.case == 'own' %}<li>Your own purchase laid out as evidence</li>{% endif %}
+    <li>Up to 5 recent usable sales in {{ a.town }}, with block, lot and sale date</li>
+    {% if tier == 'strong' %}<li>Requested assessment: {{ a.target|usd }}</li>{% endif %}
+    <li>Your Petition of Appeal (Form A-1), filled in and ready to sign</li>
+    <li>The Chapter 123 math, worked out for the board</li>
+    <li>Step-by-step filing guide for the {{ a.county.board }}, plus what to say at your hearing</li>
+  </ul>
+  <form method="post" action="{{ url_for('checkout', pid=s.id) }}">
+    {% for k, v in (a.fix or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}">Get my packet for ${{ C.PRICE }}</button>
+  </form>
+  <p class="fine center">Secure checkout by Stripe.{% if C.REFUND_IF_DENIED %} If your packet says not to file, or the board doesn't lower your assessment, email us and we'll refund your ${{ C.PRICE }}.{% endif %}</p>
+  <p class="fine">In New Jersey, the board can also raise an assessment that's below the town's range. Your packet checks this before you file.</p>
+</aside>

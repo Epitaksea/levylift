@@ -372,4 +372,73 @@ expect(cl5.get(f"/{gslug}/atlantis").status_code == 404, "unknown city: 404")
 r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_roof="1", c_roof="60000"), content_type="multipart/form-data")
 expect(r.status_code == 400 and b"Describe each problem" in r.data, "condition kit: checked box with no description is refused")
 
+
+# New Jersey: Chapter 123 against a fake town (Belleville, average ratio 50%, range 42.5%-57.5%).
+import random as _r  # noqa: E402
+import nj, nj_packet  # noqa: E402
+_r.seed(3)
+c.execute("insert or replace into districts values('0701','essex-nj','Belleville',50,42.5,57.5,0.04,0,0)")
+c.execute("insert or replace into districts values('0714','essex-nj','Newark',35.83,30.46,41.2,0.035,0,0)")
+ins = f"insert or replace into homes values({','.join('?' * (len(data.HOME_COLS) + 2))})"
+def njhome(acct, value, price=None, sqft=0, d="0701", n=1):
+    h = data.home_row(acct, f"{n} Test Ave", "Belleville" if d == "0701" else "Newark", d, sqft, 1950, value, "1fam", 0,
+                      5000, value, 0, "", d, price, "2026-05-01" if price else None, price, 0.04, value * 0.3,
+                      f"{n}|7||50X100|2SF")
+    c.execute(ins, (f"essex-nj-{acct}", "essex-nj") + tuple(h[k] for k in data.HOME_COLS))
+    return f"essex-nj-{acct}"
+for i in range(12):   # homes assessed ~200k that sold ~480k: ratio ~42%, mid-range
+    njhome(f"mid{i}", 200000 + i * 2000, 480000 + _r.randint(-20000, 20000), 1500, n=100 + i)
+for i in range(12):   # homes assessed ~400k that sold ~560k: ratio ~71%, over the upper limit
+    njhome(f"hi{i}", 400000 + i * 3000, 560000 + _r.randint(-15000, 15000), 1700, n=200 + i)
+for i in range(12):   # homes assessed ~100k that sold ~400k: ratio 25%, far under the lower limit
+    njhome(f"lo{i}", 100000 + i * 1000, 400000 + _r.randint(-10000, 10000), 1300, n=300 + i)
+flag_pid, mid_pid, low_pid = njhome("subj1", 410000, n=1), njhome("subj2", 205000, n=2), njhome("subj3", 104000, n=3)
+reval_pid = njhome("subj4", 150000, d="0714", n=4)
+c.commit()
+a = engine.analyze(flag_pid)
+expect(a["status"] == "flag" and a["case"] == "assess" and a["file"], "NJ: homes assessed like this one sold for far less: green check")
+expect(abs(a["target"] - round(a["market"] * 0.5, -2)) <= 100, "NJ: requested assessment = market value x the town's average ratio")
+expect(a["high"] == round((410000 - a["target"]) * 0.04, -1), "NJ: savings use the town's tax rate on the assessment")
+m = engine.analyze(mid_pid)
+expect(m["status"] == "ok" and not m["file"] and not m["raise"], "NJ: inside the common level range: no green check, packet says don't file")
+lo = engine.analyze(low_pid)
+expect(lo["raise"] and engine.raise_risk(lo), "NJ: far under the lower limit: raise risk")
+from app import tier as _tier  # noqa: E402
+expect(_tier(a) == "strong" and _tier(m) == "possible" and _tier(lo) is None, "NJ tiers: strong / possible (can buy) / blocked")
+rv = engine.analyze(reval_pid)
+expect(rv["stale"] and _tier(rv) is None, "NJ: 2027 revaluation town waits for the new assessment")
+rv2 = engine.analyze(reval_pid, {"value": 300000})
+expect(rv2["reval"] and rv2["avg"] == 100 and not rv2["stale"], "NJ: with the new assessment, revaluation towns use market value (no ratio)")
+h = cl.get(f"/home/{flag_pid}").data.decode()
+expect("Best odds" in h and "Form A-1" in h and "can also raise an assessment" in h, "NJ result page: green check, A-1 in the box, raise small print")
+h = cl.get(f"/home/{mid_pid}").data.decode()
+expect("Appealing could lower your property taxes" in h and "Best odds" not in h and "borderline" not in h.lower(), "NJ result page: data, no verdict, can buy")
+h = cl.get(f"/home/{low_pid}").data.decode()
+expect("Don't file on this one" in h and "/checkout/" not in h, "NJ result page: raise risk blocks the packet")
+nosq = njhome('nosq', 410000, n=9)
+c.commit()
+h = cl.get(f"/home/{nosq}").data.decode()
+expect("Add your living area" in h, "NJ: homes without living area are asked for it")
+r = cl.post(f"/checkout/{flag_pid}")
+expect(r.status_code == 302, "NJ demo checkout works")
+nsid = re.search(r"session_id=([\w]+)", r.headers["Location"]).group(1)
+h = cl.get(f"/success?session_id={nsid}").data.decode()
+expect("Form A-1" in h and "summary hearing" in h, "NJ success page: A-1 details and hearing choice")
+ntok = re.search(r'/packet/([^"/]+)/guide', h).group(1)
+k = cl.post(f"/packet/{ntok}/nj-kit", data={"name": "Doe, Jane", "address": "1 Test Ave, Belleville, NJ 07109",
+                                             "phone": "973-555-0100", "hearing": "summary"})
+from pypdf import PdfReader  # noqa: E402
+kp = PdfReader(BytesIO(k.data))
+txt = kp.pages[1].extract_text()
+expect(k.status_code == 200 and len(kp.pages) >= 2 and "Chapter 123" in "".join(p.extract_text() for p in kp.pages), "NJ kit: filled A-1 plus evidence")
+vals = {kk: v.get("/V") for kk, v in (kp.get_fields() or {}).items()}
+expect(vals.get("NAME OF PETITIONER") == "Doe, Jane" and vals.get("BLOCK") == "1" and vals.get("undefined_8") == f"${a['target']:,.0f}", "NJ A-1: name, block and requested total filled")
+g = cl.get(f"/packet/{ntok}/guide")
+expect(g.status_code == 200 and g.data[:4] == b"%PDF", "NJ guide downloads")
+r = cl.post(f"/checkout/{mid_pid}")
+msid = re.search(r"session_id=([\w]+)", r.headers["Location"]).group(1)
+h = cl.get(f"/success?session_id={msid}").data.decode()
+expect("don't file" in h.lower() and "refund" in h, "NJ: a packet whose numbers don't support filing says so, with the refund")
+expect(cl.post(f"/checkout/{low_pid}").status_code == 404, "NJ: raise-risk homes can't check out")
+
 print("ALL PASSED on", store.counts()["backend"])

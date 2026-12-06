@@ -18,6 +18,7 @@ import condition
 import guides
 import mailer
 import dte1
+import nj_packet
 import config as C
 import store
 from data import connect, covered, norm
@@ -160,6 +161,10 @@ def ensure_packet(order):
         pdf = build(a, order_ref=ref).getvalue()
         form = json.dumps(dte1.fields_for_condition(a, offer["base"]))
         # The guide quotes the requested value, which waits for the owner's repairs: it's made at download time.
+    elif a["state"]["code"] == "NJ":
+        pdf = nj_packet.build_evidence(a, order_ref=ref).getvalue()
+        form = json.dumps(nj_packet.a1_fields(a))
+        guide = nj_packet.build_guide(a, order_ref=ref).getvalue() if a["file"] else None
     else:
         pdf = build(a, order_ref=ref).getvalue()
         if a["state"]["code"] == "OH":
@@ -178,6 +183,10 @@ def order_form(order):
         a = analyze(order["pid"], fix_from_str(order.get("fix")))
     except Exception:
         a = None
+    if a and a["state"]["code"] == "NJ" and a["status"] not in ("few", "unavailable"):
+        form = json.dumps(nj_packet.a1_fields(a))
+        store.save_form(order["session_id"], form)
+        return json.loads(form)
     if not a or a["state"]["code"] != "OH" or a["status"] in ("few", "unavailable"):
         return None
     if order_mode(order):
@@ -324,6 +333,11 @@ def tier(a):
     """Which packet an Ohio home can buy, if any. Everyone can, unless filing would likely raise the value:
     strong (the sales back a lower value), possible (a bit above the sales), longshot (the sales say fair: the case
     has to come from the home's condition), or None (filing could raise it, or there's nothing to build on)."""
+    if a and a["state"]["code"] == "NJ":
+        # Everyone can buy unless filing would likely raise the assessment, or there are no sales to build on.
+        if not a["state"]["open"] or raise_risk(a) or a.get("stale") or not a.get("case"):
+            return None
+        return "strong" if a["status"] == "flag" else "possible"
     if not a or a["state"]["code"] != "OH" or not a["state"]["open"] or raise_risk(a) or a.get("stale"):
         return None
     if a["status"] == "flag":
@@ -363,14 +377,15 @@ def result(pid):
     a = analyze(pid, parse_fix(request.args))
     if not a:
         abort(404)
-    svg = chart.for_analysis(a) if a["comps"] else None
+    svg = chart.for_analysis(a) if a["comps"] and a["state"]["code"] != "NJ" else None
     cond = request.args.get("cond") if request.args.get("cond") in CONDITION else None
     probs = request.args.get("probs") in ("1", "0") and request.args.get("probs") == "1"
     answered = bool(cond) or request.args.get("probs") in ("1", "0")
     cv = condition_view(a, cond, request.args.get("probs")) if answered and a["status"] in ("ok", "borderline") else None
     if tier(a) == "longshot":
         cv = dict(cv or {"kind": "fair", "offer": condition_offer(a)}, buyable=True)
-    return render_template("result.html", a=a, s=a["subject"], svg=svg, has_email=unlocked(),
+    page = "result_nj.html" if a["state"]["code"] == "NJ" else "result.html"
+    return render_template(page, a=a, s=a["subject"], svg=svg, has_email=unlocked(),
                            just_saved=request.args.get("saved") == "1", cond=cond, probs=probs, answered=answered,
                            conditions=CONDITION, mailer_on=mailer.enabled(), cv=cv,
                            tier=tier(a), raise_risk=raise_risk(a))
@@ -378,6 +393,12 @@ def result(pid):
 
 def _summary(a):
     """One line and a detail sentence for the report email."""
+    if a["state"]["code"] == "NJ":
+        if a["status"] == "flag":
+            return (f"Sales suggest your assessment is high: you could save {a['low']:,.0f}-{a['high']:,.0f} dollars "
+                    f"a year if the board agrees.", f"Homes like yours in {a['town']} sold for less than your "
+                    f"assessment stands for. Sales can't see your home's condition, so compare them with yours.")
+        return ("Here's your Levy Lift check.", f"Your assessment, {a['town']}'s ratio and recent sales nearby.")
     if a["status"] == "flag":
         return (f"Recent sales suggest your value is high: you could save {a['low']:,.0f}-{a['high']:,.0f} dollars a year "
                 f"if the board agrees.", f"Your county value is {a['pct'] * 100:.0f}% above what "
@@ -431,7 +452,7 @@ def checkout(pid):
     if not a or not a["state"]["open"]:
         abort(404)
     back = dict(fix)
-    t = tier(a) if a["state"]["code"] == "OH" else ("strong" if a["status"] == "flag" else None)
+    t = tier(a) if a["state"]["code"] in ("OH", "NJ") else ("strong" if a["status"] == "flag" else None)
     if request.form.get("mode") == "condition":
         # Checked again here: the sales call the value fair, and similar homes didn't sell far above it.
         if t != "longshot":
@@ -489,7 +510,7 @@ def success():
                                     "send your packet."), 402
     token = signer.dumps({"sid": sid})
     view = order_view(order)
-    form = (order_form(order) or {}) if view["state"]["code"] == "OH" else {}
+    form = (order_form(order) or {}) if view["state"]["code"] in ("OH", "NJ") else {}
     r = make_response(render_template("success.html", a=view, token=token, order=order, form=form,
                                       cmode=order_mode(order) == "condition",
                                       issues=condition.ISSUES, ai_photos=bool(condition.API_KEY),
@@ -614,11 +635,40 @@ def filing_kit(token):
                      download_name="Levy-Lift-what-you-file.pdf")
 
 
+@app.post("/packet/<token>/nj-kit")
+def nj_kit(token):
+    """New Jersey: the filled Form A-1 (page 1) and the evidence, as one PDF. Owner details are used for this PDF
+    only, never stored."""
+    from pypdf import PdfReader, PdfWriter
+    order = _paid_order(token)
+    fields = order_form(order)
+    evidence = ensure_packet(order)
+    if not fields or not evidence or not fields.get("_file"):
+        abort(404)
+    f = request.form
+    form_pdf = nj_packet.fill_a1(fields, f.get("name", "").strip()[:80], f.get("address", "").strip()[:120],
+                                 f.get("phone", "").strip()[:40], f.get("email", "").strip()[:80],
+                                 f.get("hearing", ""))
+    w = PdfWriter()
+    w.append(PdfReader(BytesIO(form_pdf)), pages=(0, 1))  # pages 2-3 are the state's instructions
+    w.append(PdfReader(BytesIO(evidence)))
+    w.set_need_appearances_writer(True)
+    buf = BytesIO()
+    w.write(buf)
+    return send_file(BytesIO(buf.getvalue()), mimetype="application/pdf", as_attachment=True,
+                     download_name="Levy-Lift-what-you-file.pdf")
+
+
 @app.get("/packet/<token>/guide")
 def filing_guide(token):
     """Ohio: the owner's step-by-step guide and hearing script (kept, not filed)."""
     order = _paid_order(token)
     ensure_packet(order)
+    if not order.get("guide") and order_view(order)["state"]["code"] == "NJ":
+        a = order_view(order)
+        if not a.get("subject") or not a.get("file"):
+            abort(404)
+        order["guide"] = nj_packet.build_guide(a, order_ref=order["session_id"][-8:]).getvalue()
     if not order.get("guide"):  # older orders, and condition orders (their requested value comes later)
         a = order_view(order)
         if not a.get("subject"):

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% set st = a.state %}
+{% set est = a.est or {} %}
+{% block title %}{{ a.label }}: assessment check | Levy Lift{% endblock %}
+{% block pixel %}fbq('track', 'ViewContent', {content_name: 'appraisal_check', content_category: '{{ a.status }}'});{% if just_saved %}fbq('track', 'Lead', {content_name: 'report_saved', content_category: '{{ a.status }}'});{% endif %}{% endblock %}
+{% block gtag %}{% if just_saved %}gtag('event', 'generate_lead');{% endif %}{% endblock %}
+{% macro comp_table(rows) %}
+<table class="comp-list">
+  <thead><tr><th>Address</th><th>Sq ft</th><th>Built</th><th>Sold</th><th>Price</th></tr></thead>
+  <tbody>
+  {% for r in rows[:8] %}<tr><td>{{ r.address }}</td><td>{{ '{:,.0f}'.format(r.sqft) if r.sqft else '' }}</td><td>{{ '%.0f'|format(r.year) if r.year else '' }}</td><td>{{ r.sale_date|niceday }}</td><td>{{ r.sale_price|usd }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+{% block page %}
+<section class="band-ink result-band">
+  <div class="container">
+    <p class="crumb"><a href="{{ url_for('home') }}">Check another address</a></p>
+    <h1>{{ a.label }}</h1>
+    <div class="stats">
+      <div><span>{{ a.value_year }} assessment</span><b>{{ s.value|usd if a.status != 'unavailable' else '—' }}</b></div>
+      {% if a.status != 'unavailable' and not a.reval %}
+      <div><span>{{ a.town }} ratio ({{ C.NJ_TAX_YEAR }})</span><b>{{ '%.1f'|format(a.avg) }}%</b></div>
+      {% endif %}
+      {% if a.implied and not a.stale %}<div><span>Market value it stands for</span><b>{{ a.implied|usd }}</b></div>{% endif %}
+      <div><span>Living area</span><b>{{ ('{:,.0f}'.format(s.sqft) ~ ' sq ft') if s.sqft else 'Not on record' }}</b></div>
+    </div>
+    {% if a.fix %}
+    <p class="fixed-note">Using the {{ 'assessment' if a.fix.value }}{{ ' and ' if a.fix.value and a.fix.sqft }}{{ 'living area' if a.fix.sqft }} you entered.{% if s.record %} State record: {{ s.record.value|usd }}{% if s.record.sqft %}, {{ '{:,.0f}'.format(s.record.sqft) }} sq ft{% endif %}.{% endif %} <a href="{{ url_for('result', pid=s.id) }}">Use the state record</a></p>
+    {% endif %}
+    {% if a.stale %}
+    <p class="stale-note"><b>Enter your {{ C.NJ_TAX_YEAR }} assessment to check your home.</b> {{ a.town }} is putting new assessments in place for {{ C.NJ_TAX_YEAR }}, so the {{ C.NJ_VALUE_YEAR }} number in the state's records is out of date. The new one is on the notice your town mailed you.</p>
+    {% endif %}
+    <details class="fix-form"{% if a.status == 'unavailable' or a.stale or not s.sqft %} open{% endif %}>
+      <summary>{% if not s.sqft %}Add your living area{% else %}Doesn't match your notice?{% endif %}</summary>
+      <form method="get" action="{{ url_for('result', pid=s.id) }}">
+        <p class="fine">{% if not s.sqft %}The state's records only have living area for homes that sold recently. Add yours (it's on Zillow or your appraisal) and we'll compare it with homes your size.{% else %}Enter what your notice shows and we'll re-run the check.{% endif %} Your {{ C.NJ_TAX_YEAR }} assessment is on the postcard your town mails by February 1.</p>
+        <label>{{ C.NJ_TAX_YEAR }} assessment (total)<input name="value" inputmode="numeric" placeholder="{{ '{:,.0f}'.format(s.value) }}" value="{{ '{:,.0f}'.format(a.fix.value) if a.fix and a.fix.value }}"></label>
+        <label>Living area (sq ft)<input name="sqft" inputmode="numeric" placeholder="{{ '{:,.0f}'.format(s.sqft) if s.sqft else '1,600' }}" value="{{ '{:,.0f}'.format(a.fix.sqft) if a.fix and a.fix.sqft }}"></label>
+        <button class="btn secondary" type="submit">Re-check</button>
+      </form>
+    </details>
+  </div>
+</section>
+
+<section class="band-paper result-body" id="result">
+  <div class="container">
+  {% if a.status == 'flag' %}
+    <div class="verdict">
+      <div class="panel">
+        <span class="status good strong-case"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>{% if a.case == 'own' %}Your purchase price backs this up{% else %}Recent sales suggest your assessment is high{% endif %}</span>
+        <p class="savings-head">You could save <span class="nowrap">{{ a.low|usd }}&ndash;{{ a.high|usd }}</span><small> a year</small></p>
+        <p class="case-line">{% if a.case == 'own' %}You bought for {{ a.own_sale.price|usd }} on {{ a.own_sale.date|niceday }}. At {{ a.town }}'s ratio, your assessment stands for {{ a.implied|usd }}.{% else %}Homes like yours in {{ a.town }} sold for about {{ a.market|usd }}. At the town's ratio, your assessment stands for {{ a.implied|usd }}.{% endif %}</p>
+        <p class="fine">Estimated yearly savings if the board agrees. Not guaranteed. Sales can't see your home's condition or updates. If your home is nicer than these, the board may not agree; if it needs work, that helps your case.</p>
+        <div class="mini-stats">
+          <div><b>{{ a.comps|length }}</b><span>recent sales compared</span></div>
+          <div><b>{{ a.lower_count }}</b><span>sold for less than {{ a.implied|usd }}</span></div>
+          <div><b>{{ a.target|usd }}</b><span>requested assessment</span></div>
+        </div>
+        {% if a.comps %}{{ comp_table(a.comps) }}{% endif %}
+        {% include "_rate_note.html" %}
+      </div>
+      {% if tier %}{% include "_nj_buy.html" %}{% else %}<aside class="panel">{% include "_remind.html" %}</aside>{% endif %}
+    </div>
+    {% if tier %}<div class="panel slim remind-panel">{% include "_remind.html" %}</div>{% endif %}
+
+  {% elif a.stale %}
+    <div class="verdict">
+      <div class="panel">
+        <p class="lead-strong">Enter your {{ C.NJ_TAX_YEAR }} assessment and we'll check it.</p>
+        <p class="fine">In a year a town puts new assessments in place, they should equal market value as of October 1, {{ C.NJ_VALUE_YEAR }}, and appeals are due by {{ a.deadline }}.{% if a.market %} Recent sales of homes like yours in {{ a.town }} point to about <b>{{ a.market|usd }}</b>.{% endif %}</p>
+        {% if a.comps %}<p class="fine">Recent sales of similar homes in {{ a.town }}:</p>{{ comp_table(a.comps) }}{% endif %}
+      </div>
+      <aside class="panel">
+        <h2>Enter your new assessment first</h2>
+        <p class="fine">Type the {{ C.NJ_TAX_YEAR }} total from your notice at the top of the page, and we'll re-check it and show your packet.</p>
+        {% include "_remind.html" %}
+      </aside>
+    </div>
+
+  {% elif a.status == 'ok' and a.raise %}
+    <div class="verdict">
+      <div class="panel">
+        <span class="status">Don't file on this one</span>
+        {% if a.case == 'own' %}
+        <p class="lead-strong">You bought for {{ a.own_sale.price|usd }} on {{ a.own_sale.date|niceday }}. Your assessment is {{ '%.0f'|format(a.ratio) }}% of that, below {{ a.town }}'s lower limit of {{ '%.0f'|format(a.lo) }}%.</p>
+        {% else %}
+        <p class="lead-strong">Homes like yours in {{ a.town }} sold for about {{ a.market|usd }}, well above the {{ a.implied|usd }} your assessment stands for.</p>
+        {% endif %}
+        <p class="fine">In New Jersey the board must raise an assessment that's below the town's range. With sales like these, an appeal would most likely raise yours, so we won't sell you a packet for it.</p>
+        {% if a.comps %}{{ comp_table(a.comps) }}{% endif %}
+      </div>
+      <aside class="panel">{% include "_remind.html" %}</aside>
+    </div>
+
+  {% elif a.status == 'ok' %}
+    <div class="verdict">
+      <div class="panel">
+        <p class="lead-strong">Appealing could lower your property taxes.</p>
+        <p class="lead-sub">We'll build your strongest case from recent sales in {{ a.town }}, do the Chapter 123 math and fill in your appeal form.</p>
+        <p class="lead-sub"><b>Your ${{ C.PRICE }} is risk-free, and we'll only tell you to file if your numbers support a lower assessment.</b></p>
+        <div class="mini-stats">
+          <div><b>{{ a.implied|usd }}</b><span>market value your assessment stands for</span></div>
+          {% if est.assess %}<div><b>{{ est.assess.market|usd }}</b><span>homes assessed like yours sold for</span></div>{% endif %}
+          {% if est.sqft %}<div><b>{{ est.sqft.market|usd }}</b><span>homes your size sold for</span></div>{% endif %}
+          {% if a.own_sale %}<div><b>{{ a.own_sale.price|usd }}</b><span>you paid ({{ a.own_sale.date|niceday }})</span></div>{% endif %}
+        </div>
+        {% if a.comps %}<p class="fine">Recent sales of similar homes in {{ a.town }}:</p>{{ comp_table(a.comps) }}{% endif %}
+        <p class="fine">{{ a.town }}'s {{ C.NJ_TAX_YEAR }} average ratio is {{ '%.1f'|format(a.avg) }}%: assessments there run at about that share of market value. The board lowers an assessment when it's more than {{ '%.0f'|format(a.hi) }}% of market value.</p>
+      </div>
+      {% if tier %}{% include "_nj_buy.html" %}{% else %}<aside class="panel">{% include "_remind.html" %}</aside>{% endif %}
+    </div>
+    {% if tier %}<div class="panel slim remind-panel">{% include "_remind.html" %}</div>{% endif %}
+
+  {% elif a.status == 'unavailable' %}
+    <div class="verdict">
+      <div class="panel">
+        <span class="status">Not available yet</span>
+        <p class="lead-strong">We don't have {{ a.county.name }}'s ratios loaded for this town.</p>
+      </div>
+      <aside class="panel">{% include "_remind.html" %}</aside>
+    </div>
+
+  {% else %}
+    <div class="verdict">
+      <div class="panel">
+        <span class="status">Not enough data</span>
+        <p class="lead-strong">We found too few recent sales of homes like yours in {{ a.town }} to compare your assessment against.</p>
+        <p class="fine">{% if not s.sqft %}Add your living area at the top of the page: we can then compare your home with others its size. {% endif %}This happens with unusual homes and towns with few sales. A licensed appraiser's report as of October 1, {{ C.NJ_VALUE_YEAR }} is the usual evidence in a case like this.</p>
+      </div>
+      <aside class="panel">
+        <h2>Want to hear if that changes?</h2>
+        {% include "_remind.html" %}
+      </aside>
+    </div>
+  {% endif %}
+  </div>
+</section>
+{% endblock %}
