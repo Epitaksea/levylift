@@ -824,6 +824,19 @@ def city_pages():
     return out
 
 
+@app.get("/<slug>/why-did-my-value-go-up")
+def value_up(slug):
+    """County page for people whose value just went up: what happened, what it means, and whether it's right."""
+    county = next((c for c in oh_counties() if c["guide"] == slug and c["slug"] in guides.VALUE_UP), None)
+    if not county:
+        abort(404)
+    stats = city_stats().get(county["slug"], {})
+    cities = sorted(((n, v) for n, v in stats.items() if v.get("sales", 0) >= 50),
+                    key=lambda kv: -kv[1]["homes"])[:12]
+    return render_template("value_up.html", county=county, st=C.STATES["OH"], v=guides.VALUE_UP[county["slug"]],
+                           facts=guides.COUNTY_2026.get(county["slug"]), cities=cities)
+
+
 @app.get("/<slug>/<city>")
 def city_page(slug, city):
     county = next((c for c in oh_counties() if c["guide"] == slug), None)
@@ -844,7 +857,7 @@ def guide(slug):
     st = C.STATES[county["state"]]
     if st["code"] == "OH":
         return render_template("guide_oh.html", county=county, st=st, facts=guides.COUNTY_2026.get(county["slug"]),
-                               cities=top_cities(county["slug"]), guides=guides.GUIDES,
+                               cities=top_cities(county["slug"]), guides=guides.GUIDES, value_up=guides.VALUE_UP,
                                city_links=sorted(city_stats().get(county["slug"], {}),
                                                  key=lambda n: -city_stats()[county["slug"]][n]["homes"]))
     return render_template("guide.html", county=county, st=st)
@@ -870,7 +883,9 @@ def robots():
 def sitemap():
     urls = (["/", "/ohio", "/texas", "/guides"] + [f"/guides/{g['slug']}" for g in guides.GUIDES]
             + [f"/{c['guide']}" for c in covered_counties()]
-            + [f"/{c['guide']}/{city_slug(n)}" for c, n, _ in city_pages()] + ["/terms", "/privacy"])
+            + [f"/{c['guide']}/{city_slug(n)}" for c, n, _ in city_pages()]
+            + [f"/{c['guide']}/why-did-my-value-go-up" for c in oh_counties() if c["slug"] in guides.VALUE_UP]
+            + ["/terms", "/privacy"])
     body = "".join(f"<url><loc>{C.BASE_URL}{u}</loc></url>" for u in urls)
     return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset '
                     f'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',

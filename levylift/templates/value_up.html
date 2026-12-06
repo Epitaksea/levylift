@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% set fh = county.file_how or {} %}
+{% block title %}Why did my {{ county.name }} property value go up for {{ C.VALUE_YEAR }}? | Levy Lift{% endblock %}
+{% block desc %}{{ county.name }}, Ohio ran a {{ v.kind }} for tax year {{ C.VALUE_YEAR }}{% if v.change %}: values rose {{ v.change }}{% endif %}. What changed, what it means for your January bill, and how to check if your new value is right before {{ st.deadline }}.{% endblock %}
+{% block head_extra %}
+<script type="application/ld+json">
+{{ {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+  {"@type": "ListItem", "position": 1, "name": "Ohio guides", "item": C.BASE_URL ~ "/guides"},
+  {"@type": "ListItem", "position": 2, "name": county.name, "item": C.BASE_URL ~ "/" ~ county.guide},
+  {"@type": "ListItem", "position": 3, "name": "Why values went up", "item": C.BASE_URL ~ request.path}]}|tojson }}
+</script>
+{% endblock %}
+{% block main %}
+<article class="prose guide">
+  <p class="crumb"><a href="{{ url_for('guides_index') }}">Ohio property tax guides</a> › <a href="/{{ county.guide }}">{{ county.name }}</a></p>
+  <h1>Why did my {{ county.name }} property value go up?</h1>
+  <p class="lede">{{ county.name }} ran a {{ v.kind }} for tax year {{ C.VALUE_YEAR }}{% if v.change %}, and home values rose {{ v.change }}{% endif %}. Your first tax bill at the new value comes in January {{ C.VALUE_YEAR + 1 }}. If your new value is more than your home would sell for, you have until <b>{{ st.deadline }}</b> to ask the {{ county.board }} to lower it.</p>
+
+  <div class="card strong guide-cta">
+    <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off">
+      <label for="q">Is your new value right? Check your address free</label>
+      <div class="search-row">
+        <input id="q" name="q" type="text" placeholder="123 Main St, {{ county.city }}" required minlength="3" role="combobox"
+               aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+        <button class="btn" type="submit">Check my home</button>
+      </div>
+      <ul id="suggest" class="suggest" role="listbox" aria-label="Matching addresses" hidden></ul>
+    </form>
+  </div>
+
+  <h2>What happened</h2>
+  <p>{{ v.how }} The goal is a value close to what each home would have sold for on January 1, {{ C.VALUE_YEAR }}. Home prices have climbed in recent years, so most values went up with them.</p>
+  {% if facts and not v.change %}<p>{{ facts.what }}</p>{% endif %}
+
+  <h2>What it means for your tax bill</h2>
+  <p>Your taxes usually rise by less than your value did. Ohio's reduction factors keep most voted levies from collecting more money just because values went up, so a 15% higher value rarely means a 15% higher bill. Levies that aren't reduced, and new levies voters approve, can still raise it. <a href="/guides/why-did-my-property-taxes-go-up-ohio">How values and levies work together</a>.</p>
+
+  <h2>Is your new value right?</h2>
+  <p>A {{ v.kind }} values every home at once, from records and sales nearby. It can't see that your roof is failing, that your street sells for less than the next one over, or that your home is smaller or older than the records say. When that happens, the new value can end up higher than your home would sell for.</p>
+  <p>The quickest test is to compare your value with what similar homes near you sold for. That's what our free check does, using the county's own records of valid sales.</p>
+
+  {% if cities %}
+  <h2>{{ county.name }} cities</h2>
+  <table class="comp-list">
+    <thead><tr><th>City</th><th>Homes</th><th>Recent valid sales</th><th>Typical sale</th>{% if cities[0][1].below is defined %}<th>Sold 5%+ below county value</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for name, s in cities %}<tr><td><a href="/{{ county.guide }}/{{ name|cslug }}">{{ name }}</a></td><td>{{ '{:,}'.format(s.homes) }}</td><td>{{ '{:,}'.format(s.sales) }}</td><td>{{ s.median_sale|usd }}</td>{% if s.below is defined %}<td>{{ (s.below * 100)|round|int }}%</td>{% endif %}</tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="fine">From the {{ county.district }}'s public records: single-family homes, sales the county marked valid, $50,000 and up, prices adjusted to January 1, {{ C.VALUE_YEAR }}.{% if cities[0][1].below is not defined %} The county's {{ C.VALUE_YEAR }} values aren't in its public data yet, so we don't compare sales with values here.{% endif %}</p>
+  {% endif %}
+
+  <h2>How to challenge it by {{ st.deadline }}</h2>
+  <ol>
+    <li>Check your home against recent sales (above).</li>
+    <li>File Ohio form DTE 1 with the {{ county.board }}. {% if fh.send %}{{ fh.send }}{% else %}{{ county.filing }}{% endif %}</li>
+    <li>Bring your evidence to a short hearing: your own recent purchase, photos and estimates for repairs, or sales of similar homes.</li>
+  </ol>
+  <p>Ohio generally allows one complaint per property in each three-year cycle, so check before you file. <a href="/{{ county.guide }}">The full {{ county.name }} filing guide</a>.</p>
+
+  <p class="fine">Sources: {% if facts and facts.source %}<a href="{{ facts.source[1] }}" rel="noopener">{{ facts.source[0] }}</a>; {% endif %}<a href="https://tax.ohio.gov/" rel="noopener">Ohio Department of Taxation</a>; {{ county.district }} public records. General information, not legal or tax advice.</p>
+</article>
+{% endblock %}
