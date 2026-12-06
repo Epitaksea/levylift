@@ -383,6 +383,16 @@ def case_strength(a):
     return "strong" if ok else "good"
 
 
+def raise_risk(a):
+    """Whether filing would likely get an Ohio value raised: the owner bought for more than the county's value, or
+    similar homes sold for well above it. The only case where we don't sell a packet."""
+    if not a or a["state"]["code"] != "OH":
+        return False
+    if a.get("risk") == "own_sale_higher":
+        return True
+    return bool(a.get("target")) and a["target"] > a["subject"]["value"] * (1 + C.OH_RAISE_RISK)
+
+
 def condition_offer(a):
     """Whether an Ohio home the sales call fair or borderline could still have a case from serious repairs.
 
@@ -396,8 +406,7 @@ def condition_offer(a):
         return None
     value, rate = a["subject"]["value"], a["rate"]
     need = math.ceil((max(0.0, a["target"] - value) + MIN_SAVINGS / rate) / 1000) * 1000
-    return {"base": a["target"], "need": need, "per10k": round(10000 * rate, -1),
-            "ok": need <= value * C.OH_CONDITION_MAX_NEED}
+    return {"base": a["target"], "need": need, "per10k": round(10000 * rate, -1), "ok": not raise_risk(a)}
 
 
 def condition_request(base, value, rate, repairs):

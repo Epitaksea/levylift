@@ -215,7 +215,7 @@ psfs = [195, 197, 198, 199, 200, 200, 201, 202, 203, 205]
 rows = [data.home_row(f"C{i}", f"{100 + i} Comp St", "Columbus", "TEST01", 1500, 1990, 280000, cls="RANCH",
                       sale_price=p * 1500, sale_date=f"2025-0{1 + i % 9}-15", sale_adj=p * 1500)
         for i, p in enumerate(psfs)]
-rows += [data.home_row("OKAY", "1 Okay St", "Columbus", "TEST01", 1500, 1990, 270000, cls="RANCH"),
+rows += [data.home_row("OKAY", "1 Okay St", "Columbus", "TEST01", 1500, 1990, 280000, cls="RANCH"),
          data.home_row("FAR", "2 Far St", "Columbus", "TEST01", 1500, 1990, 220000, cls="RANCH"),
          data.home_row("BORDER", "3 Border St", "Columbus", "TEST01", 1500, 1990, 320000, cls="RANCH"),
          data.home_row("FLAG", "4 Flag St", "Columbus", "TEST01", 1500, 1990, 345000, cls="RANCH")]
@@ -224,21 +224,25 @@ ok_id, far_id, bd_id, fl_id = "franklin-oh-OKAY", "franklin-oh-FAR", "franklin-o
 st_ = {k: engine.analyze(k)["status"] for k in (ok_id, far_id, bd_id, fl_id)}
 expect(st_ == {ok_id: "ok", far_id: "ok", bd_id: "borderline", fl_id: "flag"}, f"Ohio test homes ({st_})")
 o = engine.condition_offer(engine.analyze(ok_id))
-expect(o and o["base"] == 300000 and o["need"] == 39000 and o["ok"], f"break-even repairs worked out ({o})")
-expect(not engine.condition_offer(engine.analyze(far_id))["ok"], "far below the sales: no condition packet offered")
+expect(o and o["base"] == 300000 and o["need"] == 29000 and o["ok"], f"break-even repairs worked out ({o})")
+expect(engine.raise_risk(engine.analyze(far_id)) and not engine.raise_risk(engine.analyze(ok_id)), "sales 10%+ above the value: raise risk")
+from app import tier  # noqa: E402
+expect([tier(engine.analyze(k)) for k in (fl_id, bd_id, ok_id, far_id)] == ["strong", "possible", "longshot", None], "buy tiers")
 expect(engine.condition_offer(engine.analyze(fl_id)) is None, "flagged homes keep the usual packet")
 cl3 = app.test_client()
 h = cl3.get(f"/home/{ok_id}?cond=dated&probs=1").data.decode()
-expect("Get my condition packet" in h and "$39,000" in h and "condition_packet" in h, "big problems: condition packet offered with its break-even")
-h = cl3.get(f"/home/{ok_id}?cond=dated&probs=0").data.decode()
-expect("Dated finishes alone" in h and "Get my condition packet" not in h, "dated without big problems: no packet")
+expect("Get my condition packet" in h and "$29,000" in h and "Long shot" not in h, "big problems: condition packet offered with its break-even")
+h = cl3.get(f"/home/{ok_id}").data.decode()
+expect("Get my condition packet" in h, "everyone can buy: a fair home gets the long-shot packet without answering")
 h = cl3.get(f"/home/{far_id}?cond=dated&probs=1").data.decode()
-expect("Probably not enough to win" in h and "Get my condition packet" not in h, "too far below the sales: honest no")
-h = cl3.get(f"/home/{bd_id}?cond=average&probs=1").data.decode()
-expect("Get my condition packet" in h and "$9,000" in h, "borderline + big problems: offered, small break-even")
-expect(cl3.post(f"/checkout/{far_id}", data={"mode": "condition", "probs": "1"}).status_code == 404, "server refuses a condition packet too far below the sales")
-expect(cl3.post(f"/checkout/{ok_id}", data={"mode": "condition", "probs": "0", "cond": "dated"}).status_code == 404, "server refuses without big problems")
-expect(cl3.post(f"/checkout/{ok_id}").status_code == 404, "no sales packet for a fair home")
+expect("Don't file on this one" in h and "Get my" not in h, "sales well above the value: no packet, raise warning")
+h = cl3.get(f"/home/{bd_id}").data.decode()
+expect("Possible case" not in h and "Get my packet" in h, "borderline: the sales packet, no label")
+h = cl3.get(f"/home/{fl_id}").data.decode()
+expect("Best odds" in h and "board doesn't lower your value" in h, "flagged: best odds, refund if denied")
+expect(cl3.post(f"/checkout/{far_id}", data={"mode": "condition", "probs": "1"}).status_code == 404, "server refuses where filing could raise the value")
+expect(cl3.post(f"/checkout/{far_id}").status_code == 404, "no sales packet there either")
+expect(cl3.post(f"/checkout/{ok_id}").status_code == 404, "a fair home gets the condition packet, not the sales one")
 expect(cl3.post(f"/checkout/{fl_id}", data={"mode": "condition", "probs": "1"}).status_code == 404, "flagged homes buy the usual packet")
 r = cl3.post(f"/checkout/{ok_id}", data={"mode": "condition", "probs": "1", "cond": "dated"})
 expect(r.status_code == 302 and "/success" in r.headers["Location"], "condition checkout goes through")
@@ -262,8 +266,8 @@ r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_roof="1", c_roof="14,
                                              photos=[(img, "w.jpg")]), content_type="multipart/form-data")
 kit = _R(BytesIO(r.data)) if r.status_code == 200 else None
 kf = kit.get_fields() if kit else {}
-expect(kit and kf["ColumnARow1"].get("/V") == "$240,000" and kf["ColumnCRow1"].get("/V") == "-$30,000"
-       and "reduction, $30,000" in kf[dte1.BOX9].get("/V", ""), "condition kit: requested value = sales value less repairs")
+expect(kit and kf["ColumnARow1"].get("/V") == "$240,000" and kf["ColumnCRow1"].get("/V") == "-$40,000"
+       and "reduction, $40,000" in kf[dte1.BOX9].get("/V", ""), "condition kit: requested value = sales value less repairs")
 text = " ".join(p.extract_text() for p in kit.pages)
 expect("I request that the" in text and "$240,000" in text and "Comparable sales" not in text and "$300,000" not in text,
        "sales above the county value: the filing argues the repairs alone, without the sales")
@@ -272,15 +276,12 @@ gtext = " ".join(p.extract_text() for p in _R(BytesIO(g.data)).pages)
 expect(g.status_code == 200 and "$240,000" in gtext and "condition rating" in gtext and "full cost of the repairs" in gtext,
        "guide quotes the requested value and prepares the owner for the sales question")
 r = cl3.post(f"/packet/{ctok}/kit", data=dict(base_form, i_structure="1", c_structure="400000"), content_type="multipart/form-data")
-expect(r.status_code == 200 and _R(BytesIO(r.data)).get_fields()["ColumnARow1"].get("/V") == "$162,000",
+expect(r.status_code == 200 and _R(BytesIO(r.data)).get_fields()["ColumnARow1"].get("/V") == "$168,000",
        "a huge repair bill is held to 40% off the county value")
-r = cl3.post(f"/checkout/{bd_id}", data={"mode": "condition", "probs": "1"})
-btok = re.search(r'/packet/([^"/]+)/kit', cl3.get(r.headers["Location"]).data.decode()).group(1)
-r = cl3.post(f"/packet/{btok}/kit", data=dict(base_form, i_roof="1", c_roof="20000"), content_type="multipart/form-data")
-bk = _R(BytesIO(r.data))
-btext = " ".join(p.extract_text() for p in bk.pages)
-expect(bk.get_fields()["ColumnARow1"].get("/V") == "$280,000" and "Comparable sales" in btext
-       and "$300,000 - $20,000" in bk.get_fields()[dte1.BOX9].get("/V", ""), "borderline: the sales are filed, repairs come off them")
+r = cl3.post(f"/checkout/{bd_id}")
+expect(r.status_code == 302, "borderline buys the sales packet")
+bo = store.get_order(re.search(r"session_id=([\w]+)", r.headers["Location"]).group(1))
+expect(order_mode(bo) == "" and json.loads(bo["form"]).get("ColumnARow1") == "$300,000", "borderline: sales packet asks for the sales value")
 try:
     import hashlib as _h, hmac as _hm, time as _t
     body = json.dumps({"id": "evt_c", "object": "event", "type": "checkout.session.completed", "data": {"object": {
