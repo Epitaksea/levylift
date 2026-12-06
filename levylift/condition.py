@@ -96,7 +96,7 @@ def statement(label, parcel, ask):
                     f"estimates. I request that the market value as of January 1, {VALUE_YEAR} be set at "
                     f"{money(ask['requested'])}, a reduction of {money(ask['value'] - ask['requested'])}, well under the "
                     f"cost of those repairs.")
-    s += ("Recent valid sales of comparable homes, listed in this packet, support "
+    s += ("Recent sales of comparable homes, listed in this packet, support "
          f"{money(ask['base'])} for a home like this in typical condition. This home is not in typical condition: it "
          f"needs {money(ask['repairs'])} of repairs, documented on this page with photos and estimates. ")
     if ask.get("capped"):

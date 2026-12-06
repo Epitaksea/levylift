@@ -436,7 +436,8 @@ def sales_math(a, first_person=False):
     """The sales argument in one or two sentences, for the statement, the DTE 1 and the hearing script."""
     s, n = a["subject"], len(a["comps"])
     who = "my home's" if first_person else "the property's"
-    base = (f"{n} valid, arm's-length sales of comparable homes sold for a median of ${a['median_psf']:,.0f} per "
+    kind = "recorded" if a["county"].get("sales_note") else "valid, arm's-length"
+    base = (f"{n} {kind} sales of comparable homes sold for a median of ${a['median_psf']:,.0f} per "
             f"square foot, adjusted to January 1, {C.VALUE_YEAR}.")
     if a.get("target_basis") == "conservative":
         return (base + f" Because these sales vary, the requested value uses a conservative ${a['target_psf']:,.0f} "

@@ -218,9 +218,13 @@ def ohio_match_text(a):
                       "and the same style",
             "relaxed": "same appraisal neighborhood, within 25% of the living area and within 25 years of the age",
             "wide": "same wider appraisal area, within 25% of the living area and within 25 years of the age"}
-    return (f"Matched on: {wide.get(a.get('matched'), wide['relaxed'])}. Only sales the county auditor marked "
-            f"valid, single-parcel and arm's-length are used, from {nice_date(C.OH_SALES_FROM)} to "
-            f"{nice_date(C.OH_SALES_TO)}. Each sale price is adjusted to the January 1, {VALUE_YEAR} value date "
+    which = ("Only sales the county auditor marked valid, single-parcel and arm's-length are used."
+             if not a["county"].get("sales_note") else
+             "The county's public data doesn't mark which sales were arm's-length, so transfers between people "
+             "with the same last name and prices far from the county's value are left out.")
+    return (f"Matched on: {wide.get(a.get('matched'), wide['relaxed'])}. {which} Sales are from "
+            f"{nice_date(C.OH_SALES_FROM)} to {nice_date(C.OH_SALES_TO)}. Each sale price is adjusted to the "
+            f"January 1, {VALUE_YEAR} value date "
             f"using the county-wide monthly change in sale prices.")
 
 
@@ -350,8 +354,10 @@ def hearing_script(a):
          "water problems, say so and show photos or repair quotes. That helps your case. If you've remodeled, say so "
          "too: the board can find out, and hiding it hurts your credibility."),
         ("Why are these sales comparable to your home?",
-         f"\"They're in my appraisal neighborhood, similar in size and age, and the auditor marked every one as a "
-         f"valid, arm's-length sale. They sold between {nice_date(C.OH_SALES_FROM)} and {nice_date(C.OH_SALES_TO)}, "
+         f"\"They're in my appraisal neighborhood, similar in size and age, and "
+         + ("the auditor marked every one as a valid, arm's-length sale" if not a["county"].get("sales_note") else
+            "they're recorded sales from the county's own records, with family transfers and unusual prices left out")
+         + f". They sold between {nice_date(C.OH_SALES_FROM)} and {nice_date(C.OH_SALES_TO)}, "
          f"and each price is adjusted to January 1, {VALUE_YEAR}.\""),
         ("Some of these homes are smaller or bigger than yours.",
          "\"That's why I compare price per square foot, not total price. The median of the group is the fairest "

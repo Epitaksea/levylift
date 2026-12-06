@@ -37,7 +37,7 @@
     {% if s.median_value is defined %}<div><b>{{ s.median_value|usd }}</b><span>typical {{ C.VALUE_YEAR }} county value</span></div>{% endif %}
     {% if pct and pct >= 5 %}<div><b>{{ pct }}%</b><span>of those sales came in 5% or more below the county's value</span></div>{% endif %}
   </div>
-  <p class="fine">From the {{ county.district }}'s public records: single-family homes, and sales the county marked valid (arm's-length), {{ '$' }}50,000 and up.{% if pct is none %} The county's {{ C.VALUE_YEAR }} values aren't in its public data yet, so we don't compare sales with values here.{% endif %}</p>
+  <p class="fine">From the {{ county.district }}'s public records: single-family homes, and {% if county.sales_note %}recorded sales with family transfers and unusual prices left out{% else %}sales the county marked valid (arm's-length){% endif %}, {{ '$' }}50,000 and up.{% if pct is none %} The county's {{ C.VALUE_YEAR }} values aren't in its public data yet, so we don't compare sales with values here.{% endif %}</p>
 
   {% if facts %}
   <h2>What changed in {{ county.name }} for {{ C.VALUE_YEAR }}</h2>
