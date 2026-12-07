@@ -1,4 +1,4 @@
-"""After the overnight Ohio expansion: the three new counties are live, and the existing pages still work.
+"""After the value-up merge: the four new county pages are live, and existing pages still work.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -12,17 +12,15 @@ def get(p):
 
 
 checks = [
-    ("/stark-county-ohio", "Stark County", "Stark guide page"),
-    ("/lorain-county-ohio", "Lorain County", "Lorain guide page"),
-    ("/greene-county-ohio", "Greene County", "Greene guide page"),
-    ("/check?" + urllib.parse.urlencode({"q": "9010 Lost Trail Ave NE, Canton, OH"}), "Lost Trail", "search finds a Stark home"),
-    ("/home/stark-oh-2100227", "Lost Trail", "Stark result page"),
-    ("/home/lorain-oh-11-00-086-000-020", "Durkee", "Lorain result page"),
-    ("/home/greene-oh-B42000100130016000", "Enter your 2026 value", "Greene asks for the 2026 value"),
-    ("/home/hamilton-oh-0370002050400", "Hamilton", "existing Hamilton page still works"),
+    ("/summit-county-ohio/why-did-my-value-go-up", "Why did my", "Summit value-up page"),
+    ("/franklin-county-ohio/why-did-my-value-go-up", "Why did my", "Franklin value-up page"),
+    ("/hamilton-county-ohio/why-did-my-value-go-up", "Why did my", "Hamilton value-up page"),
+    ("/greene-county-ohio/why-did-my-value-go-up", "Why did my", "Greene value-up page"),
+    ("/summit-county-ohio", "why-did-my-value-go-up", "Summit guide links to it"),
+    ("/sitemap.xml", "franklin-county-ohio/why-did-my-value-go-up", "sitemap lists the new pages"),
     ("/cuyahoga-county-ohio/euclid", "Euclid", "existing city page still works"),
+    ("/home/stark-oh-2100227", "Lost Trail", "existing Stark result page still works"),
     ("/healthz", "email_sending", "healthz ok"),
-    ("/sitemap.xml", "stark-county-ohio", "sitemap lists the new counties"),
 ]
 for p, want, name in checks:
     t = time.time()
