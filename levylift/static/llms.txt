@@ -1,0 +1,60 @@
+# Levy Lift
+
+> Levy Lift (levylift.com) helps homeowners in Ohio and Texas check whether their county's value for their home is too high, and if it is, gives them the evidence to challenge it themselves. The check is free. The evidence packet is a flat $49 per property, one time. Levy Lift does not take a percentage of savings and does not file or attend hearings for the homeowner.
+
+Key facts:
+
+- Free check: enter an address and Levy Lift compares the county's value with real public records. In Ohio it uses valid sales of similar homes nearby (mid-2024 on, adjusted to January 1, 2026). In Texas it compares appraised values of similar homes in the same appraisal neighborhood.
+- Paid packet ($49): in Ohio, a filled-in DTE 1 complaint form for the county Board of Revision, the comparable sales as evidence, and a step-by-step filing and hearing guide for that county. In Texas, the evidence and guide for a protest with the appraisal district.
+- Refunds: if the packet recommends not filing, or the homeowner files and the board doesn't lower the value, Levy Lift refunds the $49 on request.
+- The free check also tells people when not to file. In Ohio a Board of Revision can raise a value as well as lower it.
+- Ohio deadline: complaints for tax year 2026 must be filed by March 31, 2027. Texas deadline: usually May 15, or 30 days after the appraisal notice is delivered, whichever is later.
+- Homeowners don't need a lawyer or agent to file in Ohio or protest in Texas.
+- Levy Lift is not a law firm and does not give legal or tax advice.
+- Contact: hello@levylift.com
+
+## Coverage
+
+- [Ohio](https://levylift.com/ohio): Cuyahoga, Delaware, Fairfield, Franklin, Greene, Hamilton, Lorain, Stark and Summit counties
+- [Texas](https://levylift.com/texas): Collin, Dallas, Harris, Tarrant and Travis counties
+
+## Ohio county guides
+
+- [Cuyahoga County](https://levylift.com/cuyahoga-county-ohio)
+- [Delaware County](https://levylift.com/delaware-county-ohio)
+- [Fairfield County](https://levylift.com/fairfield-county-ohio)
+- [Franklin County](https://levylift.com/franklin-county-ohio)
+- [Greene County](https://levylift.com/greene-county-ohio)
+- [Hamilton County](https://levylift.com/hamilton-county-ohio)
+- [Lorain County](https://levylift.com/lorain-county-ohio)
+- [Stark County](https://levylift.com/stark-county-ohio)
+- [Summit County](https://levylift.com/summit-county-ohio)
+
+## Why did my value go up? (2026 reappraisals and updates)
+
+- [Summit County](https://levylift.com/summit-county-ohio/why-did-my-value-go-up)
+- [Franklin County](https://levylift.com/franklin-county-ohio/why-did-my-value-go-up)
+- [Hamilton County](https://levylift.com/hamilton-county-ohio/why-did-my-value-go-up)
+- [Greene County](https://levylift.com/greene-county-ohio/why-did-my-value-go-up)
+
+## Ohio guides
+
+- [How to fill out Ohio form DTE 1, line by line](https://levylift.com/guides/how-to-fill-out-dte-1)
+- [Ohio Board of Revision deadline: March 31, 2027](https://levylift.com/guides/ohio-board-of-revision-deadline)
+- [Why did my Ohio property value or taxes go up?](https://levylift.com/guides/why-did-my-property-taxes-go-up-ohio)
+- [What evidence wins an Ohio property value complaint](https://levylift.com/guides/ohio-property-tax-appeal-evidence)
+- [Can my property value go up if I appeal in Ohio?](https://levylift.com/guides/can-my-property-value-go-up-if-i-appeal-ohio)
+- [What happens at an Ohio Board of Revision hearing](https://levylift.com/guides/ohio-board-of-revision-hearing)
+
+## Texas county guides
+
+- [Collin County](https://levylift.com/collin-county)
+- [Dallas County](https://levylift.com/dallas-county)
+- [Harris County](https://levylift.com/harris-county)
+- [Tarrant County](https://levylift.com/tarrant-county)
+- [Travis County](https://levylift.com/travis-county)
+
+## Optional
+
+- [Terms](https://levylift.com/terms)
+- [Privacy](https://levylift.com/privacy)
