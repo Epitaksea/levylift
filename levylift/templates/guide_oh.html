@@ -17,7 +17,7 @@
 
   {% if facts %}
   <h2>What changed for tax year {{ C.VALUE_YEAR }}</h2>
-  <p>{{ facts.what }} Tax-year {{ C.VALUE_YEAR }} values are the ones on the tax bills you pay in {{ C.VALUE_YEAR + 1 }}. A higher value doesn't always mean an inaccurate one: most Ohio homes are valued at or below what they'd sell for. <a href="/guides/why-did-my-property-taxes-go-up-ohio">Why values and taxes go up</a>.</p>
+  <p>{{ facts.what }} Tax-year {{ C.VALUE_YEAR }} values are the ones on the tax bills you pay in {{ C.VALUE_YEAR + 1 }}. A higher value doesn't always mean an inaccurate one: most Ohio homes are valued at or below what they'd sell for. {% if county.slug in value_up %}<a href="/{{ county.guide }}/why-did-my-value-go-up">Why {{ county.name }} values went up</a>.{% else %}<a href="/guides/why-did-my-property-taxes-go-up-ohio">Why values and taxes go up</a>.{% endif %}</p>
   {% endif %}
 
   <h2>Deadline</h2>

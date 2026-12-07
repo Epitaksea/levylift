@@ -93,3 +93,25 @@ COUNTY_2026 = {
                              "if one of the exceptions applies.",
                      "source": SCHEDULE},
 }
+
+
+# "Why did my value go up?" pages for the counties whose values changed for tax year 2026. These are what people
+# search when the first bill at the new value arrives in January.
+VALUE_UP = {
+    "summit-oh": {"kind": "full reappraisal", "change": "about 18% on average countywide",
+                  "how": "Appraisers reviewed every property in the county against sales from the last few years, "
+                         "the full reappraisal Ohio requires every six years."},
+    "franklin-oh": {"kind": "triennial update", "change": "about 9% on average for homes, in the tentative values "
+                                                          "released in May",
+                    "how": "An update doesn't visit every home. The auditor measures how sale prices moved in each "
+                           "neighborhood and adjusts values by that amount, three years after the last full "
+                           "reappraisal."},
+    "hamilton-oh": {"kind": "triennial update", "change": None,
+                    "how": "An update doesn't visit every home. The auditor measures how sale prices moved in each "
+                           "neighborhood and adjusts values by that amount, three years after the last full "
+                           "reappraisal. Hamilton's covered more than 350,000 parcels."},
+    "greene-oh": {"kind": "full reappraisal", "change": None,
+                  "how": "Appraisers reviewed every property in the county against sales from the last few years, "
+                         "the full reappraisal Ohio requires every six years."},
+}
+
