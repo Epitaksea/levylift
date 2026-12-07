@@ -1,4 +1,4 @@
-"""After the value-up merge: the four new county pages are live, and existing pages still work.
+"""After the llms.txt merge: the file is served and the site still works.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -12,14 +12,9 @@ def get(p):
 
 
 checks = [
-    ("/summit-county-ohio/why-did-my-value-go-up", "Why did my", "Summit value-up page"),
-    ("/franklin-county-ohio/why-did-my-value-go-up", "Why did my", "Franklin value-up page"),
-    ("/hamilton-county-ohio/why-did-my-value-go-up", "Why did my", "Hamilton value-up page"),
-    ("/greene-county-ohio/why-did-my-value-go-up", "Why did my", "Greene value-up page"),
-    ("/summit-county-ohio", "why-did-my-value-go-up", "Summit guide links to it"),
-    ("/sitemap.xml", "franklin-county-ohio/why-did-my-value-go-up", "sitemap lists the new pages"),
-    ("/cuyahoga-county-ohio/euclid", "Euclid", "existing city page still works"),
-    ("/home/stark-oh-2100227", "Lost Trail", "existing Stark result page still works"),
+    ("/llms.txt", "# Levy Lift", "llms.txt served"),
+    ("/llms.txt", "why-did-my-value-go-up", "llms.txt lists value-up pages"),
+    ("/", "Levy Lift", "home page still works"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
 for p, want, name in checks:
