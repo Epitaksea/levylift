@@ -873,6 +873,11 @@ def privacy():
     return render_template("privacy.html")
 
 
+@app.get("/llms.txt")
+def llms_txt():
+    return app.send_static_file("llms.txt"), 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
 @app.get("/robots.txt")
 def robots():
     return Response(f"User-agent: *\nDisallow: /home/\nDisallow: /packet/\nDisallow: /success\nDisallow: /admin\n"
