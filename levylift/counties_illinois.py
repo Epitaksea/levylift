@@ -6,6 +6,7 @@ condos have no building square footage in this data, and small apartment buildin
 The Assessor values class 2 homes at 10% of market value, so market value = assessed value x 10.
 """
 import collections
+import re
 
 import data
 from counties_ohio import write_rows
@@ -94,7 +95,9 @@ def load_cook():
     addr = {}
     for r in rows(ADDRESSES, f"year={YEAR}", "pin,prop_address_full,prop_address_city_name,prop_address_zipcode_1"):
         if r["pin"] in uni and r.get("prop_address_full"):
-            addr[r["pin"]] = ((r["prop_address_full"] or "").strip(), (r.get("prop_address_city_name") or "").strip())
+            a = (r["prop_address_full"] or "").strip()
+            a = re.sub(r"(?<=\S)\s+(HSE|HOUSE|HOME)$", "", a, flags=re.I)  # the Assessor's "house" marker on a lot
+            addr[r["pin"]] = (a, (r.get("prop_address_city_name") or "").strip())
     print(f"  {len(addr):,} with an address")
 
     sales = {}
