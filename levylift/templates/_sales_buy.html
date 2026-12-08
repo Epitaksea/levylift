@@ -25,6 +25,9 @@
     <li>A hearing script: what to say and how to answer the board</li>
     <li>A condition page from your photos of any problems</li>
     <li>{{ a.county.name }} filing steps</li>
+    {% elif st.code == 'IL' %}
+    <li>A statement written for your appeal</li>
+    <li>Steps for the Assessor and the Board of Review</li>
     {% else %}
     <li>A statement written for your protest</li>
     <li>{{ a.county.name }} filing steps</li>

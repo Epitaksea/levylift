@@ -211,6 +211,21 @@
         <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a>.</p>
     </section>
   </form>
+{% elif a.state.code == 'IL' %}
+  <h1 style="font-size:clamp(30px,4.6vw,46px)">Your packet is ready.</h1>
+  <p class="lede">{{ a.label }}</p>
+  <p><a class="btn" href="{{ url_for('packet', token=token) }}">Download my evidence packet (PDF)</a></p>
+  <p class="fine"><b>Save your packet now, and bookmark this page.</b> The download link works for 120 days.{% if order.email %} Your receipt went to {{ order.email }}.{% endif %} Lost the link? Email <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a> with your receipt and we'll send it again.</p>
+  <div class="prose">
+    <h2>What to do next</h2>
+    <ol>
+      <li>Find your township's appeal window on the Cook County Assessor's Assessment &amp; Appeal Calendar. Each township is open for about 30 days.</li>
+      <li>While it's open, file a residential appeal online at cookcountyassessoril.gov. It's free. Choose overvaluation.</li>
+      <li>Enter the requested market value from your packet and upload the packet as your evidence. Add photos of any damage or needed repairs.</li>
+      <li>If the Assessor doesn't lower it enough, appeal to the Cook County Board of Review when your township opens there, with the same packet.</li>
+    </ol>
+    <p>The full walkthrough is in our <a href="{{ url_for('guide', slug=a.county.guide) }}">{{ a.county.name }} appeal guide</a>.</p>
+  </div>
 {% else %}
   <h1 style="font-size:clamp(30px,4.6vw,46px)">Your packet is ready.</h1>
   <p class="lede">{{ a.label }}</p>

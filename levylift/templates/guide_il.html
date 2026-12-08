@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}How to appeal your {{ county.name }}, Illinois property assessment | Levy Lift{% endblock %}
+{% block desc %}A plain-English guide to appealing your {{ county.name }} home's assessment yourself: when your township is open, how to file with the Assessor and the Board of Review, and what evidence works.{% endblock %}
+{% block main %}
+<article class="prose">
+  <h1 style="font-size:clamp(32px,5vw,50px);max-width:18ch">How to appeal your {{ county.name }} assessment yourself</h1>
+  <p class="lede">The {{ county.district }} estimates what your home would sell for, and your property tax is based on it. If that estimate is too high, you can appeal it once a year, for free. You don't need a lawyer.</p>
+
+  <div class="card strong" style="margin:28px 0">
+    <h2 style="margin-top:0;font-size:24px">See where your home sits</h2>
+    <p class="fine">Compare the Assessor's value with recent sales of similar homes near you. Free, in 10 seconds.</p>
+    <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off" style="margin-bottom:0">
+      <label for="q">Your Cook County address</label>
+      <div class="search-row">
+        <input id="q" name="q" type="text" placeholder="5432 N Wolcott Ave, Chicago" required minlength="3" role="combobox"
+               aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+        <button class="btn" type="submit">Check my home</button>
+      </div>
+      <ul id="suggest" class="suggest" role="listbox" aria-label="Matching addresses" hidden></ul>
+    </form>
+  </div>
+
+  <h2>How your value works</h2>
+  <p>For a house, the Assessor's assessed value is 10% of its estimated market value. So an assessed value of $30,000 means the Assessor thinks the home would sell for $300,000. Your appeal is about that market value: if similar homes near you sold for less, that's your case.</p>
+  <p>The county reassesses one-third of the county each year. The City of Chicago is reassessed in 2027, the north suburbs were in 2025, and the south and west suburbs in 2026. You can appeal every year, not only in a reassessment year.</p>
+
+  <h2>When to file</h2>
+  <p>There's no single deadline. Appeals open township by township, and each township is open for about 30 days. In a reassessment year, your window starts when your reassessment notice is mailed. Check your township's dates on the Assessor's <a href="https://www.cookcountyassessoril.gov/assessment-calendar-and-deadlines" rel="noopener">Assessment &amp; Appeal Calendar</a>.</p>
+  <p>After the Assessor finishes your township, the {{ county.board }} opens a second window, also about 30 days. You can appeal there even if you didn't appeal to the Assessor, or if the Assessor didn't lower your value enough.</p>
+
+  <h2>How to file</h2>
+  <ol>
+    {% for step in county.steps %}<li>{{ step }}</li>{% endfor %}
+  </ol>
+
+  <h2>Reasons you can give</h2>
+  <ul>
+    <li><b>Overvaluation.</b> Your home would sell for less than the Assessor's estimate. Recent sales of similar homes are the evidence. This is the comparison Levy Lift builds.</li>
+    <li><b>Lack of uniformity.</b> Similar homes in your assessment neighborhood are assessed lower than yours.</li>
+    <li><b>Wrong property details</b>, like the wrong square footage or a garage you don't have.</li>
+  </ul>
+
+  <h2>What helps</h2>
+  <ul>
+    <li>Sales of similar homes nearby, close to January 1 of the year you're appealing.</li>
+    <li>Your closing statement, if you bought the home in the last few years.</li>
+    <li>Photos and repair estimates for damage the Assessor doesn't know about.</li>
+  </ul>
+
+  <h2>What it means for your bill</h2>
+  <p>A lower assessed value lowers your share of your area's property tax. Your bill also depends on the state's equalization factor, local tax rates and your exemptions, so the savings aren't exactly proportional. The Assessor's own guide notes that your share can rise or fall depending on how other homes were valued.</p>
+  <p>The {{ county.board }} can raise a value as well as lower it, which is rare for homes but possible. That's one reason the free check tells you when not to file.</p>
+
+  <p class="fine" style="margin-top:28px">This guide is general information, not legal or tax advice. Dates and rules change, so confirm them with the {{ county.district }} (312-443-7550) and the {{ county.board }}.</p>
+</article>
+{% endblock %}

@@ -393,7 +393,7 @@ def case_strength(a):
 def raise_risk(a):
     """Whether filing would likely get an Ohio value raised: the owner bought for more than the county's value, or
     similar homes sold for well above it. The only case where we don't sell a packet."""
-    if not a or a["state"]["code"] != "OH":
+    if not a or a["state"]["method"] != "sales":
         return False
     if a.get("risk") == "own_sale_higher":
         return True
@@ -440,7 +440,7 @@ def sales_math(a, first_person=False):
     """The sales argument in one or two sentences, for the statement, the DTE 1 and the hearing script."""
     s, n = a["subject"], len(a["comps"])
     who = "my home's" if first_person else "the property's"
-    kind = "recorded" if a["county"].get("sales_note") else "valid, arm's-length"
+    kind = a["county"].get("sales_kind") or ("recorded" if a["county"].get("sales_note") else "valid, arm's-length")
     base = (f"{n} {kind} sales of comparable homes sold for a median of ${a['median_psf']:,.0f} per "
             f"square foot, adjusted to January 1, {C.VALUE_YEAR}.")
     if a.get("target_basis") == "conservative":
@@ -461,6 +461,8 @@ def parcel_number(s):
         return f"{d[:3]}-{d[3:5]}-{d[5:]}"
     if county == "summit-oh" and len(d) == 7:
         return f"{d[:2]}-{d[2:]}"
+    if county == "cook-il" and len(d) == 14:  # Cook County PIN: 17-05-217-004-0000
+        return f"{d[:2]}-{d[2:4]}-{d[4:7]}-{d[7:10]}-{d[10:]}"
     if county == "delaware-oh":
         return ""  # the county's public layer has only part of the parcel number
     return acct

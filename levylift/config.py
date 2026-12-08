@@ -174,7 +174,8 @@ COUNTIES = {
                   "bor_url": "https://www.greenecountyohio.gov/366/Auditor"},
     "cook-il": {"name": "Cook County", "state": "IL", "city": "Chicago",
                 "district": "Cook County Assessor's Office", "board": "Cook County Board of Review",
-                "tax_rate": 0.021, "nbhd_wide": 3,
+                "tax_rate": 0.021, "nbhd_wide": 2,
+                "sales_kind": "single-parcel, market",
                 "filing": "File online at cookcountyassessoril.gov during your township's window (free). Questions: "
                           "312-443-7550.",
                 "bor_url": "https://www.cookcountyboardofreview.com/"},
@@ -183,7 +184,7 @@ for _slug, _c in COUNTIES.items():
     _c["slug"] = _slug
     _c.setdefault("state", "TX")
     _st = STATES[_c["state"]]
-    _base = _slug[:-3] if _slug.endswith("-oh") else _slug
+    _base = _slug[:-3] if _slug.endswith(("-oh", "-il")) else _slug
     _c["guide"] = f"{_base}-county" + ("" if _c["state"] == "TX" else f"-{_st['slug']}")
     _c.setdefault("board", "Appraisal Review Board")
     _c["steps"] = [s.format(district=_c["district"], board=_c["board"], filing=_c.get("filing", ""),
