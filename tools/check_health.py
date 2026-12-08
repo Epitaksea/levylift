@@ -1,4 +1,4 @@
-"""After the Cook County merge: Cook pages work, and Ohio still works.
+"""After the Cook County merge: Cook pages work, and Ohio still works (rerun after the data deploy).
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
