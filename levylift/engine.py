@@ -23,7 +23,7 @@ def _prefix(c, q, limit):
 
 US_STATES = set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY "
                 "NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split())
-STATE_NAMES = {"OHIO": "OH", "TEXAS": "TX"}
+STATE_NAMES = {"OHIO": "OH", "TEXAS": "TX", "ILLINOIS": "IL"}
 DIRECTIONS = {"N", "S", "E", "W", "NE", "NW", "SE", "SW"}
 
 
@@ -36,13 +36,14 @@ def place_hint(q):
     m = re.search(r"\b(\d{5})(?:-\d{4})?\b", tail)
     if m:
         z = int(m.group(1))
-        state = "OH" if 43000 <= z <= 45999 else "TX" if 75000 <= z <= 79999 or 88500 <= z <= 88599 else "other"
+        state = ("OH" if 43000 <= z <= 45999 else "TX" if 75000 <= z <= 79999 or 88500 <= z <= 88599
+                 else "IL" if 60000 <= z <= 62999 else "other")
     alpha = re.findall(r"[A-Z]+", tail)
     if alpha and alpha[-1] in STATE_NAMES:
         state = STATE_NAMES[alpha[-1]]
     elif alpha and alpha[-1] in US_STATES and len(alpha) >= 1 and (len(parts) > 2 or len(alpha) > 1 or
                                                                   re.search(r"\d{5}", tail)):
-        state = alpha[-1] if alpha[-1] in ("OH", "TX") else "other"
+        state = alpha[-1] if alpha[-1] in ("OH", "TX", "IL") else "other"
     city = None
     if len(parts) > 1:
         c = re.sub(r"\b\d{5}(-\d{4})?\b", "", parts[1].upper())
@@ -59,7 +60,7 @@ _cities = None
 # Springfield Township in Hamilton County.
 ZIP3 = {"collin": "750", "dallas": "750 751 752 753", "harris": "770 772 773 774 775", "tarrant": "760 761",
         "travis": "786 787", "franklin-oh": "430 432", "hamilton-oh": "450 452", "summit-oh": "440 442 443",
-        "cuyahoga-oh": "440 441", "delaware-oh": "430 433", "fairfield-oh": "430 431", "stark-oh": "446 447",
+        "cuyahoga-oh": "440 441", "delaware-oh": "430 433", "fairfield-oh": "430 431", "stark-oh": "446 447", "cook-il": "600 601 602 603 604 605 606 607 608",
         "greene-oh": "453", "lorain-oh": "440"}
 
 

@@ -1,0 +1,34 @@
+name: Cook County preview data
+# Builds only the named new counties into a separate database and publishes it as the "il-preview" release file
+# for local previews. Doesn't touch data-latest.
+on:
+  workflow_dispatch:
+  push:
+    branches: [cook-preview]
+    paths: [levylift/counties_illinois.py, .github/workflows/il-preview.yml]
+permissions:
+  contents: write
+concurrency:
+  group: il-preview
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install openpyxl pypdf
+      - name: Build
+        working-directory: levylift
+        env:
+          DB_PATH: ${{ github.workspace }}/il.db
+        run: python data.py build cook-il
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gzip -6 -c il.db > il.db.gz && ls -lh il.db il.db.gz
+          gh release view il-preview >/dev/null 2>&1 || gh release create il-preview --title "Cook County preview data" --notes "Preview only." --latest=false --prerelease
+          gh release upload il-preview il.db.gz --clobber
