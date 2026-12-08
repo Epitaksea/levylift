@@ -57,6 +57,8 @@ STATES = {
     "IL": {
         "code": "IL", "name": "Illinois", "slug": "illinois",
         "open": True,
+        # Lucas, Dec 8 2026: in Illinois, refund only if the packet says not to file, not when an appeal is turned down.
+        "refund_if_denied": False,
         "opens": "",
         "method": "sales",        # compare with recent sales of similar homes (market value)
         "value_label": "market value", "authority": "county assessor",
