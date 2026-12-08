@@ -20,7 +20,7 @@ for r in IL.rows("y282-6ig3", f"year=2026 and appeal_type='residential' and " + 
 p(f"{len(appeals):,} single-family Assessor appeals in 2026")
 res = collections.Counter(); cut = collections.defaultdict(list)
 for i, (pin, (m, c, agent)) in enumerate(appeals.items()):
-    a = app.analyze(f"cook-il-{pin}", {"value": str(int(m * 10))})
+    a = app.analyze(f"cook-il-{pin}", {"value": float(int(m * 10))})
     if not a:
         continue
     call = app.tier(a) or a["status"]
