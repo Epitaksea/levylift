@@ -192,6 +192,7 @@ label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 8px; }
 .bar i { display: block; height: 100%; background: var(--lift); border-radius: 99px; }
 .bar.muted i { background: #9AA8A4; }
 .guarantee { font-weight: 600; color: var(--lift-ink); }
+.refund-badge { display: inline-block; margin: 6px 0 0; padding: 4px 10px; border-radius: 999px; background: var(--lift-wash); color: var(--lift-ink, #1d5b45); font-weight: 600; font-size: 14px; }
 
 /* Season */
 .season { padding: 80px 0; }

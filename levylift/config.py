@@ -4,7 +4,7 @@ import os
 BRAND = "Levy Lift"
 DOMAIN = "levylift.com"
 COMPANY = os.getenv("COMPANY_NAME", "Levy Lift")  # put your LLC's legal name here
-PRICE = 49  # USD, one-time, per property
+PRICE = 79  # USD, one-time, per property
 GUARANTEE = True  # refund on request when the packet recommends not filing (AppealDesk-style). Not tied to the appeal result.
 VALUE_YEAR = 2026  # the appraisal year of the data you loaded. Update when new values come out.
 
@@ -57,8 +57,6 @@ STATES = {
     "IL": {
         "code": "IL", "name": "Illinois", "slug": "illinois",
         "open": True,
-        # Lucas, Dec 8 2026: in Illinois, refund only if the packet says not to file, not when an appeal is turned down.
-        "refund_if_denied": False,
         "opens": "",
         "method": "sales",        # compare with recent sales of similar homes (market value)
         "value_label": "market value", "authority": "county assessor",
@@ -251,7 +249,7 @@ OH_OWN_SALE_FROM = "2025-01-01"  # a purchase this close to the lien date is str
 OH_CONDITION_MAX_NEED = 0.20  # offer one only if the break-even repair total is at most 20% of the county value
 OH_RAISE_RISK = None  # e.g. 0.10: also refuse when similar homes sold 10%+ above the value. None: only when the
                       # owner's own recent purchase was above it (a complaint would most likely raise the value)
-REFUND_IF_DENIED = True  # $49 back on request if the board doesn't lower the value (or the packet says don't file)
+REFUND_IF_DENIED = True  # the full price back on request if the board doesn't lower the value (or the packet says don't file)
 OH_CONDITION_MAX_CUT = 0.40   # and never ask for more than 40% off the county value (that needs an appraiser)
 OH_CONDITION_DATED_OK = False  # True: "dated or needs work" alone qualifies; False: only "big problems: yes" does
 
