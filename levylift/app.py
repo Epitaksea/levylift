@@ -72,7 +72,9 @@ def by_state():
 @app.context_processor
 def globals_():
     groups = by_state()
-    focus = next((st for st, _ in groups if st["open"]), groups[0][0] if groups else C.STATES["TX"])
+    # Ohio leads while its filing window is open; otherwise the first open state.
+    focus = (C.STATES["OH"] if any(st["code"] == "OH" and st["open"] for st, _ in groups)
+             else next((st for st, _ in groups if st["open"]), groups[0][0] if groups else C.STATES["TX"]))
     return {"C": C, "now": datetime.now(), "covered": covered_counties(), "by_state": groups, "focus": focus}
 
 
@@ -324,7 +326,7 @@ def tier(a):
     """Which packet an Ohio home can buy, if any. Everyone can, unless filing would likely raise the value:
     strong (the sales back a lower value), possible (a bit above the sales), longshot (the sales say fair: the case
     has to come from the home's condition), or None (filing could raise it, or there's nothing to build on)."""
-    if not a or a["state"]["code"] != "OH" or not a["state"]["open"] or raise_risk(a) or a.get("stale"):
+    if not a or a["state"]["method"] != "sales" or not a["state"]["open"] or raise_risk(a) or a.get("stale"):
         return None
     if a["status"] == "flag":
         return "strong"
@@ -431,7 +433,7 @@ def checkout(pid):
     if not a or not a["state"]["open"]:
         abort(404)
     back = dict(fix)
-    t = tier(a) if a["state"]["code"] == "OH" else ("strong" if a["status"] == "flag" else None)
+    t = tier(a) if a["state"]["method"] == "sales" else ("strong" if a["status"] == "flag" else None)
     if request.form.get("mode") == "condition":
         # Checked again here: the sales call the value fair, and similar homes didn't sell far above it.
         if t != "longshot":
@@ -860,6 +862,8 @@ def guide(slug):
                                cities=top_cities(county["slug"]), guides=guides.GUIDES, value_up=guides.VALUE_UP,
                                city_links=sorted(city_stats().get(county["slug"], {}),
                                                  key=lambda n: -city_stats()[county["slug"]][n]["homes"]))
+    if st["code"] == "IL":
+        return render_template("guide_il.html", county=county, st=st)
     return render_template("guide.html", county=county, st=st)
 
 

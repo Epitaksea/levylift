@@ -353,3 +353,7 @@ LOADERS = {
 from counties_ohio import LOADERS as OHIO_LOADERS  # noqa: E402
 
 LOADERS.update(OHIO_LOADERS)
+
+from counties_illinois import LOADERS as ILLINOIS_LOADERS  # noqa: E402
+
+LOADERS.update(ILLINOIS_LOADERS)

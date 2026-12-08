@@ -23,7 +23,7 @@ def _prefix(c, q, limit):
 
 US_STATES = set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY "
                 "NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split())
-STATE_NAMES = {"OHIO": "OH", "TEXAS": "TX"}
+STATE_NAMES = {"OHIO": "OH", "TEXAS": "TX", "ILLINOIS": "IL"}
 DIRECTIONS = {"N", "S", "E", "W", "NE", "NW", "SE", "SW"}
 
 
@@ -36,13 +36,14 @@ def place_hint(q):
     m = re.search(r"\b(\d{5})(?:-\d{4})?\b", tail)
     if m:
         z = int(m.group(1))
-        state = "OH" if 43000 <= z <= 45999 else "TX" if 75000 <= z <= 79999 or 88500 <= z <= 88599 else "other"
+        state = ("OH" if 43000 <= z <= 45999 else "TX" if 75000 <= z <= 79999 or 88500 <= z <= 88599
+                 else "IL" if 60000 <= z <= 62999 else "other")
     alpha = re.findall(r"[A-Z]+", tail)
     if alpha and alpha[-1] in STATE_NAMES:
         state = STATE_NAMES[alpha[-1]]
     elif alpha and alpha[-1] in US_STATES and len(alpha) >= 1 and (len(parts) > 2 or len(alpha) > 1 or
                                                                   re.search(r"\d{5}", tail)):
-        state = alpha[-1] if alpha[-1] in ("OH", "TX") else "other"
+        state = alpha[-1] if alpha[-1] in ("OH", "TX", "IL") else "other"
     city = None
     if len(parts) > 1:
         c = re.sub(r"\b\d{5}(-\d{4})?\b", "", parts[1].upper())
@@ -59,7 +60,7 @@ _cities = None
 # Springfield Township in Hamilton County.
 ZIP3 = {"collin": "750", "dallas": "750 751 752 753", "harris": "770 772 773 774 775", "tarrant": "760 761",
         "travis": "786 787", "franklin-oh": "430 432", "hamilton-oh": "450 452", "summit-oh": "440 442 443",
-        "cuyahoga-oh": "440 441", "delaware-oh": "430 433", "fairfield-oh": "430 431", "stark-oh": "446 447",
+        "cuyahoga-oh": "440 441", "delaware-oh": "430 433", "fairfield-oh": "430 431", "stark-oh": "446 447", "cook-il": "600 601 602 603 604 605 606 607 608",
         "greene-oh": "453", "lorain-oh": "440"}
 
 
@@ -348,6 +349,9 @@ def analyze_sales(c, s, pid, county):
                  lower_count=sum(r["psf"] < s["psf"] for r in comps),
                  above_target=sum(r["psf"] > target_psf for r in comps))
     if own and s["sale_price"] < s["value"] * (1 - C.OH_OWN_SALE_PCT):
+        # When similar homes sold for more than the county's value, those sales argue against the owner: the
+        # case rests on the purchase alone and the packet leaves them out.
+        a["comps_against"] = bool(a.get("target") and a["target"] > s["value"])
         a.update(basis="own_sale", target=round(s["sale_price"], -2))
     elif own and s["sale_price"] > s["value"] * (1 + C.OH_OWN_SALE_PCT):
         a["status"], a["risk"] = "ok", "own_sale_higher"  # a complaint could raise the value
@@ -392,7 +396,7 @@ def case_strength(a):
 def raise_risk(a):
     """Whether filing would likely get an Ohio value raised: the owner bought for more than the county's value, or
     similar homes sold for well above it. The only case where we don't sell a packet."""
-    if not a or a["state"]["code"] != "OH":
+    if not a or a["state"]["method"] != "sales":
         return False
     if a.get("risk") == "own_sale_higher":
         return True
@@ -439,7 +443,7 @@ def sales_math(a, first_person=False):
     """The sales argument in one or two sentences, for the statement, the DTE 1 and the hearing script."""
     s, n = a["subject"], len(a["comps"])
     who = "my home's" if first_person else "the property's"
-    kind = "recorded" if a["county"].get("sales_note") else "valid, arm's-length"
+    kind = a["county"].get("sales_kind") or ("recorded" if a["county"].get("sales_note") else "valid, arm's-length")
     base = (f"{n} {kind} sales of comparable homes sold for a median of ${a['median_psf']:,.0f} per "
             f"square foot, adjusted to January 1, {C.VALUE_YEAR}.")
     if a.get("target_basis") == "conservative":
@@ -460,6 +464,8 @@ def parcel_number(s):
         return f"{d[:3]}-{d[3:5]}-{d[5:]}"
     if county == "summit-oh" and len(d) == 7:
         return f"{d[:2]}-{d[2:]}"
+    if county == "cook-il" and len(d) == 14:  # Cook County PIN: 17-05-217-004-0000
+        return f"{d[:2]}-{d[2:4]}-{d[4:7]}-{d[7:10]}-{d[10:]}"
     if county == "delaware-oh":
         return ""  # the county's public layer has only part of the parcel number
     return acct

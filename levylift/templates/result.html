@@ -65,7 +65,8 @@
           <div><b>{{ a.target|usd }}</b><span>value at their median</span></div>
           {% endif %}
         </div>
-        {% if a.basis == 'own_sale' %}<p class="nbhd-proof">In Ohio, a recent arm's-length purchase is usually the strongest evidence of value. Bring your closing statement.</p>{% endif %}
+        {% if a.basis == 'own_sale' %}<p class="nbhd-proof">{% if st.code == 'IL' %}A recent arm's-length purchase is usually the strongest evidence of value. Upload your closing statement with your appeal.{% else %}In Ohio, a recent arm's-length purchase is usually the strongest evidence of value. Bring your closing statement.{% endif %}</p>{% endif %}
+        {% if a.basis == 'own_sale' and a.comps_against %}<p class="fine">Similar homes nearby sold for more per square foot than the county's value, so your packet rests on your purchase alone and leaves those sales out. Expect the board to ask why you paid less: be ready to explain (condition, needed repairs, a quick sale).</p>{% endif %}
         {% if a.nbhd_stats %}<p class="nbhd-proof"><b>{{ '{:,}'.format(a.nbhd_stats.reduced) }} of {{ '{:,}'.format(a.nbhd_stats.protests) }}</b> protests in your neighborhood got a lower value in {{ a.county.source.year if a.county.source else C.VALUE_YEAR }}.</p>{% endif %}
         {% include "_rate_note.html" %}
       </div>
@@ -126,15 +127,15 @@
         {% if a.risk == 'own_sale_higher' %}
         <span class="status">Don't file on this one</span>
         <p class="lead-strong">You bought for {{ a.own_sale.price|usd }} on {{ a.own_sale.date|niceday }}, more than the county's value of {{ s.value|usd }}.</p>
-        <p class="fine">In Ohio a recent purchase is strong evidence of value, and the Board of Revision can raise a value as well as lower it. A complaint here could backfire.</p>
+        <p class="fine">{% if st.code == 'IL' %}A recent purchase is strong evidence of value, and yours is above the county's value. An appeal here would be hard to win, and the Board of Review can raise a value as well as lower it.{% else %}In Ohio a recent purchase is strong evidence of value, and the Board of Revision can raise a value as well as lower it. A complaint here could backfire.{% endif %}</p>
         {% elif a.risk == 'own_sale_near' %}
         <span class="status good">Close to what you paid</span>
         <p class="lead-strong">You bought for {{ a.own_sale.price|usd }} on {{ a.own_sale.date|niceday }}, close to the county's value of {{ s.value|usd }}.</p>
-        <p class="fine">In Ohio, a recent purchase is usually the strongest evidence of value, so a complaint would be hard to win. Errors in your property record, like wrong square footage, can still be worth raising with the {{ a.county.district }}.</p>
+        <p class="fine">{% if st.code == 'IL' %}A recent purchase is usually the strongest evidence of value, so an appeal would be hard to win.{% else %}In Ohio, a recent purchase is usually the strongest evidence of value, so a complaint would be hard to win.{% endif %} Errors in your property record, like wrong square footage, can still be worth raising with the {{ a.county.district }}.</p>
         {% elif sales and raise_risk %}
         <span class="status">Don't file on this one</span>
         <p class="lead-strong">Similar homes sold for about {{ a.target|usd }}, {{ ((a.target / s.value - 1) * 100)|round|int }}% more than the county's value of {{ s.value|usd }}.</p>
-        <p class="fine">In Ohio the Board of Revision can raise a value as well as lower it. With sales like these, a complaint would more likely raise yours, so we won't sell you a packet for it. Errors in your property record, like wrong square footage, can still be worth raising with the {{ a.county.district }}.</p>
+        <p class="fine">{% if st.code == 'IL' %}With sales like these, an appeal is unlikely to win, and the Board of Review can raise a value as well as lower it, so we won't sell you a packet for it.{% else %}In Ohio the Board of Revision can raise a value as well as lower it. With sales like these, a complaint would more likely raise yours, so we won't sell you a packet for it.{% endif %} Errors in your property record, like wrong square footage, can still be worth raising with the {{ a.county.district }}.</p>
         {% if svg %}{{ svg|safe }}{% endif %}
         {% elif sales %}
         <p class="lead-strong">Appealing could lower your property taxes.</p>
@@ -183,7 +184,7 @@
       <div class="panel">
         <span class="status">Try again in a minute</span>
         <p class="lead-strong">We couldn't load your {{ C.VALUE_YEAR }} value from the {{ a.county.district }} just now.</p>
-        <p class="fine">We read it from the auditor's website each time, so it matches what the board will see. Their site may be busy. <a href="{{ url_for('result', pid=s.id) }}">Reload this page</a> in a minute, or enter the value from your notice above.</p>
+        <p class="fine">We read it from the county's website each time, so it matches what the board will see. Their site may be busy. <a href="{{ url_for('result', pid=s.id) }}">Reload this page</a> in a minute, or enter the value from your notice above.</p>
       </div>
       <aside class="panel">
         <h2>Or get a reminder</h2>
@@ -197,7 +198,7 @@
         <span class="status">Not enough data</span>
         {% if a.thin %}
         <p class="lead-strong">Your value is {{ (a.pct * 100)|round|int }}% higher than what similar homes sold for nearby. The closest sales came from outside your own neighborhood.</p>
-        <p class="fine">Ohio generally gives you one complaint per three-year cycle. A licensed appraiser's report as of January 1 is the strongest extra evidence in a case like this.</p>
+        <p class="fine">{% if st.code != 'IL' %}Ohio generally gives you one complaint per three-year cycle. {% endif %}A licensed appraiser's report as of January 1 is the strongest extra evidence in a case like this.</p>
         {% elif sales %}
         <p class="lead-strong">We found {{ a.comps|length }} recent sales of homes like yours nearby, too few to compare your value against.</p>
         <p class="fine">This happens with unusual homes and neighborhoods with few sales. Your case can still come from your home's problems, or from a licensed appraiser's report as of January 1.</p>

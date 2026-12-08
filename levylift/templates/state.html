@@ -6,6 +6,8 @@
   <h1 style="font-size:clamp(32px,5vw,50px);max-width:18ch">{{ st.name }} {{ st.action }} guides by county</h1>
   {% if st.code == 'OH' %}
   <p class="lede">Ohio lets every homeowner challenge their value by filing a complaint with the county Board of Revision. Complaints about tax-year {{ C.VALUE_YEAR }} values are due {{ st.deadline }}.</p>
+  {% elif st.code == 'IL' %}
+  <p class="lede">In Cook County, every homeowner can appeal their value once a year, first to the Assessor and then to the Board of Review. Appeals open township by township, about 30 days at a time.</p>
   {% else %}
   <p class="lede">Texas lets every homeowner protest their appraisal. The rules are statewide; each county's appraisal district runs its own filing and hearings.{% if not st.open %} The {{ C.VALUE_YEAR }} deadlines have passed. The free check still works, and evidence packets open again {{ st.opens }}, when new values come out.{% endif %}</p>
   {% endif %}

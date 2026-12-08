@@ -1,5 +1,5 @@
 <p class="fine">{% if a.basis in ('sales', 'own_sale') -%}
-{% if a.rate_source == 'actual' %}Based on your home's current tax bill, about {{ '%.2f'|format(a.rate * 100) }}% of its value a year{% else %}Assumes taxes of about {{ '%.1f'|format(a.rate * 100) }}% of value a year{% endif %}. The low end assumes the board meets you halfway. A lower value usually carries through the rest of the county's three-year cycle.
+{% if a.rate_source == 'actual' %}Based on your home's current tax bill, about {{ '%.2f'|format(a.rate * 100) }}% of its value a year{% else %}Assumes taxes of about {{ '%.1f'|format(a.rate * 100) }}% of value a year{% endif %}. The low end assumes the board meets you halfway.{% if a.state.code == 'OH' %} A lower value usually carries through the rest of the county's three-year cycle.{% endif %}
 {%- elif a.rate_source == 'actual' -%}
 Uses your home's {{ a.county.source.year if a.county.source else C.VALUE_YEAR }} tax rates ({{ '%.2f'|format(a.rate * 100) }}% after your exemptions){% if a.capped %} and your homestead cap, which keeps your taxable value at {{ s.assessed|usd }}{% endif %}. The low end assumes the district meets you halfway.
 {%- else -%}

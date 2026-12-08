@@ -13,7 +13,7 @@
   <ul class="ticks">
     {% if a.basis == 'own_sale' %}
     <li>Your purchase laid out as evidence</li>
-    {% if a.comps|length >= C.OH_MIN_SALES %}<li>{{ a.comps|length }} recent comparable sales as backup</li>{% endif %}
+    {% if a.comps|length >= C.OH_MIN_SALES and not a.comps_against %}<li>{{ a.comps|length }} recent comparable sales as backup</li>{% endif %}
     {% elif sales %}
     <li>{{ a.comps|length }} recent comparable sales with addresses and dates</li>
     {% else %}
@@ -25,6 +25,9 @@
     <li>A hearing script: what to say and how to answer the board</li>
     <li>A condition page from your photos of any problems</li>
     <li>{{ a.county.name }} filing steps</li>
+    {% elif st.code == 'IL' %}
+    <li>A statement written for your appeal</li>
+    <li>Steps for the Assessor and the Board of Review</li>
     {% else %}
     <li>A statement written for your protest</li>
     <li>{{ a.county.name }} filing steps</li>
@@ -34,7 +37,7 @@
     {% for k, v in (a.fix or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
     <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}">Get my packet for ${{ C.PRICE }}</button>
   </form>
-  <p class="fine center">Secure checkout by Stripe.{% if C.REFUND_IF_DENIED %} If the board doesn't lower your value, email us and we'll refund your ${{ C.PRICE }}.{% elif C.GUARANTEE %} No refund if you file and the board turns you down.{% endif %}</p>
+  <p class="fine center">Secure checkout by Stripe.{% if C.REFUND_IF_DENIED and st.get('refund_if_denied', True) %} If the board doesn't lower your value, email us and we'll refund your ${{ C.PRICE }}.{% elif C.GUARANTEE %} No refund if you file and the board turns you down.{% endif %}</p>
   
   {% if a.county.sales_note %}<p class="fine">{{ a.county.sales_note }}</p>{% endif %}
   {% if st.code == 'OH' %}<p class="fine">Ohio generally allows one complaint per property every three years, and the board can raise a value as well as lower it. Look over the sales in your packet before you file.</p>{% endif %}

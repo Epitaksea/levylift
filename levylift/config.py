@@ -54,6 +54,30 @@ STATES = {
             "Keep a copy of everything you submit and the written decision you receive.",
         ],
     },
+    "IL": {
+        "code": "IL", "name": "Illinois", "slug": "illinois",
+        "open": True,
+        # Lucas, Dec 8 2026: in Illinois, refund only if the packet says not to file, not when an appeal is turned down.
+        "refund_if_denied": False,
+        "opens": "",
+        "method": "sales",        # compare with recent sales of similar homes (market value)
+        "value_label": "market value", "authority": "county assessor",
+        "board": "Board of Review", "action": "appeal",
+        # VERIFY: Cook County opens appeals township by township, about 30 days each, on the Assessor's calendar.
+        "deadline": "about 30 days after your township opens for appeals (see the Assessor's calendar)",
+        "season": {"months": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "note": "Townships open one at a time",
+                   "deadline_month": 11, "deadline_frac": 1.0, "deadline": "Deadline: set by your township"},
+        "steps": [
+            "Find your 14-digit PIN on your tax bill or the {district}'s website.",
+            "Check when your township is open for appeals on the {district}'s Assessment & Appeal Calendar. Each "
+            "township is open for about 30 days.",
+            "File a residential appeal online with the {district} (it's free). Choose overvaluation, enter the "
+            "market value from this packet and upload this packet as your evidence.",
+            "If the Assessor doesn't lower it enough, appeal again to the {board} when your township opens there, "
+            "with the same packet.",
+            "Keep a copy of everything you submit and the written decision you receive.",
+        ],
+    },
 }
 
 # Counties Levy Lift knows about. A county only shows as covered once its data is loaded
@@ -150,12 +174,19 @@ COUNTIES = {
                   "filing": "Greene County takes complaints at the Auditor's office, 69 Greene St., Xenia, by mail "
                             "(postmarked by March 31) or in person. Questions: 937-562-5072.",
                   "bor_url": "https://www.greenecountyohio.gov/366/Auditor"},
+    "cook-il": {"name": "Cook County", "state": "IL", "city": "Chicago",
+                "district": "Cook County Assessor's Office", "board": "Cook County Board of Review",
+                "tax_rate": 0.021, "nbhd_wide": 2,
+                "sales_kind": "single-parcel, market",
+                "filing": "File online at cookcountyassessoril.gov during your township's window (free). Questions: "
+                          "312-443-7550.",
+                "bor_url": "https://www.cookcountyboardofreview.com/"},
 }
 for _slug, _c in COUNTIES.items():
     _c["slug"] = _slug
     _c.setdefault("state", "TX")
     _st = STATES[_c["state"]]
-    _base = _slug[:-3] if _slug.endswith("-oh") else _slug
+    _base = _slug[:-3] if _slug.endswith(("-oh", "-il")) else _slug
     _c["guide"] = f"{_base}-county" + ("" if _c["state"] == "TX" else f"-{_st['slug']}")
     _c.setdefault("board", "Appraisal Review Board")
     _c["steps"] = [s.format(district=_c["district"], board=_c["board"], filing=_c.get("filing", ""),
