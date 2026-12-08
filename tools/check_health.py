@@ -1,4 +1,4 @@
-"""After the llms.txt merge: the file is served and the site still works.
+"""After the Cook County merge: Cook pages work, and Ohio still works.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -12,9 +12,15 @@ def get(p):
 
 
 checks = [
-    ("/llms.txt", "# Levy Lift", "llms.txt served"),
-    ("/llms.txt", "why-did-my-value-go-up", "llms.txt lists value-up pages"),
-    ("/", "Levy Lift", "home page still works"),
+    ("/cook-county-illinois", "How to appeal your Cook County", "Cook guide"),
+    ("/illinois", "Cook County", "Illinois page"),
+    ("/home/cook-il-13061140380000", "Peterson", "Cook result page"),
+    ("/home/cook-il-13061140380000", "No refund if you file and the board turns you down", "Cook refund rule"),
+    ("/sitemap.xml", "cook-county-illinois", "sitemap lists Cook"),
+    ("/llms.txt", "Cook County", "llms.txt lists Cook"),
+    ("/terms", "doesn't apply in Illinois", "terms updated"),
+    ("/", "Ohio", "home page still leads with Ohio"),
+    ("/home/stark-oh-2100227", "Lost Trail", "existing Ohio result page still works"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
 for p, want, name in checks:
