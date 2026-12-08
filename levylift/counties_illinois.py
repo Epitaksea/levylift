@@ -34,8 +34,30 @@ def _in(col, vals):
     return f"{col} in(" + ",".join(f"'{v}'" for v in vals) + ")"
 
 
-def rows(dataset, where, select, order="pin"):
-    return data.soql_rows(DOMAIN, dataset, {"$where": where, "$select": select, "$order": order})
+def rows(dataset, where, select, order="pin", page=50000):
+    """All rows, paged by PIN (keyset paging): deep $offset pages on these big tables are very slow."""
+    import csv
+    import io
+    last, total = "", 0
+    while True:
+        w = f"({where}) and pin>'{last}'" if last else where
+        text = data._get(data.soql_url(DOMAIN, dataset, {"$where": w, "$select": select, "$order": order,
+                                                          "$limit": page}))
+        got = list(csv.DictReader(io.StringIO(text)))
+        del text
+        if not got:
+            return
+        # A page can end partway through one PIN's rows: hold that PIN's rows back and fetch them whole next time.
+        end = got[-1]["pin"]
+        keep = [r for r in got if r["pin"] != end] if len(got) == page else got
+        if not keep:  # one PIN filled a whole page (can't happen here, but don't loop forever)
+            keep = got
+        yield from keep
+        total += len(keep)
+        print(f"  {dataset}: {total:,} rows")
+        if len(got) < page:
+            return
+        last = keep[-1]["pin"]
 
 
 def load_cook():
