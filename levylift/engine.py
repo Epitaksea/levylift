@@ -349,6 +349,9 @@ def analyze_sales(c, s, pid, county):
                  lower_count=sum(r["psf"] < s["psf"] for r in comps),
                  above_target=sum(r["psf"] > target_psf for r in comps))
     if own and s["sale_price"] < s["value"] * (1 - C.OH_OWN_SALE_PCT):
+        # When similar homes sold for more than the county's value, those sales argue against the owner: the
+        # case rests on the purchase alone and the packet leaves them out.
+        a["comps_against"] = bool(a.get("target") and a["target"] > s["value"])
         a.update(basis="own_sale", target=round(s["sale_price"], -2))
     elif own and s["sale_price"] > s["value"] * (1 + C.OH_OWN_SALE_PCT):
         a["status"], a["risk"] = "ok", "own_sale_higher"  # a complaint could raise the value

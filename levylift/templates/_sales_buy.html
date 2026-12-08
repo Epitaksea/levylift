@@ -13,7 +13,7 @@
   <ul class="ticks">
     {% if a.basis == 'own_sale' %}
     <li>Your purchase laid out as evidence</li>
-    {% if a.comps|length >= C.OH_MIN_SALES %}<li>{{ a.comps|length }} recent comparable sales as backup</li>{% endif %}
+    {% if a.comps|length >= C.OH_MIN_SALES and not a.comps_against %}<li>{{ a.comps|length }} recent comparable sales as backup</li>{% endif %}
     {% elif sales %}
     <li>{{ a.comps|length }} recent comparable sales with addresses and dates</li>
     {% else %}

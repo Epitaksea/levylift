@@ -262,7 +262,7 @@ def ohio_statement(a):
                 f"{money(own['price'])}, close to the January 1, {VALUE_YEAR} value date. The closing statement "
                 f"is attached. A recent arm's-length sale of the property itself is the best evidence of its "
                 f"value. ")
-        if a.get("median_psf"):
+        if a.get("median_psf") and not a.get("comps_against"):
             body += (f"Recent sales of comparable homes nearby, listed in this packet, sold for a median of "
                      f"${a['median_psf']:,.0f} per square foot, which supports this value. ")
     else:
@@ -461,13 +461,14 @@ def build_ohio(a, order_ref="", part="evidence"):
         ["Property", a["label"]],
         ["PIN" if il else "Parcel", parcel_number(s) or "On your tax bill (add it here)"],
         ["Assessor" if il else "Board", county["district"] if il else county["board"]],
-        [f"{VALUE_YEAR} market value (assessed value x 10)" if il else f"Tax year {VALUE_YEAR} market value",
-         f"{money(s['value'])}  (${s['psf']:,.0f} per sq ft)"],
+        [f"{VALUE_YEAR} market value" if il else f"Tax year {VALUE_YEAR} market value",
+         f"{money(s['value'])}  (${s['psf']:,.0f} per sq ft)"
+         + (f"; assessed value {money(s['value'] * 0.1)} x 10" if il else "")],
         ["Living area / year built", f"{s['sqft']:,.0f} sq ft / {s['year']:.0f}"],
     ]
     if own:
         facts.append(["Your purchase", f"{money(a['own_sale']['price'])} on {nice_date(a['own_sale']['date'])}"])
-    if a.get("median_psf"):
+    if a.get("median_psf") and not a.get("comps_against"):
         facts.append(["Median of recent sales", f"${a['median_psf']:,.0f} per sq ft ({len(a['comps'])} sales)"])
     if a.get("target_basis") == "conservative" and a["basis"] == "sales":
         facts.append(["Typical-condition value at" if cond else "Requested at",
@@ -501,14 +502,15 @@ def build_ohio(a, order_ref="", part="evidence"):
                     + " That is what this home would sell for if it were in typical condition. It isn't: the "
                     "repairs it needs, documented on the condition pages with photos and estimates, come off that "
                     "value to give the requested value.", S["body"])]
-    if a["comps"] and a.get("median_psf") and not cond:
+    show_sales = a["comps"] and a.get("median_psf") and not a.get("comps_against")
+    if show_sales and not cond:
         story += [P("Where this home sits", S["h2"]),
                   P(f"Each dot is a recent sale of a comparable home, placed by its sale price per square foot "
                     f"(adjusted to January 1, {VALUE_YEAR}). The county's value for this property is higher than "
                     f"{a['lower_count']} of the {len(a['comps'])} sales.", S["body"]),
                   Spacer(1, 6), chart(a, med_label="Median sale", you_label="County value")]
 
-    if a["comps"] and a.get("median_psf"):
+    if show_sales:
         rows = [["", "Address", "Sq ft", "Built", "Sold", "Price", "Adj. price", "Per sq ft"]]
         rows.append(["Subject", a["label"], f"{s['sqft']:,.0f}", f"{s['year']:.0f}", "", "",
                      money(s["value"]), f"${s['psf']:,.0f}"])
