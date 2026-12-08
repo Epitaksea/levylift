@@ -751,6 +751,7 @@ def admin():
                            private_page=True)  # no ad pixel: the URL holds the token and buyer emails
 
 
+@app.get("/illinois")
 @app.get("/texas")
 @app.get("/ohio")
 def state_page():
