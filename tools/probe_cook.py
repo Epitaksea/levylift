@@ -14,7 +14,7 @@ try:
         x = r["resource"]; p("DS", x["id"], "|", x["name"], "|", x.get("updatedAt"))
 except Exception as e:
     p("catalog ERR", e)
-ids = ["wvhk-k5uv", "x54s-btds", "uzyt-m557", "3723-97qp", "nj4t-kc8j", "pabr-t5kh", "uqb9-r7vn", "tnes-dgyi"]
+ids = ["y282-6ig3", "7pny-nedm"]
 for i in ids:
     try:
         meta = get(f"{D}/api/views/{i}.json")
@@ -26,10 +26,9 @@ for i in ids:
         p("COUNT", cnt)
     except Exception as e:
         p("ERR", i, e)
-# year coverage for key tables
-for i, col in [("wvhk-k5uv", "year"), ("uzyt-m557", "year"), ("x54s-btds", "year"), ("3723-97qp", "year")]:
+for i in ["y282-6ig3", "7pny-nedm"]:
     try:
-        r = get(f"{D}/resource/{i}.json?$select={col},count(*)&$group={col}&$order={col} DESC&$limit=5")
+        r = get(f"{D}/resource/{i}.json?$select=year,count(*)&$group=year&$order=year DESC&$limit=4", 120)
         p("YEARS", i, r)
     except Exception as e:
         p("YEARS ERR", i, e)
