@@ -108,6 +108,9 @@ Savings use the home's own current tax bill spread over the new value. Per-state
 The download runs during the build, so a failed download fails the build and the old version
 stays live.
 
+Render deploys only when a commit changes something inside `levylift/` (its Root Directory). After a
+new data build publishes, redeploy with a commit that touches this folder, or use Manual Deploy.
+
 ## Load real county data
 
 Each county loads separately: `python data.py load FILE.csv COUNTYKEY` (keys are in `COUNTIES` in
