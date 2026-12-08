@@ -2,7 +2,7 @@ name: Probe county data
 on:
   workflow_dispatch:
   push:
-    paths: [tools/probe_cook.py, tools/probe.py, tools/probe_pacs.py, tools/probe_ohio.py, tools/probe_ohio2.py, tools/probe_ohio3.py, tools/check_ohio.py, tools/check_live.py, tools/probe_ohio4.py, tools/probe_ohio5.py, tools/probe_ohio6.py, tools/probe_ohio7.py, tools/probe_ohio8.py, tools/probe_ohio9.py, tools/check_health.py, tools/probe_kossuth.py, tools/probe_flagged.py, tools/check_pages.py, tools/probe_memory.py, tools/probe_block.py, tools/probe_dte1.py, tools/probe_preview.py, tools/probe_fields.py, tools/probe_walkthrough.py, .github/workflows/probe.yml]
+    paths: [tools/backtest_cook.py, tools/probe_cook.py, tools/probe.py, tools/probe_pacs.py, tools/probe_ohio.py, tools/probe_ohio2.py, tools/probe_ohio3.py, tools/check_ohio.py, tools/check_live.py, tools/probe_ohio4.py, tools/probe_ohio5.py, tools/probe_ohio6.py, tools/probe_ohio7.py, tools/probe_ohio8.py, tools/probe_ohio9.py, tools/check_health.py, tools/probe_kossuth.py, tools/probe_flagged.py, tools/check_pages.py, tools/probe_memory.py, tools/probe_block.py, tools/probe_dte1.py, tools/probe_preview.py, tools/probe_fields.py, tools/probe_walkthrough.py, .github/workflows/probe.yml]
 permissions:
   contents: write
 jobs:
@@ -13,8 +13,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install openpyxl
-      - run: python tools/probe_cook.py
+      - run: pip install openpyxl -r levylift/requirements.txt
+      - name: Get Cook preview data
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release download il-preview -p il.db.gz && gunzip il.db.gz
+      - run: python tools/backtest_cook.py
+        env: {DB_PATH: il.db}
       - name: Save the report to the probe-output branch
         run: |
           git config user.name "github-actions"
