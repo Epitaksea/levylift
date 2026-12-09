@@ -1,4 +1,4 @@
-"""After the Cook County merge: Cook pages work, and Ohio still works (after the Illinois page fix).
+"""After the wording merge: new homepage headline and refund wording are live.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -12,16 +12,15 @@ def get(p):
 
 
 checks = [
-    ("/cook-county-illinois", "How to appeal your Cook County", "Cook guide"),
-    ("/illinois", "Cook County", "Illinois page"),
-    ("/home/cook-il-13061140380000", "Peterson", "Cook result page"),
-    ("/home/cook-il-13061140380000", "Full refund if you don't win", "Cook refund badge"),
+    ("/", "See if your home is overtaxed", "new homepage headline"),
+    ("/", "No cut of your savings", "new price heading"),
+    ("/", "you keep $721", "price example uses $79"),
+    ("/", "filing deadline is March 31, 2027", "filing banner"),
+    ("/", "Illinois</a>, <a", "state list with commas"),
+    ("/home/summit-oh-5101535", "refund what you paid", "refund wording"),
     ("/home/summit-oh-5101535", "Get my packet for $79", "Ohio price $79"),
-    ("/sitemap.xml", "cook-county-illinois", "sitemap lists Cook"),
-    ("/llms.txt", "Cook County", "llms.txt lists Cook"),
-    ("/llms.txt", "$79", "llms.txt price"),
-    ("/", "Ohio", "home page still leads with Ohio"),
-    ("/home/stark-oh-2100227", "Lost Trail", "existing Ohio result page still works"),
+    ("/home/cook-il-13061140380000", "Full refund if you don't win", "Cook refund badge"),
+    ("/llms.txt", "refunds what the homeowner paid", "llms.txt refund wording"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
 for p, want, name in checks:
