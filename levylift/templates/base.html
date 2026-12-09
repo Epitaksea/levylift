@@ -63,6 +63,7 @@ fbq('track', 'PageView');
     </div>
     <nav aria-label="Footer">
       <a href="/guides">Ohio appeal guides</a>
+      <a href="/landlords">Own several homes?</a>
       {% for st, _ in by_state %}<a href="/{{ st.slug }}">{{ st.name }} counties</a>{% endfor %}
       <a href="{{ url_for('terms') }}">Terms</a>
       <a href="{{ url_for('privacy') }}">Privacy</a>

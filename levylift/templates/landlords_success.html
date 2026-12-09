@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Your evidence packets | Levy Lift{% endblock %}
+{% block head_first %}<script>if (location.search) history.replaceState(null, '', location.pathname);</script>{% endblock %}
+{% block pixel %}{% if count_sale %}fbq('track', 'Purchase', {value: {{ total }}, currency: 'USD', content_name: 'bulk_packets', num_items: {{ items|length }}}, {eventID: '{{ order_ref }}'});{% endif %}{% endblock %}
+{% block gtag %}{% if count_sale %}gtag('event', 'purchase', {transaction_id: '{{ order_ref }}', value: {{ total }}, currency: 'USD', items: [{item_id: 'sales_packet', item_name: 'Evidence packet', quantity: {{ items|length }}}]});{% endif %}{% endblock %}
+{% block main %}
+<section class="prose" style="max-width:860px">
+  <h1 style="font-size:clamp(30px,4.6vw,46px)">Your {{ items|length }} packet{{ 's' if items|length != 1 }} {{ 'are' if items|length != 1 else 'is' }} ready.</h1>
+  <p class="fine"><b>Download them now, and bookmark this page.</b> The links work for 120 days.{% if email %} Your receipt went to {{ email }}.{% endif %} Lost this page? Email <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a> with your receipt and we'll send the links again.</p>
+  <div class="table-wrap"><table class="comps">
+    <thead><tr><th>Property</th><th>Requested value</th><th>Downloads</th></tr></thead>
+    <tbody>
+    {% for it in items %}
+    <tr>
+      <td>{{ it.a.label if it.a else it.order.pid }}</td>
+      <td>{{ it.a.target|usd if it.a and it.a.target else '' }}</td>
+      <td><a href="{{ url_for('packet', token=it.token) }}">Evidence packet (PDF)</a>{% if it.a and it.a.state.code == 'OH' %} · <a href="{{ url_for('dte1_form', token=it.token) }}">DTE 1 form</a> · <a href="{{ url_for('filing_guide', token=it.token) }}">Filing guide</a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <h2>What to do next</h2>
+  {% set codes = items|map(attribute='a')|select|map(attribute='state')|map(attribute='code')|list %}
+  <ul>
+    {% if 'OH' in codes %}<li><b>Ohio:</b> file one DTE 1 per property with the county Board of Revision between January 1 and March 31, with that property's packet attached. Each county's steps are in its filing guide.</li>{% endif %}
+    {% if 'IL' in codes %}<li><b>Cook County:</b> file each appeal online with the Assessor while that property's township is open, then with the Board of Review if needed.</li>{% endif %}
+    <li>If a board doesn't lower a property's value, email us its decision and we'll refund that packet in full.</li>
+  </ul>
+</section>
+{% endblock %}

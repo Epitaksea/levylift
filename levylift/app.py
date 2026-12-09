@@ -86,6 +86,28 @@ def stripe_client():
     return stripe
 
 
+def bulk_pids(s):
+    """The homes in a multi-property checkout (metadata b0, b1, ... hold comma-separated ids), or []."""
+    d = s.to_dict() if hasattr(s, "to_dict") else dict(s)
+    meta = d.get("metadata") or {}
+    joined = ",".join(meta[k] for k in sorted((k for k in meta if re.fullmatch(r"b\d+", k)), key=lambda k: int(k[1:])))
+    return [p for p in joined.split(",") if p]
+
+
+def record_bulk(sid, pids, email, amount):
+    """One order per home, keyed <session>#<n>, so each packet has its own download link and refund."""
+    each = round((amount or 0) / max(1, len(pids)))
+    return [record_order(f"{sid}#{i}", pid, email, each, "", build=False) for i, pid in enumerate(pids)]
+
+
+def bulk_orders(sid):
+    out, i = [], 0
+    while sid and (o := get_order(f"{sid}#{i}")):
+        out.append(o)
+        i += 1
+    return out
+
+
 def session_order(s):
     """The order fields from a Stripe Checkout Session. Newer stripe-python objects aren't dicts (no .get),
     so convert to a plain dict first."""
@@ -95,9 +117,11 @@ def session_order(s):
             (d.get("metadata") or {}).get("fix", ""), d.get("payment_status"))
 
 
-def record_order(sid, pid, email, amount, fix=""):
+def record_order(sid, pid, email, amount, fix="", build=True):
     store.add_order(sid, pid, email, amount, fix)
     order = store.get_order(sid)
+    if not build:  # bulk orders: each packet is made when it's first downloaded
+        return order
     try:
         ensure_packet(order)
     except Exception:  # the order is saved; the packet can still be made at download time
@@ -469,11 +493,108 @@ def checkout(pid):
     return redirect(session.url, code=303)
 
 
+def bulk_price_cents(n):
+    return (C.BULK_PRICE if n >= C.BULK_MIN and (C.STRIPE_BULK_PRICE_ID or C.DEMO_MODE) else C.PRICE) * 100
+
+
+def check_many(text):
+    """Each pasted line: the home it matches and what the check says about it."""
+    rows = []
+    for line in [x.strip() for x in (text or "").splitlines() if x.strip()][:C.BULK_MAX]:
+        row = {"q": line[:120], "pid": None, "a": None, "tier": None, "note": ""}
+        matches = find(line) if len(line) >= 3 else []
+        if len(matches) == 1:
+            row["pid"] = matches[0]["id"]
+            try:
+                a = analyze(row["pid"], {})
+            except Exception:
+                app.logger.exception("Bulk check failed for %s", row["pid"])
+                a = None
+            row["a"] = a
+            row["tier"] = tier(a) if a and a["state"]["method"] == "sales" else None
+            if a and a.get("stale"):
+                row["note"] = "New values aren't in our data yet"
+        elif len(matches) > 1:
+            row["note"] = "More than one match: add the city or ZIP"
+        else:
+            row["note"] = "Not found in the counties we cover"
+        rows.append(row)
+    return rows
+
+
+@app.route("/landlords", methods=["GET", "POST"])
+def landlords():
+    rows = check_many(request.form.get("addresses", "")) if request.method == "POST" else []
+    buy = [r for r in rows if r["tier"] in ("strong", "possible")]
+    return render_template("landlords.html", rows=rows, buy=buy, addresses=request.form.get("addresses", ""),
+                           bulk_on=bool(C.STRIPE_BULK_PRICE_ID) or C.DEMO_MODE)
+
+
+@app.post("/landlords/checkout")
+def landlords_checkout():
+    pids = list(dict.fromkeys(p for p in request.form.getlist("pid") if p))[:C.BULK_MAX]
+    ok = []
+    for pid in pids:  # checked again: only homes the check would sell a packet for
+        a = analyze(pid, {})
+        if a and a["state"]["method"] == "sales" and tier(a) in ("strong", "possible"):
+            ok.append(pid)
+    if not ok:
+        flash("Pick at least one home that's worth filing.", "error")
+        return redirect(url_for("landlords"))
+    n = len(ok)
+    if C.DEMO_MODE:
+        sid = "demo_" + secrets.token_hex(6)
+        record_bulk(sid, ok, None, bulk_price_cents(n) * n)
+        return redirect(url_for("success", session_id=sid))
+    stripe = stripe_client()
+    check_price(stripe)
+    price = C.STRIPE_BULK_PRICE_ID if n >= C.BULK_MIN and C.STRIPE_BULK_PRICE_ID else C.STRIPE_PRICE_ID
+    joined = ",".join(ok)
+    meta = {f"b{i}": joined[i * 450:(i + 1) * 450] for i in range((len(joined) + 449) // 450)}
+    try:
+        session = stripe.checkout.Session.create(
+            mode="payment", line_items=[{"price": price, "quantity": n}], client_reference_id=ok[0],
+            metadata=meta, success_url=f"{C.BASE_URL}/success?session_id={{CHECKOUT_SESSION_ID}}",
+            cancel_url=f"{C.BASE_URL}/landlords")
+    except Exception as e:
+        app.logger.error("Stripe bulk checkout failed: %s", getattr(e, "user_message", None) or str(e))
+        return render_template("message.html", title="Checkout didn't open",
+                               body="Nothing was charged. Please try again in a few minutes, or email "
+                                    f"{C.CONTACT_EMAIL} and we'll sort it out."), 502
+    return redirect(session.url, code=303)
+
+
+def bulk_success(sid, orders):
+    items = []
+    for o in orders:
+        items.append({"order": o, "a": order_view(o), "token": signer.dumps({"sid": o["session_id"]})})
+    r = make_response(render_template("landlords_success.html", items=items, email=orders[0].get("email"),
+                                      count_sale=store.first_view(sid),
+                                      order_ref=hashlib.sha256(sid.encode()).hexdigest()[:20],
+                                      total=sum(o.get("amount") or 0 for o in orders) / 100))
+    r.set_cookie("ll_order", sid, max_age=TOKEN_DAYS * 86400, httponly=True, secure=not app.debug,
+                 samesite="Lax", path="/success")
+    return r
+
+
 @app.get("/success")
 def success():
     # The session id opens the order, so it shouldn't sit in the address bar where ad tags read it: it's kept
     # in a cookie and the page drops it from the address (see success.html), so a refresh still works.
     sid = request.args.get("session_id", "") or request.cookies.get("ll_order", "")
+    if sid.startswith("cs_") or sid.startswith("demo_"):
+        orders = bulk_orders(sid)
+        if not orders and sid.startswith("cs_") and C.STRIPE_SECRET_KEY:
+            try:
+                s = stripe_client().checkout.Session.retrieve(sid)
+            except Exception:
+                s = None
+            if s is not None and bulk_pids(s):
+                _, _, email, amount, _, status = session_order(s)
+                if status == "paid":
+                    orders = record_bulk(sid, bulk_pids(s), email, amount)
+        if orders:
+            return bulk_success(sid, orders)
     order = get_order(sid)
     if not order and sid.startswith("cs_") and C.STRIPE_SECRET_KEY:
         stripe = stripe_client()
@@ -678,9 +799,14 @@ def stripe_webhook():
     except Exception:
         abort(400)
     if event["type"] == "checkout.session.completed":
-        sid, pid, email, amount, fix, status = session_order(event["data"]["object"])
+        obj = event["data"]["object"]
+        sid, pid, email, amount, fix, status = session_order(obj)
         if status == "paid":
-            record_order(sid, pid, email, amount, fix)
+            pids = bulk_pids(obj)
+            if pids:
+                record_bulk(sid, pids, email, amount)
+            else:
+                record_order(sid, pid, email, amount, fix)
     return "", 200
 
 
@@ -891,7 +1017,7 @@ def robots():
 
 @app.get("/sitemap.xml")
 def sitemap():
-    urls = (["/", "/ohio", "/texas", "/guides"] + [f"/guides/{g['slug']}" for g in guides.GUIDES]
+    urls = (["/", "/ohio", "/illinois", "/texas", "/guides", "/landlords"] + [f"/guides/{g['slug']}" for g in guides.GUIDES]
             + [f"/{c['guide']}" for c in covered_counties()]
             + [f"/{c['guide']}/{city_slug(n)}" for c, n, _ in city_pages()]
             + [f"/{c['guide']}/why-did-my-value-go-up" for c in oh_counties() if c["slug"] in guides.VALUE_UP]

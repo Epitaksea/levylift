@@ -257,6 +257,12 @@ SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:5000").rstrip("/")
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
 STRIPE_PRICE_ID = os.getenv("STRIPE_PRICE_ID", "")
+# Landlords and owners of several homes: 5 or more packets in one checkout cost BULK_PRICE each. Needs its own
+# Stripe price (one-time, BULK_PRICE dollars); until it's set, every packet in a cart is charged at PRICE.
+BULK_PRICE = 59
+BULK_MIN = 5
+BULK_MAX = 20
+STRIPE_BULK_PRICE_ID = os.getenv("STRIPE_BULK_PRICE_ID", "")
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
 META_PIXEL_ID = os.getenv("META_PIXEL_ID", "")
 GOOGLE_TAG_ID = os.getenv("GOOGLE_TAG_ID", "GTM-WG6ZFHMK")  # Google Ads tag; set to "" to turn off

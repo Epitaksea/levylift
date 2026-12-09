@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Check all your properties at once | Levy Lift{% endblock %}
+{% block desc %}Landlords and owners of several homes: paste your addresses and see which ones the county values above what similar homes sold for. Free. Packets ${{ C.PRICE }} each{% if bulk_on %}, ${{ C.BULK_PRICE }} each for {{ C.BULK_MIN }} or more{% endif %}.{% endblock %}
+{% block main %}
+<section class="prose" style="max-width:860px">
+  <h1 style="font-size:clamp(32px,5vw,50px);max-width:20ch">Check all your properties at once</h1>
+  <p class="lede">Paste up to {{ C.BULK_MAX }} addresses, one per line. We compare each county value with recent sales of similar homes nearby and tell you which ones are worth appealing. Free.</p>
+  <p class="fine">Single-family homes in the counties we cover: Cuyahoga, Delaware, Fairfield, Franklin, Greene, Hamilton, Lorain, Stark and Summit in Ohio, and Cook County, Illinois. Ohio complaints for tax year 2026 can be filed January 1 through March 31.</p>
+
+  <form method="post" action="{{ url_for('landlords') }}" class="card" style="margin:24px 0">
+    <label for="addresses"><b>Your addresses</b></label>
+    <textarea id="addresses" name="addresses" rows="8" required style="width:100%;margin-top:8px;font:inherit;padding:10px" placeholder="1234 Main St, Akron&#10;56 Oak Ave, Cleveland Heights&#10;789 Elm St, Lakewood">{{ addresses }}</textarea>
+    <button class="btn" type="submit" style="margin-top:12px">Check my properties</button>
+  </form>
+
+  {% if rows %}
+  <h2>Your results</h2>
+  <form method="post" action="{{ url_for('landlords_checkout') }}">
+    <div class="table-wrap"><table class="comps">
+      <thead><tr><th></th><th>Address</th><th>County value</th><th>What we found</th><th>Yearly savings if you win</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{% if r.tier in ('strong', 'possible') %}<input type="checkbox" name="pid" value="{{ r.pid }}" checked aria-label="Include {{ r.a.label }}">{% endif %}</td>
+        <td>{% if r.pid %}<a href="{{ url_for('result', pid=r.pid) }}" target="_blank" rel="noopener">{{ r.a.label if r.a else r.q }}</a>{% else %}{{ r.q }}{% endif %}</td>
+        <td>{{ r.a.subject.value|usd if r.a else '' }}</td>
+        <td>{% if r.tier == 'strong' %}<b>Strong case</b>{% elif r.tier == 'possible' %}Possible case{% elif r.a and r.a.status == 'ok' %}Looks fair: don't file{% elif r.a %}Not enough sales to say{% endif %}{% if r.note %}<span class="fine">{{ r.note }}</span>{% endif %}</td>
+        <td>{% if r.tier in ('strong', 'possible') and r.a.high %}{{ r.a.low|usd }} to {{ r.a.high|usd }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% if buy %}
+    <div class="panel buy" style="margin-top:20px">
+      <h2 style="margin-top:0">Evidence packets for the homes worth filing</h2>
+      <p style="margin:0;font-size:24px;font-weight:700">${{ C.PRICE }} each{% if bulk_on %}, or ${{ C.BULK_PRICE }} each for {{ C.BULK_MIN }} or more{% endif %}</p>
+      <p class="refund-badge">Full refund if you don't win, for each property</p>
+      <p class="fine">Each packet has its own comparable sales, requested value and filing steps{% if buy|selectattr('a.state.code', 'equalto', 'OH')|list %}, and Ohio packets include the DTE 1 complaint form filled in{% endif %}. You file each one yourself. Untick any you don't want.</p>
+      <button class="btn wide" type="submit" data-track="InitiateCheckout">Get packets for the checked homes</button>
+      <p class="fine center">Secure checkout by Stripe. If the board doesn't lower a property's value, email us and we'll refund that property's packet in full.</p>
+      <p class="fine">In Ohio the board can raise a value as well as lower it, and you generally get one complaint per property every three years. We only offer packets where recent sales back you up.</p>
+    </div>
+    {% else %}
+    <p>None of these look worth appealing right now, which is good news: the county's values look fair. Values change, so check again when your county updates.</p>
+    {% endif %}
+  </form>
+  {% endif %}
+</section>
+{% endblock %}
