@@ -26,7 +26,7 @@
         {% if focus.method == 'sales' %}<li>Real county sales</li><li>Free check</li><li>${{ C.PRICE }} to appeal, only if it's worth it</li>
         {% else %}<li>Free check</li><li>Real county records</li><li>No share of your savings</li>{% endif %}
       </ul>
-      {% if by_state %}<p class="covered">Now checking homes in {% for st, cs in by_state %}<a href="/{{ st.slug }}">{{ st.name }}</a>{{ " and " if not loop.last }}{% endfor %}.</p>{% endif %}
+      {% if by_state %}<p class="covered">Now checking homes in {% for st, cs in by_state %}<a href="/{{ st.slug }}">{{ st.name }}</a>{% if loop.revindex == 2 %} and {% elif not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
     </div>
 
     <div class="mock" aria-label="Example result">
