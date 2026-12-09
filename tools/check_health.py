@@ -15,7 +15,7 @@ checks = [
     ("/", "See if your home is overtaxed", "new homepage headline"),
     ("/", "No cut of your savings", "new price heading"),
     ("/", "you keep $721", "price example uses $79"),
-    ("/", "filing deadline is March 31, 2027", "filing banner"),
+    ("/", "Ohio filing deadline: March", "filing banner"),
     ("/", "Illinois</a>, <a", "state list with commas"),
     ("/home/summit-oh-5101535", "refund what you paid", "refund wording"),
     ("/home/summit-oh-5101535", "Get my packet for $79", "Ohio price $79"),

@@ -5,7 +5,7 @@
 <section class="hero band-ink" aria-labelledby="hero-title">
   <div class="container hero-grid">
     <div class="hero-copy">
-      <p class="pill">{% if focus.code == 'OH' %}{{ focus.name }} homeowners: the filing deadline is {{ focus.deadline }}{% else %}{{ focus.name }} homeowners{% endif %}</p>
+      <p class="pill">{% if focus.code == 'OH' %}{{ focus.name }} filing deadline: {{ focus.deadline.rsplit(',', 1)[0]|replace(' ', ' ') }}{% else %}{{ focus.name }} homeowners{% endif %}</p>
       {% if focus.method == 'sales' %}
       <h1 id="hero-title">See if your home is overtaxed&nbsp;– in seconds.</h1>
       <p class="lede">Type your address. We check your county's value against what similar homes near you actually sold for. It's free.</p>
