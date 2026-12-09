@@ -1,4 +1,4 @@
-"""After the wording merge: new homepage headline and refund wording are live.
+"""After the phone fixes: banner on one line, hero centered on phones.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -13,6 +13,7 @@ def get(p):
 
 checks = [
     ("/", "See if your home is overtaxed", "new homepage headline"),
+    ("/static/style.css", "center the hero copy", "phone centering CSS"),
     ("/", "No cut of your savings", "new price heading"),
     ("/", "you keep $721", "price example uses $79"),
     ("/", "Ohio filing deadline: March", "filing banner"),
