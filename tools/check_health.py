@@ -1,4 +1,4 @@
-"""After the phone fixes: banner on one line, hero centered on phones.
+"""After the city refund fix: city pages use the full refund sentence.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -22,6 +22,7 @@ checks = [
     ("/home/summit-oh-5101535", "Get my packet for $79", "Ohio price $79"),
     ("/home/cook-il-13061140380000", "Full refund if you don't win", "Cook refund badge"),
     ("/llms.txt", "refunds what the homeowner paid", "llms.txt refund wording"),
+    ("/summit-county-ohio/akron", "If we recommend not filing, or you file", "city page refund sentence"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
 for p, want, name in checks:
