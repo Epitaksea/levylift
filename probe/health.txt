@@ -1,0 +1,12 @@
+new homepage headline: 200 found=True  0.2s 
+phone centering CSS: 200 found=True  0.2s 
+new price heading: 200 found=True  0.2s 
+price example uses $79: 200 found=True  0.3s 
+filing banner: 200 found=True  0.2s 
+state list with commas: 200 found=True  0.2s 
+refund wording: 200 found=True 24.6s 
+Ohio price $79: 200 found=True  0.1s 
+Cook refund badge: 200 found=True  0.1s 
+llms.txt refund wording: 200 found=True  0.1s 
+city page refund sentence: 200 found=True  0.1s 
+healthz ok: 200 found=True  1.8s 
