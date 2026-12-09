@@ -463,3 +463,10 @@ footer a { color: #D4DFDB; }
 
 .city-stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .city-links a { white-space: nowrap; }
+
+/* Phones: center the hero copy */
+@media (max-width: 700px) {
+  .hero-copy { text-align: center; }
+  .hero h1, .hero .lede { margin-left: auto; margin-right: auto; }
+  .hero-points { justify-content: center; }
+}
