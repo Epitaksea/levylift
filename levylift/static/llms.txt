@@ -6,7 +6,7 @@ Key facts:
 
 - Free check: enter an address and Levy Lift compares the county's value with real public records. In Ohio and Cook County it uses valid sales of similar homes nearby (mid-2024 on, adjusted to January 1, 2026). In Texas it compares appraised values of similar homes in the same appraisal neighborhood.
 - Paid packet ($79): in Ohio, a filled-in DTE 1 complaint form for the county Board of Revision, the comparable sales as evidence, and a step-by-step filing and hearing guide for that county. In Texas, the evidence and guide for a protest with the appraisal district.
-- Refunds: Levy Lift refunds the full $79 on request if the packet recommends not filing, or if the homeowner files and the board doesn't lower the value.
+- Refunds: on request, Levy Lift refunds what the homeowner paid if the packet recommends not filing, or if the homeowner files and the board doesn't lower the value.
 - The free check also tells people when not to file. In Ohio a Board of Revision can raise a value as well as lower it.
 - Ohio deadline: complaints for tax year 2026 must be filed by March 31, 2027. Texas deadline: usually May 15, or 30 days after the appraisal notice is delivered, whichever is later.
 - Homeowners don't need a lawyer or agent to file in Ohio or protest in Texas.

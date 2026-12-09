@@ -5,10 +5,10 @@
 <section class="hero band-ink" aria-labelledby="hero-title">
   <div class="container hero-grid">
     <div class="hero-copy">
-      <p class="pill">{% if focus.code == 'OH' %}{{ focus.name }} homeowners: filing is open until {{ focus.deadline }}{% else %}{{ focus.name }} homeowners{% endif %}</p>
+      <p class="pill">{% if focus.code == 'OH' %}{{ focus.name }} homeowners: the filing deadline is {{ focus.deadline }}{% else %}{{ focus.name }} homeowners{% endif %}</p>
       {% if focus.method == 'sales' %}
-      <h1 id="hero-title">Is your county overcharging you?</h1>
-      <p class="lede">Type your address. We check your value against what similar homes near you actually sold for. Free, in 10 seconds.</p>
+      <h1 id="hero-title">See if your home is overtaxed&nbsp;– in seconds.</h1>
+      <p class="lede">Type your address. We check your county's value against what similar homes near you actually sold for. It's free.</p>
       {% else %}
       <h1 id="hero-title">Is your home appraised higher than your neighbors'?</h1>
       <p class="lede">Check free in 10 seconds. If it is, get the evidence to protest it for a flat ${{ C.PRICE }}.</p>
@@ -26,7 +26,7 @@
         {% if focus.method == 'sales' %}<li>Real county sales</li><li>Free check</li><li>${{ C.PRICE }} to appeal, only if it's worth it</li>
         {% else %}<li>Free check</li><li>Real county records</li><li>No share of your savings</li>{% endif %}
       </ul>
-      {% if by_state %}<p class="covered">Now checking homes in {% for st, cs in by_state %}<a href="/{{ st.slug }}">{{ st.name }}</a>{{ " and " if not loop.last }}{% endfor %}.</p>{% endif %}
+      {% if by_state %}<p class="covered">Now checking homes in {% for st, cs in by_state %}<a href="/{{ st.slug }}">{{ st.name }}</a>{% if loop.revindex == 2 %} and {% elif not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
     </div>
 
     <div class="mock" aria-label="Example result">
@@ -59,7 +59,7 @@
   <div class="container price-grid">
     <div class="packet-art">{{ packet_thumb() }}</div>
     <div>
-      <h2 id="price-title">One flat price. Keep every dollar you save.</h2>
+      <h2 id="price-title">One flat price. No cut of your savings.</h2>
       <div class="price-row">
         <p class="price">${{ C.PRICE }}</p>
         <p class="fine">one time, per property<br>no contract</p>
@@ -70,12 +70,12 @@
         <li>A statement to read at your review</li>
         <li>County filing steps and deadline</li>
       </ul>
-      <div class="keep" aria-label="Example: on $800 a year in savings, you keep $751 with Levy Lift and $600 with a 25% fee">
+      <div class="keep" aria-label="Example: on $800 a year in savings, you keep ${{ 800 - C.PRICE }} with Levy Lift and $600 with a 25% fee">
         <p class="keep-title">Example: $800 a year in savings</p>
-        <div class="keep-row"><span>Levy Lift</span><div class="bar"><i style="width:93.9%"></i></div><b>you keep $751</b></div>
+        <div class="keep-row"><span>Levy Lift</span><div class="bar"><i style="width:{{ '%.1f'|format((800 - C.PRICE) / 8) }}%"></i></div><b>you keep ${{ 800 - C.PRICE }}</b></div>
         <div class="keep-row"><span>25% fee</span><div class="bar muted"><i style="width:75%"></i></div><b>you keep $600</b></div>
       </div>
-      {% if C.REFUND_IF_DENIED %}<p class="fine guarantee">If we recommend not filing, or you file and the board doesn't lower your value, you get your ${{ C.PRICE }} back.</p>{% elif C.GUARANTEE %}<p class="fine guarantee">If we recommend not filing, you get your ${{ C.PRICE }} back. No one can promise the board will agree, so there's no refund if you file and lose.</p>{% endif %}
+      {% if C.REFUND_IF_DENIED %}<p class="fine guarantee">If we recommend not filing, or you file and the board doesn't lower your value, you get your money back.</p>{% elif C.GUARANTEE %}<p class="fine guarantee">If we recommend not filing, you get your ${{ C.PRICE }} back. No one can promise the board will agree, so there's no refund if you file and lose.</p>{% endif %}
     </div>
   </div>
 </section>

@@ -581,7 +581,7 @@ def filing_kit(token):
                 body=start + f"${repairs:,.0f} of repairs is about ${left:,.0f}, "
                      + ("still above" if left >= fields["_value"] else "only a little below")
                      + f" the county's value of ${fields['_value']:,.0f}, so a complaint would save little or nothing. "
-                     f"We'd skip filing this year. Email {C.CONTACT_EMAIL} and we'll refund your ${C.PRICE}. If you "
+                     f"We'd skip filing this year. Email {C.CONTACT_EMAIL} and we'll refund what you paid. If you "
                      f"left out a real repair, go back and add it.")
         fields = dte1.with_condition(fields, req, repairs, capped)
         ask = {"district": fields.get("_district") or "county auditor", "value": fields["_value"],
