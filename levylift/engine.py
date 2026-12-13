@@ -99,11 +99,46 @@ def find(q):
         return []
     keep = 3 if len(words) > 2 and words[1] in DIRECTIONS else 2
     c = connect()
+    typed = " ".join(words)
+    rows = []
     for variant in _ordinal_variants(words):
         rows = _find_words(c, variant, keep, state, city)
         if rows:
-            return rows
-    return []
+            break
+    def good(r):  # the whole typed street matched, in the city they typed (if they typed one)
+        return (norm(r.get("address") or "").startswith(typed.split(" ", 1)[0])
+                and all(w in norm(r.get("address") or "").split() for w in words[1:])
+                and (not city or norm(r.get("city") or "") == city))
+    if any(good(r) for r in rows):
+        return rows
+    first = rows
+    # Nothing as typed: people often leave off the street's direction (5859 BRYN MAWR AVE for 5859 W BRYN
+    # MAWR AVE), or add one the county doesn't use. Try those, and let the person pick if more than one fits.
+    found, seen = [], set()
+    for variant in _direction_variants(words):
+        for v in _ordinal_variants(variant):
+            for r in _find_words(c, v, 3 if v[1:2] and v[1] in DIRECTIONS else 2, state, city):
+                if r["id"] not in seen:
+                    seen.add(r["id"])
+                    found.append(r)
+            if found:
+                break
+    best = [r for r in found if good(r) or (city and norm(r.get("city") or "") == city)]
+    if best:
+        return best[:8]
+    return (first or found)[:8]
+
+
+def _direction_variants(words):
+    """The address with the direction after the house number dropped, or each direction added."""
+    if len(words) < 2 or not words[0][:1].isdigit():
+        return
+    if words[1] in DIRECTIONS:
+        if len(words) > 2:
+            yield [words[0]] + words[2:]
+        return
+    for d in ("N", "S", "E", "W"):
+        yield [words[0], d] + words[1:]
 
 
 def _ordinal_variants(words):
@@ -141,8 +176,13 @@ def suggest(q, limit=6):
     q = norm((q or "").split(",")[0])
     if len(q) < 3:
         return []
-    return [{"id": r["id"], "label": f'{label(dict(r))}, {COUNTIES[r["county"]]["state"]}'}
-            for r in _prefix(connect(), q, limit)]
+    c = connect()
+    rows = list(_prefix(c, q, limit))
+    if not rows:  # same direction fallback as find()
+        for variant in _direction_variants(q.split()):
+            rows += [r for r in _prefix(c, " ".join(variant), limit) if r["id"] not in {x["id"] for x in rows}]
+        rows = rows[:limit]
+    return [{"id": r["id"], "label": f'{label(dict(r))}, {COUNTIES[r["county"]]["state"]}'} for r in rows]
 
 
 def tax_rate(c, s, county):
