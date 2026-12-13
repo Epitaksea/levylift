@@ -1,4 +1,4 @@
-"""After the city refund fix: city pages use the full refund sentence.
+"""After the address-direction fix.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -12,17 +12,11 @@ def get(p):
 
 
 checks = [
-    ("/", "See if your home is overtaxed", "new homepage headline"),
-    ("/static/style.css", "center the hero copy", "phone centering CSS"),
-    ("/", "No cut of your savings", "new price heading"),
-    ("/", "you keep $721", "price example uses $79"),
-    ("/", "Ohio filing deadline: March", "filing banner"),
-    ("/", "Illinois</a>, <a", "state list with commas"),
-    ("/home/summit-oh-5101535", "refund what you paid", "refund wording"),
-    ("/home/summit-oh-5101535", "Get my packet for $79", "Ohio price $79"),
-    ("/home/cook-il-13061140380000", "Full refund if you don't win", "Cook refund badge"),
-    ("/llms.txt", "refunds what the homeowner paid", "llms.txt refund wording"),
-    ("/summit-county-ohio/akron", "If we recommend not filing, or you file", "city page refund sentence"),
+    ("/check?q=5859+Bryn+Mawr+Ave%2C+Chicago", "Bryn Mawr", "Chicago address without W finds the home"),
+    ("/api/suggest?q=5859+Bryn+Mawr", "BRYN MAWR", "autocomplete without W"),
+    ("/check?q=2821+Bailey+Rd%2C+Cuyahoga+Falls", "Bailey", "Ohio address without W finds the home"),
+    ("/check?q=2821+W+Bailey+Rd%2C+Cuyahoga+Falls", "Bailey", "Ohio address as listed still works"),
+    ("/", "See if your home is overtaxed", "homepage"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
 for p, want, name in checks:
