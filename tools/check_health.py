@@ -13,7 +13,7 @@ def get(p):
 
 checks = [
     ("/check?q=5859+Bryn+Mawr+Ave%2C+Chicago", "Bryn Mawr", "Chicago address without W finds the home"),
-    ("/api/suggest?q=5859+Bryn+Mawr", "BRYN MAWR", "autocomplete without W"),
+    ("/api/suggest?q=5859+Bryn+Mawr", "5859 W Bryn Mawr Ave", "autocomplete without W"),
     ("/check?q=2821+Bailey+Rd%2C+Cuyahoga+Falls", "Bailey", "Ohio address without W finds the home"),
     ("/check?q=2821+W+Bailey+Rd%2C+Cuyahoga+Falls", "Bailey", "Ohio address as listed still works"),
     ("/", "See if your home is overtaxed", "homepage"),
