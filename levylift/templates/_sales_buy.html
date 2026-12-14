@@ -21,6 +21,7 @@
     <li>{{ a.comps|length }} comparable homes with addresses</li>
     {% endif %}
     <li>Requested value: {{ a.target|usd }}</li>
+    {% if a.size_fix == 'smaller' %}<li>Your size correction, with a list of what to attach to prove it</li>{% endif %}
     {% if st.code == 'OH' %}
     <li>Your complaint form (DTE 1), filled in and ready to sign</li>
     <li>A hearing script: what to say and how to answer the board</li>

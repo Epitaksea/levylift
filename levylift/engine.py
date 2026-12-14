@@ -275,9 +275,18 @@ def analyze(pid, fix=None):
         if fix.get("sqft"):
             s["sqft"] = fix["sqft"]
         s["psf"] = s["value"] / s["sqft"]
+    size_fix = None
+    if fix.get("sqft") and s.get("record"):
+        ratio = fix["sqft"] / s["record"]["sqft"]
+        size_fix = "smaller" if ratio < 0.97 else "bigger" if ratio > 1.03 else None
     if STATES[county["state"]]["method"] == "sales":
         a = analyze_sales(c, s, pid, county)
         a["fix"] = fix
+        # A recent purchase already prices the real house, so a size the county undercounts only matters when the
+        # case rests on neighbors' sales: then the value is likely low, and the page says don't file.
+        a["size_fix"] = size_fix if not (size_fix == "bigger" and a.get("basis") == "own_sale") else None
+        if a["size_fix"] == "bigger" and a.get("status") in ("flag", "borderline"):
+            a["status"] = "ok"
         # The county's data is a year behind: the result uses last year's value until the owner enters this year's.
         import data
         a["value_year"] = C.VALUE_YEAR if fix.get("value") else (data.county_year(s["county"])
@@ -439,6 +448,8 @@ def raise_risk(a):
     if not a or a["state"]["method"] != "sales":
         return False
     if a.get("risk") == "own_sale_higher":
+        return True
+    if a.get("size_fix") == "bigger":  # the county's record undercounts the home: a board could correct it upward
         return True
     if C.OH_RAISE_RISK is None:
         return False

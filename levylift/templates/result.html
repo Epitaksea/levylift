@@ -16,6 +16,21 @@
       <div><span>Built</span><b>{{ '%.0f'|format(s.year) }}</b></div>
       <div><span>Per sq ft</span><b>{{ ('$' ~ '{:,.0f}'.format(s.psf)) if a.status != 'unavailable' else '—' }}</b></div>
     </div>
+    {% if not a.fix and a.status != 'unavailable' %}
+    <div class="record-check">
+      <p class="record-q"><b>First: is the county's record of your home right?</b></p>
+      <p class="fine">The county has your home at <b>{{ '{:,.0f}'.format(s.sqft) }} sq ft</b> of finished living space (not counting a basement or garage){% if s.year %}, built in {{ '%.0f'|format(s.year) }}{% endif %}. If your home is smaller than that, your value is probably too high, and a wrong size is one of the easiest things to fix on appeal. If it's right, skip this.</p>
+      <form method="get" action="{{ url_for('result', pid=s.id) }}" class="record-form">
+        <label>Actual living area (sq ft)<input name="sqft" inputmode="numeric" placeholder="{{ '{:,.0f}'.format(s.sqft) }}" required></label>
+        <button class="btn secondary" type="submit">Re-check with my size</button>
+      </form>
+    </div>
+    {% endif %}
+    {% if a.size_fix == 'smaller' %}
+    <p class="fixed-note"><b>You entered {{ '{:,.0f}'.format(s.sqft) }} sq ft, {{ '{:,.0f}'.format(s.record.sqft - s.sqft) }} less than the county's record.</b> If you can show it with a floor plan, an appraisal, an old listing or your own measurements, that's a strong reason to appeal on its own. The check below uses your size, and your packet would say so and list what to attach.</p>
+    {% elif a.size_fix == 'bigger' %}
+    <p class="fixed-note"><b>You entered {{ '{:,.0f}'.format(s.sqft) }} sq ft, more than the county's record of {{ '{:,.0f}'.format(s.record.sqft) }}.</b> That usually means the county is valuing your home low, so don't file: once a board sees the real size, it could raise your value.</p>
+    {% endif %}
     {% if a.fix %}
     <p class="fixed-note">Using the {{ 'value' if a.fix.value }}{{ ' and ' if a.fix.value and a.fix.sqft }}{{ 'living area' if a.fix.sqft }} you entered.{% if s.record %} County record: {{ s.record.value|usd }}, {{ '{:,.0f}'.format(s.record.sqft) }} sq ft.{% endif %} <a href="{{ url_for('result', pid=s.id) }}">Use the county record</a></p>
     {% endif %}
@@ -124,7 +139,11 @@
   {% elif a.status == 'ok' %}
     <div class="verdict">
       <div class="panel">
-        {% if a.risk == 'own_sale_higher' %}
+        {% if a.size_fix == 'bigger' %}
+        <span class="status">Don't file on this one</span>
+        <p class="lead-strong">With the size you entered, the county's value looks low, not high.</p>
+        <p class="fine">{% if st.code in ('OH', 'IL') %}The board can raise a value as well as lower it, and an appeal puts your home's real size in front of it. {% endif %}We won't sell you a packet for this one.</p>
+        {% elif a.risk == 'own_sale_higher' %}
         <span class="status">Don't file on this one</span>
         <p class="lead-strong">You bought for {{ a.own_sale.price|usd }} on {{ a.own_sale.date|niceday }}, more than the county's value of {{ s.value|usd }}.</p>
         <p class="fine">{% if st.code == 'IL' %}A recent purchase is strong evidence of value, and yours is above the county's value. An appeal here would be hard to win, and the Board of Review can raise a value as well as lower it.{% else %}In Ohio a recent purchase is strong evidence of value, and the Board of Revision can raise a value as well as lower it. A complaint here could backfire.{% endif %}</p>

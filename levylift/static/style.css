@@ -470,3 +470,12 @@ footer a { color: #D4DFDB; }
   .hero h1, .hero .lede { margin-left: auto; margin-right: auto; }
   .hero-points { justify-content: center; }
 }
+
+.record-check { margin: 18px 0 6px; padding: 16px 18px; border-radius: 12px; background: #fff; color: #18303f; }
+.record-check .fine, .record-check label { color: #45565f; }
+.record-check b { color: #18303f; }
+.record-form input { padding: 9px 10px; border: 1px solid #c9d2cf; border-radius: 8px; font: inherit; color: #18303f; background: #fff; }
+.record-check .record-q { margin: 0 0 4px; }
+.record-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 8px; }
+.record-form label { display: flex; flex-direction: column; font-size: 14px; }
+.record-form input { margin-top: 4px; max-width: 180px; }

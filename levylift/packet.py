@@ -243,7 +243,19 @@ def ohio_match_text(a):
             f"using the county-wide monthly change in sale prices.")
 
 
+def size_sentence(a):
+    s = a["subject"]
+    if a.get("size_fix") != "smaller":
+        return ""
+    return (f"The county's record lists {s['record']['sqft']:,.0f} square feet of living area, but the home has "
+            f"{s['sqft']:,.0f} square feet, as the attached floor plan, appraisal, listing or measurements show. ")
+
+
 def ohio_statement(a):
+    return size_sentence(a) + _ohio_statement(a)
+
+
+def _ohio_statement(a):
     s, county = a["subject"], a["county"]
     if a["state"]["code"] == "IL":
         body = (f"That is ${s['psf']:,.0f} per square foot of living area. In this packet, " + sales_math(a) + " ")
@@ -474,8 +486,11 @@ def build_ohio(a, order_ref="", part="evidence"):
         facts.append(["Typical-condition value at" if cond else "Requested at",
                       f"${a['target_psf']:,.0f} per sq ft (conservative: sales vary, "
                                       f"{a['above_target']} of {len(a['comps'])} higher)"])
+    if a.get("size_fix") == "smaller":
+        facts.append(["Living area", f"{s['sqft']:,.0f} sq ft (county record {s['record']['sqft']:,.0f}). Attach "
+                                     f"proof: floor plan, appraisal, past listing or measurements"])
     if s.get("record"):
-        facts.append(["Source", f"Owner's notice (county record {money(s['record']['value'])}, "
+        facts.append(["Source", f"Owner's correction (county record {money(s['record']['value'])}, "
                                 f"{s['record']['sqft']:,.0f} sq ft)"])
     if cond and a.get("target") and a.get("median_psf"):
         facts.append(["Value in typical condition", f"{money(a['target'])}, from the sales below"])
