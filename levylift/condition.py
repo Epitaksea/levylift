@@ -122,7 +122,7 @@ def build(label, parcel, issues, photos, ai=None, ask=None):
                             bottomMargin=0.8 * inch)
     P = Paragraph
     story = [P("Evidence of property condition", S["title"]),
-             P(f"{esc(label)}. Parcel {esc(str(parcel))}. Prepared {date.today():%B %-d, %Y}.", S["sub"]),
+             P(f"{esc(label)}. {'PIN' if (ask or {}).get('state') == 'IL' or str(parcel).count('-') == 4 else 'Parcel'} {esc(str(parcel))}. Prepared {date.today():%B %-d, %Y}.", S["sub"]),
              Spacer(1, 10),
              P("The county's value assumes a home in typical condition for its age. The problems below, documented "
                "by the owner, are not reflected in that value and would lower what a buyer would pay.", S["body"])]

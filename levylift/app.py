@@ -388,7 +388,7 @@ def result(pid):
     return render_template("result.html", a=a, s=a["subject"], svg=svg, has_email=unlocked(),
                            just_saved=request.args.get("saved") == "1", cond=cond, probs=probs, answered=answered,
                            conditions=CONDITION, mailer_on=mailer.enabled(), cv=cv,
-                           tier=tier(a), raise_risk=raise_risk(a))
+                           tier=tier(a), raise_risk=raise_risk(a), offer=condition_offer(a))
 
 
 def _summary(a):
