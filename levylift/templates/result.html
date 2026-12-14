@@ -16,7 +16,15 @@
       <div><span>Built</span><b>{{ '%.0f'|format(s.year) }}</b></div>
       <div><span>Per sq ft</span><b>{{ ('$' ~ '{:,.0f}'.format(s.psf)) if a.status != 'unavailable' else '—' }}</b></div>
     </div>
-    {% if not a.fix and a.status != 'unavailable' %}
+    {% set tw = a.township %}
+    {% if tw %}
+    <p class="window-note {{ tw.status }}">
+      {% if tw.status == 'open' %}<b>{{ tw.name }} Township is open for appeals until {{ tw.closes|niceday }}.</b> File with the Cook County Board of Review before then. Filing is free.
+      {% elif tw.status == 'closed' %}<b>{{ tw.name }} Township's {{ C.VALUE_YEAR }} appeal window has closed{% if tw.closes %} ({{ tw.closes|niceday }}){% endif %}.</b> You can't appeal this year's value anymore, so we won't sell you a packet for it. Leave your email below and we'll tell you when your next value is out.
+      {% else %}<b>The Board of Review hasn't opened {{ tw.name }} Township for {{ C.VALUE_YEAR }} appeals yet.</b> Once it does, you'll have about 30 days to file. <a href="https://www.cookcountyboardofreview.com/dates-and-deadlines">See the Board's dates</a>.{% endif %}
+    </p>
+    {% endif %}
+    {% if not a.fix and a.status != 'unavailable' and not (tw and tw.status == 'closed') %}
     <div class="record-check">
       <p class="record-q"><b>First: is the county's record of your home right?</b></p>
       <p class="fine">The county has your home at <b>{{ '{:,.0f}'.format(s.sqft) }} sq ft</b> of finished living space (not counting a basement or garage){% if s.year %}, built in {{ '%.0f'|format(s.year) }}{% endif %}. If your home is smaller than that, your value is probably too high, and a wrong size is one of the easiest things to fix on appeal. If it's right, skip this.</p>
@@ -92,6 +100,12 @@
         <p class="fine">This result uses your {{ a.value_year }} value. Enter the {{ C.VALUE_YEAR }} value from your notice at the top of the page, and we'll re-check it and show your packet.</p>
         {% include "_remind.html" %}
       </aside>
+      {% elif st.open and a.township and a.township.status == 'closed' %}
+      <aside class="panel">
+        <h2>Check again next year</h2>
+        <p class="fine">{{ a.township.name }} Township's window for {{ C.VALUE_YEAR }} appeals has closed. Homes that stand out one year often do the next. We'll email you when your new value is out so you can check it in time.</p>
+        {% include "_remind.html" %}
+      </aside>
       {% elif st.open %}
       {% include "_sales_buy.html" %}
       {% else %}
@@ -103,7 +117,7 @@
       {% endif %}
     </div>
 
-    {% if st.open and not a.stale %}
+    {% if st.open and not a.stale and not (a.township and a.township.status == 'closed') %}
     <div class="panel slim remind-panel">
       {% include "_remind.html" %}
     </div>

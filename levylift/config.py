@@ -180,6 +180,29 @@ COUNTIES = {
                           "312-443-7550.",
                 "bor_url": "https://www.cookcountyboardofreview.com/"},
 }
+# Cook County townships, by the first two digits of the Assessor's neighborhood code.
+COOK_TOWNSHIPS = {
+    "10": "Barrington", "11": "Berwyn", "12": "Bloom", "13": "Bremen", "14": "Calumet", "15": "Cicero",
+    "16": "Elk Grove", "17": "Evanston", "18": "Hanover", "19": "Lemont", "20": "Leyden", "21": "Lyons",
+    "22": "Maine", "23": "New Trier", "24": "Niles", "25": "Northfield", "26": "Norwood Park", "27": "Oak Park",
+    "28": "Orland", "29": "Palatine", "30": "Palos", "31": "Proviso", "32": "Rich", "33": "River Forest",
+    "34": "Riverside", "35": "Schaumburg", "36": "Stickney", "37": "Thornton", "38": "Wheeling", "39": "Worth",
+    "70": "Hyde Park", "71": "Jefferson", "72": "Lake", "73": "Lake View", "74": "North Chicago",
+    "75": "Rogers Park", "76": "South Chicago", "77": "West Chicago",
+}
+# Board of Review filing windows for the 2026 tax year (open, close; None = not announced). From the Board's
+# 2026 opening announcements, checked Dec 13, 2026. Townships not listed haven't opened yet. UPDATE as groups open.
+COOK_BOR_WINDOWS = {}
+for _names, _open, _close in [
+    ("Evanston|New Trier|Norwood Park|Oak Park|River Forest|Riverside|Rogers Park", "2026-08-03", None),
+    ("Berwyn|Cicero|Elk Grove|Lake View|Maine|Palos", "2026-08-31", "2026-09-29"),
+    ("Lyons|Northfield|Stickney|West Chicago", "2026-10-08", "2026-11-06"),
+    ("Barrington|Bremen|Calumet|Hyde Park|Lemont", "2026-11-09", "2026-12-08"),
+    ("Lake|Leyden|Proviso|Wheeling|Worth", "2026-12-01", "2026-12-30"),
+]:
+    for _n in _names.split("|"):
+        COOK_BOR_WINDOWS[_n] = (_open, _close)
+
 for _slug, _c in COUNTIES.items():
     _c["slug"] = _slug
     _c.setdefault("state", "TX")
