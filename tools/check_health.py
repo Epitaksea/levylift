@@ -1,4 +1,4 @@
-"""After the address-direction fix.
+"""After the county-record question.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -12,10 +12,11 @@ def get(p):
 
 
 checks = [
-    ("/check?q=5859+Bryn+Mawr+Ave%2C+Chicago", "Bryn Mawr", "Chicago address without W finds the home"),
-    ("/api/suggest?q=5859+Bryn+Mawr", "5859 W Bryn Mawr Ave", "autocomplete without W"),
-    ("/check?q=2821+Bailey+Rd%2C+Cuyahoga+Falls", "Bailey", "Ohio address without W finds the home"),
-    ("/check?q=2821+W+Bailey+Rd%2C+Cuyahoga+Falls", "Bailey", "Ohio address as listed still works"),
+    ("/home/cook-il-06081150300000", "is the county's record of your home right", "question shows on a result"),
+    ("/home/cook-il-06081150300000?sqft=1553", "You entered 1,553 sq ft", "smaller size re-checks"),
+    ("/home/cook-il-06081150300000?sqft=1553", "Your size correction", "smaller size: packet lists proof"),
+    ("/home/cook-il-13082020500000?sqft=1400", "Don't file on this one", "bigger size says don't file"),
+    ("/check?q=5859+Bryn+Mawr+Ave%2C+Chicago", "Bryn Mawr", "direction fix still works"),
     ("/", "See if your home is overtaxed", "homepage"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
