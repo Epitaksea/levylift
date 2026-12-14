@@ -1,4 +1,4 @@
-"""After the county-record question.
+"""After Cook condition packets.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -12,11 +12,12 @@ def get(p):
 
 
 checks = [
-    ("/home/cook-il-06081150300000", "is the county's record of your home right", "question shows on a result"),
-    ("/home/cook-il-06081150300000?sqft=1553", "You entered 1,553 sq ft", "smaller size re-checks"),
-    ("/home/cook-il-06081150300000?sqft=1553", "Your size correction", "smaller size: packet lists proof"),
-    ("/home/cook-il-13082020500000?sqft=1400", "Don't file on this one", "bigger size says don't file"),
-    ("/check?q=5859+Bryn+Mawr+Ave%2C+Chicago", "Bryn Mawr", "direction fix still works"),
+    ("/home/cook-il-06081150300000", "Get my condition packet", "Cook fair result offers the condition packet"),
+    ("/home/cook-il-06081150300000", "Only big repairs could make a case here", "Cook headline matches the sales"),
+    ("/home/cook-il-28314010490000", "Does your home need big repairs", "Cook 'about right' headline"),
+    ("/home/summit-oh-5604270", "Get my condition packet", "Ohio fair result still sells"),
+    ("/home/cook-il-06081150300000?probs=1", "An appeal makes sense", "Cook 'Yes, problems' answer"),
+    ("/home/cook-il-06081150300000", "is the county's record of your home right", "record question still shows"),
     ("/", "See if your home is overtaxed", "homepage"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
