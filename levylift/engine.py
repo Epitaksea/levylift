@@ -457,14 +457,14 @@ def raise_risk(a):
 
 
 def condition_offer(a):
-    """Whether an Ohio home the sales call fair or borderline could still have a case from serious repairs.
+    """Whether an Ohio or Cook County home the sales call fair or borderline could still have a case from serious repairs.
 
     The sales of similar homes show what this one would sell for in typical condition (a["target"]). A condition
     case asks for that value less the documented repairs, so it only makes sense when the repairs are big enough
     to bring it below the county's value, by enough to be worth filing. Returns None when this doesn't apply, else:
     base: the typical-condition value from the sales; need: the repair total where a complaint starts to make
     sense; per10k: yearly savings for each $10,000 of repairs past that point; ok: whether to offer a packet."""
-    if (not a or a["state"]["code"] != "OH" or a.get("status") not in ("ok", "borderline", "few")
+    if (not a or a["state"]["code"] not in ("OH", "IL") or a.get("status") not in ("ok", "borderline", "few")
             or a.get("risk") == "own_sale_higher"):
         return None
     value, rate = a["subject"]["value"], a["rate"]

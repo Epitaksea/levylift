@@ -115,6 +115,19 @@ def condition_fix(fix):
     return ";".join(x for x in (fix_str(fix), "mode=condition") if x)
 
 
+def il_condition_fields(a, base):
+    """A Cook County condition order's numbers at purchase (Illinois has no state form to fill in). The requested
+    value waits for the repairs the owner enters on the success page."""
+    from engine import parcel_number
+    return {"_mode": "condition", "_value": float(a["subject"]["value"]), "_base": float(base),
+            "_rate": float(a["rate"]), "_district": a["county"]["district"], "_state": "IL",
+            "_file_sales": float(base) < float(a["subject"]["value"]), "ParcelRow1": parcel_number(a["subject"]) or ""}
+
+
+def condition_fields(a, base):
+    return il_condition_fields(a, base) if a["state"]["code"] == "IL" else dte1.fields_for_condition(a, base)
+
+
 def order_view(order):
     """What the success page needs about a paid order, even if the home has since left the data."""
     try:
@@ -155,12 +168,12 @@ def ensure_packet(order):
     form = guide = None
     if order_mode(order):
         offer = condition_offer(a)
-        if a["state"]["code"] != "OH" or not offer:
+        if not offer:
             app.logger.error("Order %s: no condition packet possible (status %s)", order["session_id"], a["status"])
             return None
         a["mode"] = "condition"
         pdf = build(a, order_ref=ref).getvalue()
-        form = json.dumps(dte1.fields_for_condition(a, offer["base"]))
+        form = json.dumps(condition_fields(a, offer["base"]))
         # The guide quotes the requested value, which waits for the owner's repairs: it's made at download time.
     else:
         pdf = build(a, order_ref=ref).getvalue()
@@ -180,13 +193,13 @@ def order_form(order):
         a = analyze(order["pid"], fix_from_str(order.get("fix")))
     except Exception:
         a = None
-    if not a or a["state"]["code"] != "OH" or a["status"] in ("few", "unavailable"):
+    if not a or a["status"] in ("few", "unavailable") or (a["state"]["code"] != "OH" and not order_mode(order)):
         return None
     if order_mode(order):
         offer = condition_offer(a)
         if not offer:
             return None
-        form = json.dumps(dte1.fields_for_condition(a, offer["base"]))
+        form = json.dumps(condition_fields(a, offer["base"]))
     else:
         form = json.dumps(dte1.fields_for(a))
     store.save_form(order["session_id"], form)
@@ -491,7 +504,7 @@ def success():
                                     "send your packet."), 402
     token = signer.dumps({"sid": sid})
     view = order_view(order)
-    form = (order_form(order) or {}) if view["state"]["code"] == "OH" else {}
+    form = (order_form(order) or {}) if view["state"]["code"] == "OH" or order_mode(order) else {}
     r = make_response(render_template("success.html", a=view, token=token, order=order, form=form,
                                       cmode=order_mode(order) == "condition",
                                       issues=condition.ISSUES, ai_photos=bool(condition.API_KEY),
@@ -547,6 +560,47 @@ def _paid_order(token):
     return order
 
 
+def condition_ask(order, fields, f):
+    """The requested value for a condition order, from the repairs the owner entered:
+    (fields, ask, None), or (None, None, a page saying what to fix or that it isn't worth filing)."""
+    blank = [t for _, t, n, _ in condition._issues(f) if len(n) < 5]
+    if blank:
+        return None, None, (render_template("message.html", title="One thing to fix", back=True, private_page=True,
+                                            body="Describe each problem you checked, like how old it is and what's "
+                                                 "wrong. The board needs to know what each repair is for."), 400)
+    repairs = condition.repair_total(f)
+    if not repairs:
+        return None, None, (render_template("message.html", title="One thing to fix", back=True, private_page=True,
+                                            body="Check at least one problem and enter what it costs to fix. Your "
+                                                 "requested value is worked out from those figures."), 400)
+    req, savings, capped = condition_request(fields["_base"], fields["_value"], fields["_rate"], repairs)
+    if not req:
+        left = fields["_base"] - repairs
+        start = (f"Similar homes sold for about ${fields['_base']:,.0f} in typical condition. Less "
+                 if fields["_base"] != fields["_value"] else "Your county value less ")
+        filing = "an appeal" if fields.get("_state") == "IL" else "a complaint"
+        return None, None, render_template(
+            "message.html", title="We'd skip filing this one", back=True, private_page=True,
+            body=start + f"${repairs:,.0f} of repairs is about ${left:,.0f}, "
+                 + ("still above" if left >= fields["_value"] else "only a little below")
+                 + f" the county's value of ${fields['_value']:,.0f}, so {filing} would save little or nothing. "
+                 f"We'd skip filing this year. Email {C.CONTACT_EMAIL} and we'll refund what you paid. If you "
+                 f"left out a real repair, go back and add it.")
+    if fields.get("_state") == "IL":
+        fields = dict(fields, _requested=req, _repairs=repairs)
+    else:
+        fields = dte1.with_condition(fields, req, repairs, capped)
+    ask = {"district": fields.get("_district") or "county auditor", "value": fields["_value"],
+           "base": fields["_base"], "repairs": repairs, "requested": req, "capped": capped,
+           "file_sales": fields.get("_file_sales", True), "state": fields.get("_state", "OH")}
+    try:  # numbers only, for the guide; the owner's notes and photos are never kept
+        store.update_form(order["session_id"], json.dumps(fields))
+        order["form"] = json.dumps(fields)
+    except Exception:
+        app.logger.exception("Order %s: couldn't save the requested value", order["session_id"])
+    return fields, ask, None
+
+
 @app.post("/packet/<token>/kit")
 def filing_kit(token):
     """Ohio: everything the owner files, as one PDF in order: the filled DTE 1, the evidence and (if they
@@ -561,37 +615,9 @@ def filing_kit(token):
     ask = None
     if fields.get("_mode") == "condition":
         # The requested value comes from the repairs the owner entered: work it out, or say it isn't worth filing.
-        blank = [t for _, t, n, _ in condition._issues(f) if len(n) < 5]
-        if blank:
-            return render_template("message.html", title="One thing to fix", back=True, private_page=True,
-                                   body="Describe each problem you checked, like how old it is and what's wrong. "
-                                        "The board needs to know what each repair is for."), 400
-        repairs = condition.repair_total(f)
-        if not repairs:
-            return render_template("message.html", title="One thing to fix", back=True, private_page=True,
-                                   body="Check at least one problem and enter what it costs to fix. Your requested "
-                                        "value is worked out from those figures."), 400
-        req, savings, capped = condition_request(fields["_base"], fields["_value"], fields["_rate"], repairs)
-        if not req:
-            left = fields["_base"] - repairs
-            start = (f"Similar homes sold for about ${fields['_base']:,.0f} in typical condition. Less "
-                     if fields["_base"] != fields["_value"] else "Your county value less ")
-            return render_template(
-                "message.html", title="We'd skip filing this one", back=True, private_page=True,
-                body=start + f"${repairs:,.0f} of repairs is about ${left:,.0f}, "
-                     + ("still above" if left >= fields["_value"] else "only a little below")
-                     + f" the county's value of ${fields['_value']:,.0f}, so a complaint would save little or nothing. "
-                     f"We'd skip filing this year. Email {C.CONTACT_EMAIL} and we'll refund what you paid. If you "
-                     f"left out a real repair, go back and add it.")
-        fields = dte1.with_condition(fields, req, repairs, capped)
-        ask = {"district": fields.get("_district") or "county auditor", "value": fields["_value"],
-               "base": fields["_base"], "repairs": repairs, "requested": req, "capped": capped,
-               "file_sales": fields.get("_file_sales", True)}
-        try:  # numbers only, for the guide; the owner's notes and photos are never kept
-            store.update_form(order["session_id"], json.dumps(fields))
-            order["form"] = json.dumps(fields)
-        except Exception:
-            app.logger.exception("Order %s: couldn't save the requested value", order["session_id"])
+        fields, ask, stop = condition_ask(order, fields, f)
+        if stop:
+            return stop
     answers = {k: f.get(k, "").strip() for k in ("q10", "q10_date", "q10_price", "q12_date", "q12_cost", "q13")}
     if f.get("q12") != "yes":
         answers["q12_date"] = answers["q12_cost"] = ""
@@ -614,6 +640,33 @@ def filing_kit(token):
     w.write(buf)
     return send_file(BytesIO(buf.getvalue()), mimetype="application/pdf", as_attachment=True,
                      download_name="Levy-Lift-what-you-file.pdf")
+
+
+@app.post("/packet/<token>/appeal")
+def il_condition_kit(token):
+    """Cook County condition orders: the condition page with the requested value, plus the sales evidence when it
+    helps, as one PDF to upload with the appeal. Answers and photos are used for this PDF only."""
+    from pypdf import PdfReader, PdfWriter
+    order = _paid_order(token)
+    fields = order_form(order)
+    evidence = ensure_packet(order)
+    if not fields or fields.get("_mode") != "condition" or not evidence:
+        abort(404)
+    fields, ask, stop = condition_ask(order, fields, request.form)
+    if stop:
+        return stop
+    cond, err = condition.from_request(request.form, request.files, order.get("label") or "Your home",
+                                       fields.get("ParcelRow1", ""), ask)
+    if err:
+        return render_template("message.html", title="One thing to fix", body=err, back=True,
+                               private_page=True), 400
+    w = PdfWriter()
+    for p in ([evidence] if ask["file_sales"] else []) + [cond]:
+        w.append(PdfReader(BytesIO(p)))
+    buf = BytesIO()
+    w.write(buf)
+    return send_file(BytesIO(buf.getvalue()), mimetype="application/pdf", as_attachment=True,
+                     download_name="Levy-Lift-your-appeal.pdf")
 
 
 @app.get("/packet/<token>/guide")
