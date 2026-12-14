@@ -66,55 +66,9 @@
     })();
     </script>
 {% endmacro %}
-{% block main %}
-<div class="narrow">
-{% if a.state.code == 'OH' %}
-  <h1 style="font-size:clamp(30px,4.6vw,46px)">You're almost done.</h1>
-  {% if cmode %}
-  <p class="lede">{{ a.label }}. Filing takes about 15 minutes: confirm a few details, list your home's problems,
-    download your two PDFs, sign, and send.</p>
-  {% else %}
-  <p class="lede">{{ a.label }}. Filing takes about 10 minutes: confirm a few details, download your two PDFs,
-    sign, and send.</p>
-  {% endif %}
-
-  <form method="post" action="{{ url_for('filing_kit', token=token) }}" enctype="multipart/form-data" class="kit-form">
-    <section class="card strong kit-step">
-      <h2><span class="kit-num">1</span>A few details for your form</h2>
-      <p class="fine">These go on your complaint form. They're used to fill it in and aren't saved.</p>
-      <div class="stack-form">
-        <label>Owner's name, as on the tax bill<input type="text" name="name" maxlength="80" autocomplete="name"></label>
-        <label>Owner's mailing address<input type="text" name="address" maxlength="120" autocomplete="street-address"
-          placeholder="Street, City, State ZIP"></label>
-        <label>Phone and email the board can reach you at<input type="text" name="contact" maxlength="120"
-          value="{{ order.email or '' }}"></label>
-      </div>
-      <fieldset class="kit-q">
-        <legend>Has the home sold in the last three years?</legend>
-        {% set sold = form.get('_q10') %}
-        <label><input type="radio" name="q10" value="no" required {{ 'checked' if sold == 'no' }}> No</label>
-        <label><input type="radio" name="q10" value="yes" {{ 'checked' if sold == 'yes' }}> Yes</label>
-        <div class="kit-more">
-          <input type="text" name="q10_date" placeholder="Date of sale" value="{{ form.get('_q10_date', '') }}" aria-label="Date of sale">
-          <input type="text" name="q10_price" placeholder="Sale price $" value="{{ form.get('_q10_price', '') }}" aria-label="Sale price">
-        </div>
-        {% if sold == 'yes' %}<p class="fine">The county's records show a sale on {{ form.get('_q10_date') }}. Attach your closing statement if you have it.</p>{% endif %}
-      </fieldset>
-      <fieldset class="kit-q">
-        <legend>Any major improvements in the last three years (addition, finished basement, remodel)?</legend>
-        <label><input type="radio" name="q12" value="no" checked> No</label>
-        <label><input type="radio" name="q12" value="yes"> Yes</label>
-        <div class="kit-more">
-          <input type="text" name="q12_date" placeholder="When" aria-label="When the improvement was finished">
-          <input type="text" name="q12_cost" placeholder="Total cost $" aria-label="Total cost">
-        </div>
-      </fieldset>
-      <input type="hidden" name="q13" value="no">
-    </section>
-
-    {% if cmode %}
+{% macro problems_step(n) %}
     <section class="card strong kit-step" id="kit-problems">
-      <h2><span class="kit-num">2</span>Your home's problems <small>This is your case</small></h2>
+      <h2><span class="kit-num">{{ n }}</span>Your home's problems <small>This is your case</small></h2>
       <p>{% if form.get('_base') != form.get('_value') %}Similar homes sold for about <b>{{ form.get('_base')|usd }}</b> in typical
         condition. Your requested value is that, less the repairs you list here.{% else %}The county values your home at
         <b>{{ form.get('_value')|usd }}</b>. Your requested value is that, less the repairs you list here.{% endif %} Check each problem, say what's wrong, and enter what it costs to fix.</p>
@@ -178,6 +132,55 @@
       });
     })();
     </script>
+{% endmacro %}
+{% block main %}
+<div class="narrow">
+{% if a.state.code == 'OH' %}
+  <h1 style="font-size:clamp(30px,4.6vw,46px)">You're almost done.</h1>
+  {% if cmode %}
+  <p class="lede">{{ a.label }}. Filing takes about 15 minutes: confirm a few details, list your home's problems,
+    download your two PDFs, sign, and send.</p>
+  {% else %}
+  <p class="lede">{{ a.label }}. Filing takes about 10 minutes: confirm a few details, download your two PDFs,
+    sign, and send.</p>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('filing_kit', token=token) }}" enctype="multipart/form-data" class="kit-form">
+    <section class="card strong kit-step">
+      <h2><span class="kit-num">1</span>A few details for your form</h2>
+      <p class="fine">These go on your complaint form. They're used to fill it in and aren't saved.</p>
+      <div class="stack-form">
+        <label>Owner's name, as on the tax bill<input type="text" name="name" maxlength="80" autocomplete="name"></label>
+        <label>Owner's mailing address<input type="text" name="address" maxlength="120" autocomplete="street-address"
+          placeholder="Street, City, State ZIP"></label>
+        <label>Phone and email the board can reach you at<input type="text" name="contact" maxlength="120"
+          value="{{ order.email or '' }}"></label>
+      </div>
+      <fieldset class="kit-q">
+        <legend>Has the home sold in the last three years?</legend>
+        {% set sold = form.get('_q10') %}
+        <label><input type="radio" name="q10" value="no" required {{ 'checked' if sold == 'no' }}> No</label>
+        <label><input type="radio" name="q10" value="yes" {{ 'checked' if sold == 'yes' }}> Yes</label>
+        <div class="kit-more">
+          <input type="text" name="q10_date" placeholder="Date of sale" value="{{ form.get('_q10_date', '') }}" aria-label="Date of sale">
+          <input type="text" name="q10_price" placeholder="Sale price $" value="{{ form.get('_q10_price', '') }}" aria-label="Sale price">
+        </div>
+        {% if sold == 'yes' %}<p class="fine">The county's records show a sale on {{ form.get('_q10_date') }}. Attach your closing statement if you have it.</p>{% endif %}
+      </fieldset>
+      <fieldset class="kit-q">
+        <legend>Any major improvements in the last three years (addition, finished basement, remodel)?</legend>
+        <label><input type="radio" name="q12" value="no" checked> No</label>
+        <label><input type="radio" name="q12" value="yes"> Yes</label>
+        <div class="kit-more">
+          <input type="text" name="q12_date" placeholder="When" aria-label="When the improvement was finished">
+          <input type="text" name="q12_cost" placeholder="Total cost $" aria-label="Total cost">
+        </div>
+      </fieldset>
+      <input type="hidden" name="q13" value="no">
+    </section>
+
+    {% if cmode %}
+    {{ problems_step(2) }}
     {% else %}
     <details class="card kit-step kit-optional">
       <summary><h2><span class="kit-num">2</span>Optional: problems with the house? <small>About 5 minutes</small></h2></summary>
@@ -211,6 +214,28 @@
         <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a>.</p>
     </section>
   </form>
+{% elif a.state.code == 'IL' and cmode %}
+  <h1 style="font-size:clamp(30px,4.6vw,46px)">Let's build your appeal.</h1>
+  <p class="lede">{{ a.label }}</p>
+  <p class="fine"><b>Bookmark this page.</b> It works for 120 days.{% if order.email %} Your receipt went to {{ order.email }}.{% endif %} Lost the link? Email <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a> with your receipt and we'll send it again.</p>
+  <form method="post" action="{{ url_for('il_condition_kit', token=token) }}" enctype="multipart/form-data" class="kit-form">
+    {{ problems_step(1) }}
+    <section class="card kit-step">
+      <h2><span class="kit-num">2</span>Get your appeal PDF</h2>
+      <p class="fine">{% if form.get('_file_sales') %}The recent sales evidence and your condition page, with your requested value.{% else %}Your condition page, with your requested value.{% endif %} If your repairs don't add up to a case, we'll tell you instead, and you can ask for a refund.</p>
+      <button class="btn wide" type="submit">Make my appeal PDF</button>
+    </section>
+  </form>
+  <div class="prose">
+    <h2>Then file it</h2>
+    <ol>
+      <li>Find your township's appeal window on the Cook County Assessor's Assessment &amp; Appeal Calendar. Each township is open for about 30 days.</li>
+      <li>While it's open, file a residential appeal online at cookcountyassessoril.gov. It's free.</li>
+      <li>Enter the requested market value from your PDF. Upload the PDF, your photos and any written repair quotes.</li>
+      <li>If the Assessor doesn't lower it enough, appeal to the Cook County Board of Review when your township opens there, with the same PDF.</li>
+    </ol>
+    <p>The full walkthrough is in our <a href="{{ url_for('guide', slug=a.county.guide) }}">{{ a.county.name }} appeal guide</a>.</p>
+  </div>
 {% elif a.state.code == 'IL' %}
   <h1 style="font-size:clamp(30px,4.6vw,46px)">Your packet is ready.</h1>
   <p class="lede">{{ a.label }}</p>

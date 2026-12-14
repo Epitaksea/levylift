@@ -156,13 +156,25 @@
         <p class="lead-strong">Similar homes sold for about {{ a.target|usd }}, {{ ((a.target / s.value - 1) * 100)|round|int }}% more than the county's value of {{ s.value|usd }}.</p>
         <p class="fine">{% if st.code == 'IL' %}With sales like these, an appeal is unlikely to win, and the Board of Review can raise a value as well as lower it, so we won't sell you a packet for it.{% else %}In Ohio the Board of Revision can raise a value as well as lower it. With sales like these, a complaint would more likely raise yours, so we won't sell you a packet for it.{% endif %} Errors in your property record, like wrong square footage, can still be worth raising with the {{ a.county.district }}.</p>
         {% if svg %}{{ svg|safe }}{% endif %}
-        {% elif sales %}
-        <p class="lead-strong">Appealing could lower your property taxes.</p>
-        <p class="lead-sub">We'll build your strongest case. Tell us about anything wrong with your home, like an old roof, water in the basement, foundation cracks or a failing furnace, and we'll turn it into evidence the board can use, in about 15 minutes.</p>
-        <p class="lead-sub"><b>Your ${{ C.PRICE }} is risk-free, and we'll only tell you to file if your numbers support a lower value.</b></p>
+        {% elif sales and tier == 'longshot' %}
+        {% if offer and offer.base > s.value * 1.05 %}
+        <span class="status">Similar homes sold for more</span>
+        <p class="lead-strong">Only big repairs could make a case here.</p>
+        <p class="lead-sub">Similar homes nearby sold for about {{ offer.base|usd }}, {{ ((offer.base / s.value - 1) * 100)|round|int }}% more than the county's {{ s.value|usd }}, so your value already looks low for a home in typical condition. If yours needs a new roof, has water in the basement, foundation cracks or a failing furnace, the repairs would have to cover that gap first. Answer below and we'll tell you whether it's worth {{ 'an appeal' if st.code == 'IL' else 'filing' }}.</p>
+        {% else %}
+        <span class="status good">In line with recent sales</span>
+        <p class="lead-strong">Does your home need big repairs? That can still lower your taxes.</p>
+        <p class="lead-sub">Recent sales say your value is about right for a home in typical condition. The county doesn't know if yours needs a new roof, has water in the basement, foundation cracks or a failing furnace. Answer below and we'll tell you whether that's worth {{ 'an appeal' if st.code == 'IL' else 'filing' }}.</p>
+        {% endif %}
+        <p class="lead-sub"><b>Your ${{ C.PRICE }} is risk-free: if your repairs don't add up to a case, the packet tells you not to file and you get your money back.</b></p>
         {% include "_condition_q.html" %}
         {% if svg %}{{ svg|safe }}{% endif %}
         <p class="fine">Recent sales of similar homes near you.</p>
+        {% elif sales %}
+        <span class="status good">In line with recent sales</span>
+        <p class="lead-strong">Your value looks about right compared with recent sales.</p>
+        {% if svg %}{{ svg|safe }}{% endif %}
+        <p class="fine">Errors in your property record, like wrong square footage, can still be worth raising with the {{ a.county.district }}.</p>
         {% else %}
         <span class="status good">In line with similar homes</span>
         <p class="lead-strong">Your appraisal looks fair compared with your neighbors.</p>

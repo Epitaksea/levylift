@@ -69,7 +69,7 @@ def ai_captions(photos, issues, label):
         "is visible and could lower market value (for example: dated cabinets and laminate counters; water "
         "staining on the basement wall; missing and curled shingles). Describe only what is visible. Don't guess "
         "at causes, costs, ages or values. If a photo shows no visible problem, say so plainly. Then write a "
-        "2-3 sentence neutral summary of the visible condition issues for a Board of Revision. Reply with JSON "
+        "2-3 sentence neutral summary of the visible condition issues for a property tax review board. Reply with JSON "
         'only: {"captions": ["...", ...], "summary": "..."}')})
     body = json.dumps({"model": MODEL, "max_tokens": 1200, "messages": [{"role": "user", "content": content}]})
     req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body.encode(), method="POST",
@@ -87,9 +87,14 @@ def ai_captions(photos, issues, label):
 
 def statement(label, parcel, ask):
     """The summary for a condition complaint: the sales-based value in typical condition, less the repairs."""
-    s = (f"I am filing a complaint against the tax year {VALUE_YEAR} market value of {esc(label)}, parcel "
-         f"{esc(str(parcel or '(see tax bill)'))}. The {esc(ask['district'])} values the property at "
-         f"{money(ask['value'])}. ")
+    if ask.get("state") == "IL":
+        s = (f"I am appealing the {VALUE_YEAR} market value of {esc(label)}, PIN "
+             f"{esc(str(parcel or '(see tax bill)'))}. The {esc(ask['district'])} values the property at "
+             f"{money(ask['value'])}. ")
+    else:
+        s = (f"I am filing a complaint against the tax year {VALUE_YEAR} market value of {esc(label)}, parcel "
+             f"{esc(str(parcel or '(see tax bill)'))}. The {esc(ask['district'])} values the property at "
+             f"{money(ask['value'])}. ")
     if not ask.get("file_sales"):
         return s + (f"That value assumes a home in typical condition for its age. This home is not in typical "
                     f"condition: it needs {money(ask['repairs'])} of repairs, documented on this page with photos and "
@@ -117,7 +122,7 @@ def build(label, parcel, issues, photos, ai=None, ask=None):
                             bottomMargin=0.8 * inch)
     P = Paragraph
     story = [P("Evidence of property condition", S["title"]),
-             P(f"{esc(label)}. Parcel {esc(str(parcel))}. Prepared {date.today():%B %-d, %Y}.", S["sub"]),
+             P(f"{esc(label)}. {'PIN' if (ask or {}).get('state') == 'IL' or str(parcel).count('-') == 4 else 'Parcel'} {esc(str(parcel))}. Prepared {date.today():%B %-d, %Y}.", S["sub"]),
              Spacer(1, 10),
              P("The county's value assumes a home in typical condition for its age. The problems below, documented "
                "by the owner, are not reflected in that value and would lower what a buyer would pay.", S["body"])]
