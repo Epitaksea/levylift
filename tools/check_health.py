@@ -1,4 +1,4 @@
-"""After tracking events.
+"""After the SEO report and page refresh.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -12,11 +12,12 @@ def get(p):
 
 
 checks = [
-    ("/home/cuyahoga-oh-02103008", "check_completed", "Google event: check completed"),
-    ("/home/cuyahoga-oh-02103008", "strong_case", "Google event: strong case"),
-    ("/home/cuyahoga-oh-02103008", "CheckCompleted", "Meta event: check completed (needs META_PIXEL_ID)"),
-    ("/home/cuyahoga-oh-02103008", "StrongCase", "Meta event: strong case (needs META_PIXEL_ID)"),
-    ("/static/app.js", "begin_checkout", "click events to Google"),
+    ("/reports/ohio-home-values-2026", "1 in 15", "report page"),
+    ("/reports/ohio-home-values-2026", "Garfield Heights", "report table"),
+    ("/cuyahoga-county-ohio", "Cuyahoga County Board of Revision 2027: deadline", "county title"),
+    ("/cuyahoga-county-ohio", "FAQPage", "county FAQ data"),
+    ("/cuyahoga-county-ohio/garfield-heights", "are valued at least 10% above recent sales", "city page stat"),
+    ("/sitemap.xml", "ohio-home-values-2026", "sitemap"),
     ("/", "within 60 days of the board", "homepage"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
