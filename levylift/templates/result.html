@@ -3,8 +3,8 @@
 {% set st = a.state %}
 {% set sales = a.basis in ('sales', 'own_sale') %}
 {% block title %}{{ a.label }}: {{ 'value check' if sales else 'appraisal check' }} | Levy Lift{% endblock %}
-{% block pixel %}fbq('track', 'ViewContent', {content_name: 'appraisal_check', content_category: '{{ a.status }}'});{% if just_saved %}fbq('track', 'Lead', {content_name: 'report_saved', content_category: '{{ a.status }}'});{% endif %}{% endblock %}
-{% block gtag %}{% if just_saved %}gtag('event', 'generate_lead');{% endif %}{% endblock %}
+{% block pixel %}{% set outcome = tier or ('fair' if a.status == 'ok' else a.status) %}{% if a.status != 'unavailable' %}fbq('trackCustom', 'CheckCompleted', {result: '{{ outcome }}', state: '{{ st.code }}', county: '{{ a.county.slug }}'});{% if tier in ('strong', 'possible') %}fbq('trackCustom', 'StrongCase', {result: '{{ tier }}', state: '{{ st.code }}', value: {{ C.PRICE }}, currency: 'USD'});{% endif %}{% endif %}fbq('track', 'ViewContent', {content_name: 'appraisal_check', content_category: '{{ a.status }}'});{% if just_saved %}fbq('track', 'Lead', {content_name: 'report_saved', content_category: '{{ a.status }}'});{% endif %}{% endblock %}
+{% block gtag %}{% set outcome = tier or ('fair' if a.status == 'ok' else a.status) %}{% if a.status != 'unavailable' %}gtag('event', 'check_completed', {result: '{{ outcome }}', state: '{{ st.code }}', county: '{{ a.county.slug }}'});{% if tier in ('strong', 'possible') %}gtag('event', 'strong_case', {result: '{{ tier }}', state: '{{ st.code }}', value: {{ C.PRICE }}, currency: 'USD'});{% endif %}{% endif %}{% if just_saved %}gtag('event', 'generate_lead');{% endif %}{% endblock %}
 {% block page %}
 <section class="band-ink result-band">
   <div class="container">
