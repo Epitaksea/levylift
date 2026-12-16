@@ -187,10 +187,20 @@ def load_franklin():
             net[pid] = data.num(r.get("AnnualNet"))
     base = collections.Counter()  # last tax year's market value (the market index denominator)
     base_year = str(int(OH_LIEN_DATE[:4]) - 1)
+    years = collections.Counter()
     for r in tab_rows(tz, "Value.txt"):
         pid = r.get("Parcel Id")
+        if pid in parcels:
+            years[r.get("TaxYear")] += 1
         if pid in parcels and r.get("ValueType") in ("BASE", "TIF") and r.get("TaxYear") == base_year:
             base[pid] += data.num(r.get("MarketLand")) + data.num(r.get("MarketImpr"))
+    value_year = int(max(years, key=years.get)) if years else None
+    print(f"  value years in the tax file: {dict(years)}")
+    if len(base) < len(parcels) // 2:
+        # Once the file rolls over to the new tax year, last year's values are gone: any fixed-year value works as
+        # the index denominator, so use the appraisal file's own values.
+        print(f"  only {len(base):,} {base_year} values; indexing on the appraisal file's values instead")
+        base = {pid: data.num(p.get("APRTOT")) for pid, p in parcels.items() if data.num(p.get("APRTOT"))}
 
     print("  reading sales")
     sales = {}
@@ -236,6 +246,8 @@ def load_franklin():
                                 sale_price, sale_date,
                                 adjust(sale_price, sale_date, index) if sale_price else None,
                                 round(rate, 5) if rate and rate < 0.06 else None))
+    if value_year and value_year >= C.VALUE_YEAR:
+        data.save_county_year(county, value_year)
 
 
 # Hamilton County (Cincinnati)
