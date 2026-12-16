@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% set top = d.cities[0] %}
+{% set low = d.cities[-1] %}
+{% block title %}Ohio homes valued above recent sales: {{ d.cities|length }} cities ranked ({{ d.value_year }} values) | Levy Lift{% endblock %}
+{% block desc %}We checked {{ "{:,}".format(d.checked) }} homes in {{ d.cities|length }} Ohio cities against what similar homes nearby sold for. In {{ top.city }}, about 1 in {{ (1 / top.strong)|round|int }} is valued at least 10% above recent sales.{% endblock %}
+{% block head_extra %}
+<script type="application/ld+json">
+{{ {"@context": "https://schema.org", "@type": "Dataset", "name": "Ohio home values compared with recent sales, by city (" ~ d.value_year ~ " values)",
+    "description": "Share of single-family homes in " ~ (d.cities|length) ~ " Ohio cities whose " ~ d.value_year ~ " county market value is at least 10% above recent sales of similar nearby homes.",
+    "url": C.BASE_URL ~ request.path, "creator": {"@type": "Organization", "name": "Levy Lift", "url": C.BASE_URL},
+    "dateModified": "2026-12-16", "spatialCoverage": "Ohio, United States", "isAccessibleForFree": true}|tojson }}
+</script>
+{% endblock %}
+{% block main %}
+<article class="prose guide report">
+  <p class="crumb"><a href="{{ url_for('guides_index') }}">Ohio property tax guides</a></p>
+  <h1>Where Ohio home values run highest above recent sales</h1>
+  <p class="lede">We compared the county's {{ d.value_year }} value for {{ "{:,}".format(d.checked) }} homes in {{ d.cities|length }} Ohio cities with what similar homes nearby actually sold for. In {{ top.city }}, about <b>1 in {{ (1 / top.strong)|round|int }}</b> homes is valued at least 10% above those sales.</p>
+  <p class="fine">Updated {{ d.updated }} · Complaint deadline for {{ d.value_year }} values: {{ st.deadline }}</p>
+
+  <h2>What we found</h2>
+  <ul>
+    <li><b>Cleveland and its east-side suburbs lead.</b> {% for c in d.cities[:5] %}{{ c.city }} ({{ (c.strong * 100)|round(1) }}%){% if not loop.last %}, {% endif %}{% endfor %} have the highest shares of homes valued at least 10% above recent sales.</li>
+    <li><b>The gap is real money.</b> For those homes in {{ top.city }}, the county's value is typically {{ (top.gap * 100)|round|int }}% above what similar homes sold for. If the Board of Revision agreed in full, the typical owner would save about {{ top.save|usd }} a year.</li>
+    <li><b>It's not everywhere.</b> In {% for c in d.cities[-3:] %}{{ c.city }}{% if not loop.last %}, {% endif %}{% endfor %}, fewer than 1 in 50 homes stand out this way.</li>
+  </ul>
+
+  <h2>All {{ d.cities|length }} cities</h2>
+  <div class="table-wrap">
+  <table class="report-table">
+    <thead><tr><th>City</th><th>Homes checked</th><th>Valued 10%+ above sales</th><th>5%+ above</th><th>Typical gap</th><th>Typical yearly savings*</th></tr></thead>
+    <tbody>
+    {% for c in d.cities %}
+      <tr><td>{{ c.city }}{% if c.sampled %}<sup>†</sup>{% endif %}<br><span class="fine">{{ counties[c.county].name }}</span></td>
+          <td>{{ "{:,}".format(c.checked) }}</td>
+          <td><b>{{ (c.strong * 100)|round(1) }}%</b><br><span class="fine">1 in {{ (1 / c.strong)|round|int if c.strong else '—' }}</span></td>
+          <td>{{ (c.flagged * 100)|round(1) }}%</td>
+          <td>{{ ((c.gap or 0) * 100)|round|int }}%</td>
+          <td>{{ c.save|usd if c.save else '—' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="fine">* Median for homes valued 10%+ above sales, if the board lowered the value to what the sales support. Boards often meet owners partway. † A random 1 in 5 homes was checked; every single-family home with records was checked elsewhere.</p>
+
+  <h2>How we did it</h2>
+  <p>For each single-family home, we took the county auditor's {{ d.value_year }} market value and compared it, per square foot, with recent arm's-length sales of similar homes nearby: similar size, age and neighborhood. Sale prices were adjusted to January 1, {{ d.value_year }}, the date Ohio values are set for. A home counts as "10%+ above" when its county value is at least 10% above the middle of those sales and the difference is worth at least $150 a year in taxes. Data comes from the public records of the Cuyahoga, Summit, Stark and Franklin County auditors.</p>
+
+  <h2>What this doesn't say</h2>
+  <ul>
+    <li><b>It's a screen, not an appraisal.</b> Sales records can't see condition. A home that's nicer than its neighbors may be fairly valued even when it stands out here.</li>
+    <li><b>It probably undercounts.</b> When we tested the same check on homes that later sold for well below their county value, it caught only a minority of them. Most of what makes a home sell low, like an old roof or a dated kitchen, isn't in public records.</li>
+    <li><b>Disclosure:</b> Levy Lift sells a ${{ C.PRICE }} evidence packet for homeowners who decide to file. The check behind these numbers is free for anyone.</li>
+  </ul>
+
+  <h2>Reporters and researchers</h2>
+  <p>Email <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a> for the full table, the method or a city we didn't cover.</p>
+
+  <div class="card strong guide-cta">
+    <h2>Is your home one of them?</h2>
+    <p class="fine">Compare your county value with what similar homes nearby sold for. Free, in 10 seconds.</p>
+    <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off">
+      <label for="q">Your Ohio address</label>
+      <div class="search-row">
+        <input id="q" name="q" type="text" placeholder="1840 Maple Ridge Dr" required minlength="3" role="combobox"
+               aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+        <button class="btn" type="submit">Check my home</button>
+      </div>
+      <ul id="suggest" class="suggest" role="listbox" aria-label="Matching addresses" hidden></ul>
+    </form>
+  </div>
+</article>
+{% endblock %}

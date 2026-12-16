@@ -1,0 +1,282 @@
+{
+ "updated": "December 2026",
+ "value_year": 2026,
+ "checked": 292731,
+ "cities": [
+  {
+   "city": "Garfield Heights",
+   "county": "cuyahoga-oh",
+   "checked": 9990,
+   "sampled": false,
+   "strong": 0.0662,
+   "flagged": 0.0923,
+   "gap": 0.169,
+   "save": 510.0,
+   "value": 115300.0
+  },
+  {
+   "city": "Cleveland Heights",
+   "county": "cuyahoga-oh",
+   "checked": 12881,
+   "sampled": false,
+   "strong": 0.0551,
+   "flagged": 0.089,
+   "gap": 0.16,
+   "save": 1080.0,
+   "value": 182300.0
+  },
+  {
+   "city": "Cleveland",
+   "county": "cuyahoga-oh",
+   "checked": 16298,
+   "sampled": true,
+   "strong": 0.0538,
+   "flagged": 0.0795,
+   "gap": 0.193,
+   "save": 520.0,
+   "value": 97000.0
+  },
+  {
+   "city": "Euclid",
+   "county": "cuyahoga-oh",
+   "checked": 14494,
+   "sampled": false,
+   "strong": 0.0496,
+   "flagged": 0.0762,
+   "gap": 0.164,
+   "save": 480.0,
+   "value": 129200.0
+  },
+  {
+   "city": "Warrensville Heights",
+   "county": "cuyahoga-oh",
+   "checked": 3073,
+   "sampled": false,
+   "strong": 0.0495,
+   "flagged": 0.0719,
+   "gap": 0.158,
+   "save": 380.0,
+   "value": 122700.0
+  },
+  {
+   "city": "Maple Heights",
+   "county": "cuyahoga-oh",
+   "checked": 9159,
+   "sampled": false,
+   "strong": 0.045,
+   "flagged": 0.0667,
+   "gap": 0.174,
+   "save": 520.0,
+   "value": 110000.0
+  },
+  {
+   "city": "Rocky River",
+   "county": "cuyahoga-oh",
+   "checked": 6007,
+   "sampled": false,
+   "strong": 0.0341,
+   "flagged": 0.0832,
+   "gap": 0.149,
+   "save": 1650.0,
+   "value": 392600.0
+  },
+  {
+   "city": "Westlake",
+   "county": "cuyahoga-oh",
+   "checked": 8862,
+   "sampled": false,
+   "strong": 0.0334,
+   "flagged": 0.0531,
+   "gap": 0.166,
+   "save": 1540.0,
+   "value": 398700.0
+  },
+  {
+   "city": "Shaker Heights",
+   "county": "cuyahoga-oh",
+   "checked": 7065,
+   "sampled": false,
+   "strong": 0.0323,
+   "flagged": 0.0525,
+   "gap": 0.15,
+   "save": 1980.0,
+   "value": 328400.0
+  },
+  {
+   "city": "South Euclid",
+   "county": "cuyahoga-oh",
+   "checked": 8366,
+   "sampled": false,
+   "strong": 0.0299,
+   "flagged": 0.0483,
+   "gap": 0.152,
+   "save": 750.0,
+   "value": 150300.0
+  },
+  {
+   "city": "Canton",
+   "county": "stark-oh",
+   "checked": 9444,
+   "sampled": true,
+   "strong": 0.0266,
+   "flagged": 0.0457,
+   "gap": 0.156,
+   "save": 740.0,
+   "value": 140100.0
+  },
+  {
+   "city": "Barberton",
+   "county": "summit-oh",
+   "checked": 14515,
+   "sampled": false,
+   "strong": 0.0265,
+   "flagged": 0.0588,
+   "gap": 0.144,
+   "save": 470.0,
+   "value": 165700.0
+  },
+  {
+   "city": "Lakewood",
+   "county": "cuyahoga-oh",
+   "checked": 9509,
+   "sampled": false,
+   "strong": 0.026,
+   "flagged": 0.0468,
+   "gap": 0.159,
+   "save": 1400.0,
+   "value": 272500.0
+  },
+  {
+   "city": "Bedford",
+   "county": "cuyahoga-oh",
+   "checked": 4030,
+   "sampled": false,
+   "strong": 0.0223,
+   "flagged": 0.0407,
+   "gap": 0.145,
+   "save": 540.0,
+   "value": 132600.0
+  },
+  {
+   "city": "New Albany",
+   "county": "franklin-oh",
+   "checked": 6510,
+   "sampled": false,
+   "strong": 0.0218,
+   "flagged": 0.0604,
+   "gap": 0.158,
+   "save": 3760.0,
+   "value": 591300.0
+  },
+  {
+   "city": "Fairview Park",
+   "county": "cuyahoga-oh",
+   "checked": 5794,
+   "sampled": false,
+   "strong": 0.0212,
+   "flagged": 0.0445,
+   "gap": 0.139,
+   "save": 940.0,
+   "value": 245000.0
+  },
+  {
+   "city": "Akron",
+   "county": "summit-oh",
+   "checked": 16483,
+   "sampled": true,
+   "strong": 0.0197,
+   "flagged": 0.0681,
+   "gap": 0.146,
+   "save": 390.0,
+   "value": 138200.0
+  },
+  {
+   "city": "Columbus",
+   "county": "franklin-oh",
+   "checked": 36662,
+   "sampled": true,
+   "strong": 0.0179,
+   "flagged": 0.0414,
+   "gap": 0.14,
+   "save": 820.0,
+   "value": 262400.0
+  },
+  {
+   "city": "Hudson",
+   "county": "summit-oh",
+   "checked": 8325,
+   "sampled": false,
+   "strong": 0.0162,
+   "flagged": 0.0428,
+   "gap": 0.141,
+   "save": 1600.0,
+   "value": 499400.0
+  },
+  {
+   "city": "Tallmadge",
+   "county": "summit-oh",
+   "checked": 5923,
+   "sampled": false,
+   "strong": 0.0154,
+   "flagged": 0.0481,
+   "gap": 0.126,
+   "save": 620.0,
+   "value": 265300.0
+  },
+  {
+   "city": "Stow",
+   "county": "summit-oh",
+   "checked": 10712,
+   "sampled": false,
+   "strong": 0.0148,
+   "flagged": 0.0397,
+   "gap": 0.151,
+   "save": 860.0,
+   "value": 280500.0
+  },
+  {
+   "city": "Cuyahoga Falls",
+   "county": "summit-oh",
+   "checked": 15207,
+   "sampled": false,
+   "strong": 0.0143,
+   "flagged": 0.0451,
+   "gap": 0.133,
+   "save": 640.0,
+   "value": 193900.0
+  },
+  {
+   "city": "Strongsville",
+   "county": "cuyahoga-oh",
+   "checked": 15446,
+   "sampled": false,
+   "strong": 0.0106,
+   "flagged": 0.0229,
+   "gap": 0.143,
+   "save": 940.0,
+   "value": 308000.0
+  },
+  {
+   "city": "Parma",
+   "county": "cuyahoga-oh",
+   "checked": 27927,
+   "sampled": false,
+   "strong": 0.0079,
+   "flagged": 0.0124,
+   "gap": 0.143,
+   "save": 470.0,
+   "value": 172800.0
+  },
+  {
+   "city": "North Olmsted",
+   "county": "cuyahoga-oh",
+   "checked": 10049,
+   "sampled": false,
+   "strong": 0.0076,
+   "flagged": 0.0137,
+   "gap": 0.154,
+   "save": 840.0,
+   "value": 238100.0
+  }
+ ]
+}

@@ -202,6 +202,9 @@ for _names, _open, _close in [
 ]:
     for _n in _names.split("|"):
         COOK_BOR_WINDOWS[_n] = (_open, _close)
+# Shown as "Updated ..." on county and city pages: change it when their facts are reviewed.
+PAGES_UPDATED = "December 2026"
+
 # The refund promise, said the same way everywhere.
 REFUND_TERMS = ("You get a full refund if your packet tells you not to file, or if you file and the board's decision "
                 "doesn't lower your value at all.")
