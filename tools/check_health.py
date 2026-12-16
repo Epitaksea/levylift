@@ -8,7 +8,7 @@ time.sleep(420)  # let the new deploy go live first
 
 def get(p):
     with urllib.request.urlopen("https://levylift.com" + p, timeout=120) as r:
-        return r.status, r.read().decode(), r.geturl()
+        return r.status, r.read().decode(errors="ignore"), r.geturl()
 
 
 checks = [
