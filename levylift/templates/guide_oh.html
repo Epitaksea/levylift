@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% set fh = county.file_how or {} %}
-{% block title %}{{ county.name }}, Ohio property tax appeal: Board of Revision guide for {{ C.VALUE_YEAR + 1 }} | Levy Lift{% endblock %}
+{% set fh = county.file_how or {} %}{% from "_faq.html" import faq %}{% set yr = C.VALUE_YEAR + 1 %}
+{% block title %}{{ county.board }} {{ yr }}: deadline and how to appeal your home value | Levy Lift{% endblock %}
 {% block desc %}How to challenge your {{ county.name }}, Ohio home value: the {{ st.deadline }} deadline, how the {{ county.board }} takes complaints{% if fh.phone %} ({{ fh.phone }}){% endif %}, what changed for tax year {{ C.VALUE_YEAR }} and what evidence works.{% endblock %}
 {% block head_extra %}
 <script type="application/ld+json">
@@ -12,7 +12,8 @@
 {% block main %}
 <article class="prose guide">
   <p class="crumb"><a href="{{ url_for('guides_index') }}">Ohio property tax guides</a></p>
-  <h1>How to challenge your {{ county.name }} property value</h1>
+  <h1>How to challenge your {{ county.name }} property value in {{ yr }}</h1>
+  <p class="fine">Deadline: <b>{{ st.deadline }}</b> · Updated {{ C.PAGES_UPDATED }}</p>
   <p class="lede">The {{ county.district }} sets a market value for every home{% if cities %}, from {{ cities[:4]|join(', ') }} to the smallest townships{% endif %}. Your property tax is based on it. If your home's value is higher than it would sell for, you can file a complaint with the {{ county.board }}. You don't need a lawyer, and filing is free.</p>
 
   {% if facts %}
@@ -45,6 +46,19 @@
 
   <h2>Know the risks</h2>
   <p>The board can raise a value as well as lower it, and your school district may file a counter-complaint when you ask for a change of about $50,000 or more in market value. Only file when the evidence clearly supports a lower value. <a href="/guides/can-my-property-value-go-up-if-i-appeal-ohio">Can my value go up?</a></p>
+
+  {{ faq("Questions " ~ county.name ~ " homeowners ask", [
+    ("When is the " ~ county.board ~ " deadline for " ~ yr ~ "?",
+     "Complaints about tax-year " ~ C.VALUE_YEAR ~ " values must arrive, or be postmarked by the U.S. Postal Service, by " ~ st.deadline ~ ". Late complaints aren't accepted."),
+    ("How do I appeal my property value in " ~ county.name ~ "?",
+     "Fill out Ohio form DTE 1 with the value you think is right and file it with the " ~ county.board ~ ". Attach your evidence, like recent sales of similar homes, an appraisal or photos and repair estimates. Filing is free."),
+    ("Do I need a lawyer or an appraisal?",
+     "No. Homeowners file their own complaints all the time. An appraisal can help, but recent sales of truly similar homes, or your own recent purchase, are often enough."),
+    ("Can my value go up if I appeal?",
+     "Yes. The board can raise a value as well as lower it, and a school district can file a counter-complaint. Only file when your evidence clearly supports a lower value."),
+    ("How many times can I file?",
+     "Ohio generally allows one complaint per property in each three-year cycle, unless something changes, like a sale or damage."),
+  ]) }}
 
   <div class="card strong guide-cta">
     <h2>See where your home stands</h2>

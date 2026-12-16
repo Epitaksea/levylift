@@ -1,0 +1,12 @@
+{# Visible questions and answers, plus the same pairs as FAQPage structured data for search and AI tools.
+   Call faq(heading, [(question, answer_html), ...]). #}
+{% macro faq(heading, items) %}
+  <h2>{{ heading }}</h2>
+  {% for q, ans in items %}
+  <h3>{{ q }}</h3>
+  <p>{{ ans|safe }}</p>
+  {% endfor %}
+  <script type="application/ld+json">
+  {{ {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": items|map('faq_item')|list}|tojson }}
+  </script>
+{% endmacro %}

@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% from "_faq.html" import faq %}
 {% set fh = county.file_how or {} %}
 {% set pct = (s.below * 100)|round|int if s.below is defined else None %}
 {% block title %}{{ city }}, Ohio property tax appeal: is your home overvalued? | Levy Lift{% endblock %}
@@ -14,8 +14,9 @@
 {% block main %}
 <article class="prose guide">
   <p class="crumb"><a href="{{ url_for('guides_index') }}">Ohio property tax guides</a> › <a href="/{{ county.guide }}">{{ county.name }}</a></p>
-  <h1>{{ city }} property tax appeal</h1>
+  <h1>{{ city }} property tax appeal: {{ C.VALUE_YEAR + 1 }} deadline</h1>
   <p class="lede">{% if pct and pct >= 10 %}<b>{{ pct }}% of {{ city }} homes that sold recently went for at least 5% less than the county's value.</b> {% endif %}If your home is valued higher than it would sell for, you can ask the {{ county.board }} to lower it by {{ st.deadline }}. Check yours free in 10 seconds.</p>
+  <p class="fine">Deadline: <b>{{ st.deadline }}</b> · Updated {{ C.PAGES_UPDATED }}</p>
 
   <div class="card strong guide-cta">
     <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off">
@@ -30,6 +31,7 @@
   </div>
 
   <h2>{{ city }} by the numbers</h2>
+  {% if sc and sc.strong %}<p><b>Our check of {{ "{:,}".format(sc.checked) }} {{ city }} homes{% if sc.sampled %} (a random 1 in 5){% endif %}: {{ (sc.strong * 100)|round(1) }}%, about 1 in {{ (1 / sc.strong)|round|int }}, are valued at least 10% above recent sales of similar homes nearby.</b> <a href="/reports/ohio-home-values-2026">See how {{ city }} compares with other Ohio cities</a>.</p>{% endif %}
   <div class="mini-stats city-stats">
     <div><b>{{ '{:,}'.format(s.homes) }}</b><span>single-family homes</span></div>
     <div><b>{{ '{:,}'.format(s.sales) }}</b><span>valid sales since January 2025</span></div>
@@ -52,13 +54,14 @@
   </ol>
   <p>Your ${{ C.PRICE }} packet fills in the DTE 1, lays out your evidence and gives you a hearing script.{% if C.REFUND_IF_DENIED %} {{ C.REFUND_TERMS }} {{ C.REFUND_HOW.format(email=C.CONTACT_EMAIL) }}{% endif %} <a href="/static/sample-packet.pdf">See a sample packet</a>. <a href="/guides/how-to-fill-out-dte-1">Or do it yourself: the DTE 1, line by line</a>.</p>
 
-  <h2>Questions {{ city }} homeowners ask</h2>
-  <h3>When is the deadline?</h3>
-  <p>{{ st.deadline }} for tax-year {{ C.VALUE_YEAR }} values. Ohio generally allows one complaint per property in each three-year cycle, unless something changes, like a sale or damage.</p>
-  <h3>Can my value go up if I appeal?</h3>
-  <p>Yes, the board can raise a value as well as lower it, so file when your evidence supports a lower value. <a href="/guides/can-my-property-value-go-up-if-i-appeal-ohio">More on that</a>.</p>
-  <h3>Do I need a lawyer?</h3>
-  <p>No. Homeowners file their own complaints all the time, and filing is free.</p>
+  {{ faq("Questions " ~ city ~ " homeowners ask", [
+    ("When is the property tax appeal deadline in " ~ city ~ "?",
+     st.deadline ~ " for tax-year " ~ C.VALUE_YEAR ~ " values, filed with the " ~ county.board ~ ". Ohio generally allows one complaint per property in each three-year cycle, unless something changes, like a sale or damage."),
+    ("Can my value go up if I appeal?",
+     "Yes, the board can raise a value as well as lower it, so file when your evidence supports a lower value."),
+    ("Do I need a lawyer?",
+     "No. Homeowners file their own complaints all the time, and filing is free."),
+  ]) }}
 
   {% if nearby %}
   <h2>More {{ county.name }} cities</h2>

@@ -1,6 +1,7 @@
 """Levy Lift web app."""
 import hashlib
 import json
+import os
 import re
 import secrets
 import threading
@@ -903,8 +904,37 @@ def city_page(slug, city):
     if not name:
         abort(404)
     nearby = [n for n in sorted(stats, key=lambda n: -stats[n]["homes"]) if n != name][:8]
-    return render_template("city_oh.html", county=county, st=C.STATES["OH"], city=name, s=stats[name],
+    sc = next((c for c in (story() or {}).get("cities", []) if c["county"] == county["slug"] and c["city"] == name), None)
+    return render_template("city_oh.html", county=county, st=C.STATES["OH"], city=name, s=stats[name], sc=sc,
                            facts=guides.COUNTY_2026.get(county["slug"]), nearby=nearby)
+
+
+_story = {}
+
+
+def story():
+    """The city ranking behind /reports (tools/make_story.py writes story.json)."""
+    if "d" not in _story:
+        try:
+            _story["d"] = json.load(open(os.path.join(os.path.dirname(__file__), "story.json")))
+        except Exception:
+            _story["d"] = None
+    return _story["d"]
+
+
+@app.get("/reports/ohio-home-values-2026")
+def report():
+    d = story()
+    if not d:
+        abort(404)
+    return render_template("report.html", d=d, st=C.STATES["OH"], counties=C.COUNTIES)
+
+
+@app.template_filter("faq_item")
+def faq_item(pair):
+    q, ans = pair
+    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", str(ans))).strip()
+    return {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": text}}
 
 
 @app.get("/<slug>")
@@ -946,7 +976,7 @@ def robots():
 
 @app.get("/sitemap.xml")
 def sitemap():
-    urls = (["/", "/ohio", "/texas", "/guides"] + [f"/guides/{g['slug']}" for g in guides.GUIDES]
+    urls = (["/", "/ohio", "/texas", "/guides", "/reports/ohio-home-values-2026"] + [f"/guides/{g['slug']}" for g in guides.GUIDES]
             + [f"/{c['guide']}" for c in covered_counties()]
             + [f"/{c['guide']}/{city_slug(n)}" for c, n, _ in city_pages()]
             + [f"/{c['guide']}/why-did-my-value-go-up" for c in oh_counties() if c["slug"] in guides.VALUE_UP]

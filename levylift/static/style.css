@@ -484,3 +484,15 @@ footer a { color: #D4DFDB; }
 .record-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 8px; }
 .record-form label { display: flex; flex-direction: column; font-size: 14px; }
 .record-form input { margin-top: 4px; max-width: 180px; }
+
+.table-wrap { overflow-x: auto; }
+.report-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.report-table th { text-align: left; font-size: 13px; color: #45565f; border-bottom: 2px solid #d9dfdc; padding: 8px 10px; vertical-align: bottom; }
+.report-table td { border-bottom: 1px solid #e6ebe9; padding: 8px 10px; vertical-align: top; }
+.report-table .fine { font-size: 12px; }
+@media (max-width: 600px) {
+  .report-table { font-size: 14px; }
+  .report-table th:nth-child(4), .report-table td:nth-child(4),
+  .report-table th:nth-child(5), .report-table td:nth-child(5) { display: none; }
+  .report-table th, .report-table td { padding: 7px 6px; }
+}
