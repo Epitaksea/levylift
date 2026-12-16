@@ -41,13 +41,14 @@
     q.addEventListener("blur", function () { setTimeout(function () { items = []; render(); }, 120); });
   }
 
-  // Meta Pixel events on clicks, if the pixel is installed
+  // Meta Pixel and Google events on clicks, if they're installed
+  var GOOGLE = { InitiateCheckout: "begin_checkout", Lead: "generate_lead" };
   document.querySelectorAll("[data-track]").forEach(function (el) {
     el.addEventListener("click", function () {
-      if (!window.fbq) return;
       var p = el.dataset.value ? { value: +el.dataset.value, currency: "USD" } : {};
       if (el.dataset.name) p.content_name = el.dataset.name;
-      window.fbq("track", el.dataset.track, p);
+      if (window.fbq) window.fbq("track", el.dataset.track, p);
+      if (window.gtag && GOOGLE[el.dataset.track]) window.gtag("event", GOOGLE[el.dataset.track], p);
     });
   });
 })();
