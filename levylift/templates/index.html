@@ -5,7 +5,7 @@
 <section class="hero band-ink" aria-labelledby="hero-title">
   <div class="container hero-grid">
     <div class="hero-copy">
-      <p class="pill">{% if focus.code == 'OH' %}{{ focus.name }} filing deadline: {{ focus.deadline.rsplit(',', 1)[0]|replace(' ', ' ') }}{% else %}{{ focus.name }} homeowners{% endif %}</p>
+      <p class="pill">{% if focus.code == 'OH' %}{{ focus.name }} deadline: {{ focus.deadline|replace(' ', '\u00a0') }}{% else %}{{ focus.name }} homeowners{% endif %}</p>
       {% if focus.method == 'sales' %}
       <h1 id="hero-title">See if your home is overtaxed&nbsp;– in seconds.</h1>
       <p class="lede">Type your address. We check your county's value against what similar homes near you actually sold for. It's free.</p>
@@ -22,6 +22,7 @@
         </div>
         <ul id="suggest" class="suggest" role="listbox" aria-label="Matching addresses" hidden></ul>
       </form>
+      <p class="privacy-line">No sign-up. We only use your address to look up public county records, and we never sell your information.</p>
       <ul class="hero-points">
         {% if focus.method == 'sales' %}<li>Real county sales</li><li>Free check</li><li>${{ C.PRICE }} to appeal, only if it's worth it</li>
         {% else %}<li>Free check</li><li>Real county records</li><li>No share of your savings</li>{% endif %}
@@ -75,7 +76,7 @@
         <div class="keep-row"><span>Levy Lift</span><div class="bar"><i style="width:{{ '%.1f'|format((800 - C.PRICE) / 8) }}%"></i></div><b>you keep ${{ 800 - C.PRICE }}</b></div>
         <div class="keep-row"><span>25% fee</span><div class="bar muted"><i style="width:75%"></i></div><b>you keep $600</b></div>
       </div>
-      {% if C.REFUND_IF_DENIED %}<p class="fine guarantee">If we recommend not filing, or you file and the board doesn't lower your value, you get your money back.</p>{% elif C.GUARANTEE %}<p class="fine guarantee">If we recommend not filing, you get your ${{ C.PRICE }} back. No one can promise the board will agree, so there's no refund if you file and lose.</p>{% endif %}
+      {% if C.REFUND_IF_DENIED %}<p class="fine guarantee">{{ C.REFUND_TERMS }} {{ C.REFUND_HOW.format(email=C.CONTACT_EMAIL) }} <a href="/static/sample-packet.pdf">See a sample packet (PDF)</a>.</p>{% elif C.GUARANTEE %}<p class="fine guarantee">If we recommend not filing, you get your ${{ C.PRICE }} back. No one can promise the board will agree, so there's no refund if you file and lose.</p>{% endif %}
     </div>
   </div>
 </section>
@@ -85,7 +86,7 @@
     <div>
       {% if focus.code == 'OH' %}
       <h2 id="season-title">{{ focus.name }}'s filing window closes {{ focus.deadline }}.</h2>
-      <p>Complaints about your new value are due by March 31. Not ready yet? We'll send you a reminder before the deadline.</p>
+      <p>Complaints about your new value are due by {{ focus.deadline }}. Not ready yet? We'll email you a reminder before the deadline.</p>
       {% else %}
       <h2 id="season-title">Protest season is short. Don't miss it.</h2>
       <p>We'll email you when your county's new values are out, so you can check and file in time.</p>
@@ -97,6 +98,7 @@
         <input type="email" name="email" placeholder="you@email.com" aria-label="Email" required>
         <button class="btn amber" type="submit" data-track="Lead">Remind me</button>
       </form>
+      <p class="fine">By email only. Unsubscribe anytime. We never sell your email.</p>
     </div>
     {{ season_calendar(focus) }}
   </div>

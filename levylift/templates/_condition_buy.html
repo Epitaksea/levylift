@@ -31,7 +31,7 @@
     <input type="hidden" name="probs" value="{{ '1' if probs else '0' }}">
     <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}" data-name="condition_packet">Get my condition packet for ${{ C.PRICE }}</button>
   </form>
-  <p class="fine center">Secure checkout by Stripe. If the repairs you enter don't clear that bar, the packet tells you to skip filing and we'll refund you on request.{% if C.REFUND_IF_DENIED %} If you file and the board doesn't lower your value, we'll refund you too.{% else %} No refund if you file and the board turns you down.{% endif %}</p>
+  <p class="fine center">Secure checkout by Stripe. If the repairs you enter don't clear that bar, the packet tells you to skip filing.{% if C.REFUND_IF_DENIED %} {{ C.REFUND_TERMS }} {{ C.REFUND_HOW.format(email=C.CONTACT_EMAIL) }}{% else %} No refund if you file and the board turns you down.{% endif %}</p>
   {% if o.base > s.value * 1.1 %}<p class="fine"><b>Similar homes sold for about {{ o.base|usd }}, {{ ((o.base / s.value - 1) * 100)|round|int }}% more than your county value.</b> {% if il %}The Board of Review{% else %}In Ohio the board{% endif %} can raise a value as well as lower it.</p>{% endif %}
   <p class="fine">Boards often allow part of a repair cost rather than all of it.{% if not il %} Ohio generally allows one complaint per property every three years, and the board can raise a value as well as lower it.{% endif %}</p>
 </aside>
