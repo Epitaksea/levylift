@@ -1,4 +1,4 @@
-"""After township windows and trust fixes.
+"""After tracking events.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -12,14 +12,12 @@ def get(p):
 
 
 checks = [
-    ("/home/cook-il-25092180280000", "Lake Township is open for appeals until December 30, 2026", "open township banner"),
-    ("/home/cook-il-08142160030000", "appeal window has closed", "closed township banner"),
-    ("/home/cook-il-08142160030000", "Check again next year", "closed township: no packet"),
-    ("/home/cook-il-17212110740000", "hasn't opened South Chicago Township", "upcoming township banner"),
-    ("/", "within 60 days of the board", "refund rule on homepage"),
-    ("/", "we never sell your information", "privacy line"),
-    ("/", "Ohio deadline: March 31, 2027", "deadline pill with year"),
-    ("/static/sample-packet.pdf", "%PDF", "sample packet downloads"),
+    ("/home/cuyahoga-oh-02103008", "check_completed", "Google event: check completed"),
+    ("/home/cuyahoga-oh-02103008", "strong_case", "Google event: strong case"),
+    ("/home/cuyahoga-oh-02103008", "CheckCompleted", "Meta event: check completed (needs META_PIXEL_ID)"),
+    ("/home/cuyahoga-oh-02103008", "StrongCase", "Meta event: strong case (needs META_PIXEL_ID)"),
+    ("/static/app.js", "begin_checkout", "click events to Google"),
+    ("/", "within 60 days of the board", "homepage"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
 for p, want, name in checks:
