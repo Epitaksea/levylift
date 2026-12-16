@@ -318,6 +318,7 @@ footer a { color: #D4DFDB; }
 .window-note.open { background: rgba(46,160,110,.22); border-color: rgba(120,220,170,.55); }
 .window-note.closed { background: rgba(230,160,40,.16); border-color: rgba(240,190,90,.55); }
 .window-note a { color: inherit; text-decoration: underline; }
+.privacy-line { margin: 10px 0 8px; font-size: 13px; color: rgba(255,255,255,.72); }
 .fixed-note { margin: 14px 0 0; font-size: 14px; color: rgba(255,255,255,.8); }
 .fixed-note a { color: inherit; text-decoration: underline; }
 .fix-form { margin-top: 14px; font-size: 14px; color: rgba(255,255,255,.85); }

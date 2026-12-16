@@ -19,7 +19,7 @@
     <ul class="start-points">
       <li><b>Free check.</b> No email needed.</li>
       <li><b>${{ C.PRICE }} flat to appeal.</b> You keep 100% of what you save.</li>
-      {% if C.REFUND_IF_DENIED %}<li><b>Risk-free.</b> If the board doesn't lower your value, you get your ${{ C.PRICE }} back.</li>{% endif %}
+      {% if C.REFUND_IF_DENIED %}<li><b>Risk-free.</b> {{ C.REFUND_TERMS }}</li>{% endif %}
     </ul>
   </div>
 </section>

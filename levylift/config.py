@@ -42,12 +42,12 @@ STATES = {
         "board": "Board of Revision", "action": "complaint",
         # VERIFY: complaints about tax year 2026 values are due March 31, 2027 (ORC 5715.19).
         "deadline": "March 31, 2027",
-        "season": {"months": [0, 1, 2], "note": "Filing window", "deadline_month": 2, "deadline_frac": 1.0, "deadline": "Deadline: March 31"},
+        "season": {"months": [0, 1, 2], "note": "Filing window", "deadline_month": 2, "deadline_frac": 1.0, "deadline": "Deadline: March 31, 2027"},
         "steps": [
             "Find your parcel number on the {district}'s website or your tax bill.",
             "Fill out the Complaint Against the Valuation of Real Property (Ohio form DTE 1). Enter the requested "
             "value from this packet as your opinion of value as of January 1, {year}.",
-            "File it with the {board} by March 31. {filing}",
+            "File it with the {board} by March 31, 2027. {filing}",
             "Attach this packet, plus your closing statement if you bought the home recently.",
             "Watch for your hearing notice. Bring copies of this packet, ask for the requested value and walk the "
             "board through the comparable sales.",
@@ -112,7 +112,7 @@ COUNTIES = {
                     "tax_rate": 0.018,
                     "nbhd_wide": 3,  # appraisal area 00100 -> 001 (Mt Washington), when too few sales
                     "live_year": 2026,  # bulk files are tax year 2025: read the 2026 value from the website
-                    "filing": "Hamilton County doesn't accept complaints by email: mail it (postmarked by March 31) "
+                    "filing": "Hamilton County doesn't accept complaints by email: mail it (postmarked by March 31, 2027) "
                               "or drop it off at the auditor's office, 138 E Court St, Cincinnati.",
                     "bor_url": "https://hcauditor.org/bor.asp"},
     "summit-oh": {"name": "Summit County", "state": "OH", "city": "Akron",
@@ -120,7 +120,7 @@ COUNTIES = {
                   "tax_rate": 0.019,  # no per-home tax data in the download: a county-typical estimate
                   "nbhd_wide": 5,  # NBHDP 30100 + NBHDS 018 -> 30100
                   "filing": "Summit County takes complaints online through its SmartFile system or by mail "
-                            "(postmarked by March 31). Questions: 330-926-2559.",
+                            "(postmarked by March 31, 2027). Questions: 330-926-2559.",
                   "bor_url": "https://fiscaloffice.summitoh.net/index.php/board-of-revision-complaint"},
     "cuyahoga-oh": {"name": "Cuyahoga County", "state": "OH", "city": "Cleveland",
                     "district": "Cuyahoga County Fiscal Office", "board": "Cuyahoga County Board of Revision",
@@ -130,7 +130,7 @@ COUNTIES = {
                     "sales_note": "Cuyahoga's public data doesn't mark which sales were arm's-length, so check "
                                   "each sale before you file.",
                     "filing": "Cuyahoga County takes complaints online on the Board of Revision website (free, "
-                              "no notary needed) or by mail on a notarized form, postmarked by March 31. "
+                              "no notary needed) or by mail on a notarized form, postmarked by March 31, 2027. "
                               "Questions: 216-443-7195.",
                     "bor_url": "https://cuyahogacounty.gov/bor/forms"},
     "delaware-oh": {"name": "Delaware County", "state": "OH", "city": "Delaware",
@@ -141,7 +141,7 @@ COUNTIES = {
                     "tax_rate": 0.02, "nbhd_wide": 3,
                     "sales_note": "Delaware County's public data doesn't mark which sales were arm's-length, so "
                                   "check each sale before you file.",
-                    "filing": "Delaware County takes complaints by mail (postmarked by March 31) or in person at the "
+                    "filing": "Delaware County takes complaints by mail (postmarked by March 31, 2027) or in person at the "
                               "Auditor's office, 145 N Union St, Delaware. Call 740-833-2900 to ask about email.",
                     "bor_url": "https://auditor.co.delaware.oh.us/board-of-revision/"},
     "fairfield-oh": {"name": "Fairfield County", "state": "OH", "city": "Lancaster",
@@ -149,19 +149,19 @@ COUNTIES = {
                      "tax_rate": 0.018,  # no per-home tax data in the layer: a county-typical estimate
                      "nbhd_wide": 5,  # 00060.029 -> 00060
                      "filing": "Fairfield County takes complaints by email at boardofrevision@fairfieldcountyohio.gov, "
-                               "by mail (postmarked by March 31) or in person at 108 N High St, Lancaster.",
+                               "by mail (postmarked by March 31, 2027) or in person at 108 N High St, Lancaster.",
                      "bor_url": "https://www.co.fairfield.oh.us/auditor/fc-board-of-revision.html"},
     "stark-oh": {"name": "Stark County", "state": "OH", "city": "Canton",
                  "district": "Stark County Auditor", "board": "Stark County Board of Revision",
                  "tax_rate": 0.018, "nbhd_wide": 5,  # RS12438 -> RS124
                  "filing": "Stark County takes complaints online through its SmartFile system, by mail or in person "
-                           "at 110 Central Plaza South, Suite 220, Canton, by March 31. Questions: 330-451-7998.",
+                           "at 110 Central Plaza South, Suite 220, Canton, by March 31, 2027. Questions: 330-451-7998.",
                  "bor_url": "https://starkcountyohio.gov/government/offices/auditor/relief_and_appeals/"
                             "board_of_revision_property_value_complaint.php"},
     "lorain-oh": {"name": "Lorain County", "state": "OH", "city": "Elyria",
                   "district": "Lorain County Auditor", "board": "Lorain County Board of Revision",
                   "tax_rate": 0.018, "nbhd_wide": 3,
-                  "filing": "Lorain County takes complaints by mail (postmarked by March 31) or in person at 226 Middle "
+                  "filing": "Lorain County takes complaints by mail (postmarked by March 31, 2027) or in person at 226 Middle "
                             "Ave., 2nd Floor, Elyria. The form must be notarized. Questions: 440-329-5207.",
                   "bor_url": "https://loraincountyauditor.gov/board-of-revision"},
     "greene-oh": {"name": "Greene County", "state": "OH", "city": "Beavercreek",
@@ -170,7 +170,7 @@ COUNTIES = {
                   "district": "Greene County Auditor", "board": "Greene County Board of Revision",
                   "tax_rate": 0.018, "nbhd_wide": 5,
                   "filing": "Greene County takes complaints at the Auditor's office, 69 Greene St., Xenia, by mail "
-                            "(postmarked by March 31) or in person. Questions: 937-562-5072.",
+                            "(postmarked by March 31, 2027) or in person. Questions: 937-562-5072.",
                   "bor_url": "https://www.greenecountyohio.gov/366/Auditor"},
     "cook-il": {"name": "Cook County", "state": "IL", "city": "Chicago",
                 "district": "Cook County Assessor's Office", "board": "Cook County Board of Review",
@@ -202,6 +202,11 @@ for _names, _open, _close in [
 ]:
     for _n in _names.split("|"):
         COOK_BOR_WINDOWS[_n] = (_open, _close)
+# The refund promise, said the same way everywhere.
+REFUND_TERMS = ("You get a full refund if your packet tells you not to file, or if you file and the board's decision "
+                "doesn't lower your value at all.")
+REFUND_HOW = ("To claim it, email {email} within 60 days of the board's decision letter and attach the letter (or just your "
+              "receipt, if the packet said not to file). No questions asked.")
 
 for _slug, _c in COUNTIES.items():
     _c["slug"] = _slug

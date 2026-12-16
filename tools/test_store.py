@@ -250,7 +250,7 @@ expect("Get my condition packet" in h and "more than your county value" in h, "s
 h = cl3.get(f"/home/{bd_id}").data.decode()
 expect("Possible case" not in h and "Get my packet" in h, "borderline: the sales packet, no label")
 h = cl3.get(f"/home/{fl_id}").data.decode()
-expect("Best odds" in h and "board doesn't lower your value" in h, "flagged: best odds, refund if denied")
+expect("Best odds" in h and "lower your value at all" in h, "flagged: best odds, refund if denied")
 expect(cl3.post(f"/checkout/{far_id}").status_code == 404, "no sales packet where the sales say fair")
 expect(cl3.post(f"/checkout/{ok_id}").status_code == 404, "a fair home gets the condition packet, not the sales one")
 expect(cl3.post(f"/checkout/{fl_id}", data={"mode": "condition", "probs": "1"}).status_code == 404, "flagged homes buy the usual packet")
