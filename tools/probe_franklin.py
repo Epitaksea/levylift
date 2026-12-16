@@ -5,14 +5,10 @@ os.makedirs("probe", exist_ok=True)
 out = open("probe/health.txt", "w")
 def say(*a):
     print(*a); print(*a, file=out); out.flush()
-from counties_ohio import franklin_urls, SINGLE_FAMILY
+from counties_ohio import franklin_urls, SINGLE_FAMILY, tab_rows as rows
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (LevyLift data loader)"})
     return zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(req, timeout=600).read()))
-def rows(z, name):
-    n = next(x for x in z.namelist() if x.lower().endswith(name.lower()))
-    with z.open(n) as f:
-        yield from csv.DictReader(io.TextIOWrapper(f, "latin-1"), delimiter="\t")
 appr, tax = franklin_urls()
 say("files:", appr, tax)
 az = get(appr)
