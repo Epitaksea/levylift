@@ -190,3 +190,4 @@ fresh packet link to resend, plus the latest email signups.
 - No email sending yet. Reminder signups land in the `leads` table (see /admin); export them to an email tool.
 - Purchases are recovered by Stripe receipt plus the 120-day download link; there's no account login.
 - Basic protections only: no rate limiting or CSRF tokens yet.
+
