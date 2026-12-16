@@ -292,6 +292,7 @@ def analyze(pid, fix=None):
         a["value_year"] = C.VALUE_YEAR if fix.get("value") else (data.county_year(s["county"])
                                                                  or county.get("bulk_year", C.VALUE_YEAR))
         a["stale"] = a["value_year"] < C.VALUE_YEAR
+        a["township"] = cook_township(s) if s["county"] == "cook-il" else None
         return a
 
     rows, matched = _comps(c, s, pid, strict=True), "strict"
@@ -440,6 +441,22 @@ def case_strength(a):
     else:  # Texas unequal appraisal
         ok = len(comps) >= C.MIN_COMPS + 3 and a.get("lower_count", 0) >= 0.75 * len(comps)
     return "strong" if ok else "good"
+
+
+def cook_township(s, today=None):
+    """The home's Cook County township and where its Board of Review window stands: {"name", "status": open /
+    closed / upcoming, "opens", "closes"} (dates as ISO strings, closes may be None), or None if unknown."""
+    import datetime
+    from zoneinfo import ZoneInfo
+    name = C.COOK_TOWNSHIPS.get(str(s.get("nbhd") or "")[:2])
+    if not name:
+        return None
+    today = today or datetime.datetime.now(ZoneInfo("America/Chicago")).date().isoformat()
+    opens, closes = C.COOK_BOR_WINDOWS.get(name, (None, None))
+    # A window with no announced close is about 30 days long.
+    last = closes or (datetime.date.fromisoformat(opens) + datetime.timedelta(days=31)).isoformat() if opens else None
+    status = "upcoming" if not opens or today < opens else "closed" if today > last else "open"
+    return {"name": name, "status": status, "opens": opens, "closes": closes}
 
 
 def raise_risk(a):

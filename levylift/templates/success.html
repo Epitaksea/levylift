@@ -133,6 +133,7 @@
     })();
     </script>
 {% endmacro %}
+{% macro bor_when() %}{% set tw = a.township %}File online with the Cook County Board of Review at <a href="https://www.cookcountyboardofreview.com/">cookcountyboardofreview.com</a>. It's free. {% if tw and tw.status == 'open' %}<b>{{ tw.name }} Township is open until {{ tw.closes|niceday }}.</b>{% elif tw and tw.status == 'upcoming' %}{{ tw.name }} Township hasn't opened yet; once it does, you'll have about 30 days. Check the Board's <a href="https://www.cookcountyboardofreview.com/dates-and-deadlines">dates page</a>.{% else %}File while your township is open: check the Board's <a href="https://www.cookcountyboardofreview.com/dates-and-deadlines">dates page</a>.{% endif %}{% endmacro %}
 {% block main %}
 <div class="narrow">
 {% if a.state.code == 'OH' %}
@@ -229,10 +230,9 @@
   <div class="prose">
     <h2>Then file it</h2>
     <ol>
-      <li>Find your township's appeal window on the Cook County Assessor's Assessment &amp; Appeal Calendar. Each township is open for about 30 days.</li>
-      <li>While it's open, file a residential appeal online at cookcountyassessoril.gov. It's free.</li>
-      <li>Enter the requested market value from your PDF. Upload the PDF, your photos and any written repair quotes.</li>
-      <li>If the Assessor doesn't lower it enough, appeal to the Cook County Board of Review when your township opens there, with the same PDF.</li>
+      <li>{{ bor_when() }}</li>
+      <li>Choose a residential appeal for overvaluation. Enter the requested market value from your PDF, and upload the PDF, your photos and any written repair quotes.</li>
+      <li>The Board mails its decision. If it doesn't lower your value enough, you can appeal further to the state Property Tax Appeal Board.</li>
     </ol>
     <p>The full walkthrough is in our <a href="{{ url_for('guide', slug=a.county.guide) }}">{{ a.county.name }} appeal guide</a>.</p>
   </div>
@@ -244,10 +244,9 @@
   <div class="prose">
     <h2>What to do next</h2>
     <ol>
-      <li>Find your township's appeal window on the Cook County Assessor's Assessment &amp; Appeal Calendar. Each township is open for about 30 days.</li>
-      <li>While it's open, file a residential appeal online at cookcountyassessoril.gov. It's free. Choose overvaluation.</li>
-      <li>Enter the requested market value from your packet and upload the packet as your evidence. Add photos of any damage or needed repairs.</li>
-      <li>If the Assessor doesn't lower it enough, appeal to the Cook County Board of Review when your township opens there, with the same packet.</li>
+      <li>{{ bor_when() }}</li>
+      <li>Choose a residential appeal for overvaluation. Enter the requested market value from your packet and upload the packet as your evidence. Add photos of any damage or needed repairs.</li>
+      <li>The Board mails its decision. If it doesn't lower your value enough, you can appeal further to the state Property Tax Appeal Board.</li>
     </ol>
     <p>The full walkthrough is in our <a href="{{ url_for('guide', slug=a.county.guide) }}">{{ a.county.name }} appeal guide</a>.</p>
   </div>
