@@ -183,7 +183,8 @@ COUNTIES = {
 # The refund promise, said the same way everywhere.
 REFUND_TERMS = ("You get a full refund if your packet tells you not to file, or if you file and the board's decision "
                 "doesn't lower your value at all.")
-REFUND_HOW = "To claim it, email {email} with the board's decision letter (or just your receipt, if the packet said not to file)."
+REFUND_HOW = ("To claim it, email {email} within 60 days of the board's decision letter and attach the letter (or just your "
+              "receipt, if the packet said not to file). No questions asked.")
 
 for _slug, _c in COUNTIES.items():
     _c["slug"] = _slug
