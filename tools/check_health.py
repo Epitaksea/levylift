@@ -1,4 +1,4 @@
-"""After the SEO report and page refresh.
+"""After the warm-up fix and the outlier filter.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -12,12 +12,9 @@ def get(p):
 
 
 checks = [
+    ("/home/cook-il-28314010490000", "6727 W 181st St", "Cook comparisons without the mansion sale"),
+    ("/home/cuyahoga-oh-02103008", "You could save", "Ohio strong case still strong"),
     ("/reports/ohio-home-values-2026", "1 in 15", "report page"),
-    ("/reports/ohio-home-values-2026", "Garfield Heights", "report table"),
-    ("/cuyahoga-county-ohio", "Cuyahoga County Board of Revision 2027: deadline", "county title"),
-    ("/cuyahoga-county-ohio", "FAQPage", "county FAQ data"),
-    ("/cuyahoga-county-ohio/garfield-heights", "are valued at least 10% above recent sales", "city page stat"),
-    ("/sitemap.xml", "ohio-home-values-2026", "sitemap"),
     ("/", "within 60 days of the board", "homepage"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
