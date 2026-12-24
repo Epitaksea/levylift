@@ -360,12 +360,25 @@ def _months(d1, d2):
     return abs((int(d1[:4]) - int(d2[:4])) * 12 + int(d1[5:7]) - int(d2[5:7]))
 
 
+def _drop_outliers(rows):
+    """Leave out sales priced per square foot at more than double, or under half, the middle of the candidates:
+    a mansion or a teardown among ordinary homes. The median barely moves, but a board reading the table would
+    question the whole list. Keeps everything when too few sales would be left."""
+    if len(rows) < C.OH_MIN_SALES + 2:
+        return rows, 0
+    med = st.median(r["sale_adj"] / r["sqft"] for r in rows)
+    keep = [r for r in rows if 0.5 * med <= r["sale_adj"] / r["sqft"] <= 2 * med]
+    return (keep, len(rows) - len(keep)) if len(keep) >= C.OH_MIN_SALES else (rows, 0)
+
+
 def analyze_sales(c, s, pid, county):
     rows, matched = _sales_comps(c, s, pid, 0), "strict"
     if len(rows) < C.OH_MIN_SALES:
         rows, matched = _sales_comps(c, s, pid, 1), "relaxed"
     if len(rows) < C.OH_MIN_SALES and county.get("nbhd_wide"):
         rows, matched = _sales_comps(c, s, pid, 2), "wide"
+
+    rows, dropped = _drop_outliers(rows)
 
     def score(r):
         return (abs(r["sqft"] - s["sqft"]) / s["sqft"] + abs(r["year"] - s["year"]) / 40
@@ -377,7 +390,8 @@ def analyze_sales(c, s, pid, county):
     rate = s.get("rate") or county["tax_rate"]
     a = {"subject": s, "comps": comps, "status": "few", "label": label(s), "county": county,
          "state": STATES[county["state"]], "matched": matched, "basis": "sales", "nbhd_stats": None,
-         "rate": rate, "rate_source": "actual" if s.get("rate") else "estimate", "capped": False, "limit": None}
+         "rate": rate, "rate_source": "actual" if s.get("rate") else "estimate", "capped": False, "limit": None,
+         "outliers_dropped": dropped}
 
     # The owner's own purchase near the January 1 value date is the strongest evidence in Ohio.
     own = s.get("sale_price") and (s.get("sale_date") or "") >= C.OH_OWN_SALE_FROM
