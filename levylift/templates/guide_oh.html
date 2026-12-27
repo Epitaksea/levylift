@@ -47,6 +47,13 @@
   <h2>Know the risks</h2>
   <p>The board can raise a value as well as lower it, and your school district may file a counter-complaint when you ask for a change of about $50,000 or more in market value. Only file when the evidence clearly supports a lower value. <a href="/guides/can-my-property-value-go-up-if-i-appeal-ohio">Can my value go up?</a></p>
 
+  {% set to = C.TAX_OFFICES.get(county.slug) %}
+  {% if to %}
+  <h2>Paying your {{ county.name }} property tax bill</h2>
+  <p>Bills for tax year {{ C.VALUE_YEAR }} are collected in {{ C.VALUE_YEAR + 1 }} by the <a href="{{ to.url }}">{{ to.name }}</a>{% if to.phone %} ({{ to.phone }}){% endif %}. The first-half payment is due {% if to.rule %}{{ to.rule }}{% else %}in February: last year it was due {{ to.last }}. Check the treasurer's page for this year's date{% endif %}.</p>
+  <p><b>Before you pay, check the value behind the bill.</b> Your {{ C.VALUE_YEAR + 1 }} bills are based on your {{ C.VALUE_YEAR }} value, and the complaint deadline, {{ st.deadline }}, comes after the first payment is due. Paying the bill doesn't stop you from filing a complaint. <a href="#q">Check your home free</a>.</p>
+  {% endif %}
+
   {{ faq("Questions " ~ county.name ~ " homeowners ask", [
     ("When is the " ~ county.board ~ " deadline for " ~ yr ~ "?",
      "Complaints about tax-year " ~ C.VALUE_YEAR ~ " values must arrive, or be postmarked by the U.S. Postal Service, by " ~ st.deadline ~ ". Late complaints aren't accepted."),
