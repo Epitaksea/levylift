@@ -19,22 +19,22 @@ VORYS = ("Vorys: Ohio's new property tax laws, effective March 2026",
 
 GUIDES = [
     {"slug": "how-to-fill-out-dte-1",
-     "title": "How to fill out Ohio form DTE 1, line by line",
+     "title": "Ohio DTE 1 form (2027): how to fill out every box",
      "nav": "Filling out the DTE 1",
-     "desc": "A plain-English walkthrough of Ohio's DTE 1 property value complaint form: what goes in Column A, B and C, "
-             "what to write for your reasons, and the questions people get wrong.",
+     "desc": "Fill out Ohio's DTE 1 property value complaint: what goes in Columns A, B and C, what to write as your "
+             "reason, and common mistakes. Due March 31, 2027.",
      "sources": [DTE1_FORM, ORC_5715_19]},
     {"slug": "ohio-board-of-revision-deadline",
-     "title": "Ohio Board of Revision deadline: March 31, 2027",
+     "title": "Ohio property tax appeal deadline 2027: March 31",
      "nav": "Deadline and filing rules",
-     "desc": "When Ohio property value complaints are due, who can file, the one-complaint-per-cycle rule and its "
-             "exceptions, and how each county takes complaints.",
+     "desc": "Complaints about 2026 Ohio home values are due by March 31, 2027. Who can file, how each county takes "
+             "complaints, and the once-per-cycle rule.",
      "sources": [ORC_5715_19, DTE1_FORM]},
     {"slug": "why-did-my-property-taxes-go-up-ohio",
-     "title": "Why did my Ohio property value or taxes go up?",
+     "title": "Why did my Ohio property taxes go up? What to do",
      "nav": "Why your value went up",
-     "desc": "Reappraisals, triennial updates and levies explained, county by county, plus what Ohio's 2025-26 property "
-             "tax relief laws change and when a higher value is worth challenging.",
+     "desc": "Reappraisals, updates and levies raised many Ohio values. See why yours went up, what the 2025-26 "
+             "relief laws change, and when it's worth challenging.",
      "sources": [SCHEDULE, REFORM, VORYS]},
     {"slug": "ohio-property-tax-appeal-evidence",
      "title": "What evidence wins an Ohio property value complaint",
