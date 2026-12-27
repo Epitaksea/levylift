@@ -206,6 +206,21 @@ for _names, _open, _close in [
 PAGES_UPDATED = "December 2026"
 SITE_UPDATED = "2026-12-27"  # the sitemap's lastmod: change it when pages change
 
+# Who collects each county's property tax, from the offices' own pages (checked Dec 26, 2026). "last" = the
+# first-half due date in 2026; "rule" = a standing schedule the office publishes. UPDATE each January.
+TAX_OFFICES = {
+    "cuyahoga-oh": {"name": "Cuyahoga County Treasurer", "url": "https://cuyahogacounty.gov/treasury", "last": "February 19, 2026"},
+    "franklin-oh": {"name": "Franklin County Treasurer", "url": "https://treasurer.franklincountyohio.gov/", "phone": "614-525-3438",
+                    "rule": "February 28, or the next business day when that falls on a weekend"},
+    "hamilton-oh": {"name": "Hamilton County Treasurer", "url": "https://www.hamiltoncountyohio.gov/treasurer", "phone": "513-946-4800",
+                    "rule": "February 10, under the treasurer's permanent schedule"},
+    "summit-oh": {"name": "Summit County Fiscal Office", "url": "https://fiscaloffice.summitoh.net/", "phone": "330-630-7226", "last": "February 27, 2026"},
+    "stark-oh": {"name": "Stark County Treasurer", "url": "https://starkcountyohio.gov/government/offices/treasurer/real_estate.php", "last": "February 25, 2026"},
+    "lorain-oh": {"name": "Lorain County Treasurer", "url": "https://loraincountytreasurer.gov/", "last": "February 13, 2026"},
+    "fairfield-oh": {"name": "Fairfield County Treasurer", "url": "https://co.fairfield.oh.us/TREASURER", "phone": "740-652-7140",
+                     "rule": "usually the third Thursday of February"},
+}
+
 # The refund promise, said the same way everywhere.
 REFUND_TERMS = ("You get a full refund if your packet tells you not to file, or if you file and the board's decision "
                 "doesn't lower your value at all.")
