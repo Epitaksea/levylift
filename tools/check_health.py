@@ -12,13 +12,9 @@ def get(p):
 
 
 checks = [
-    ("/ohio", "How to appeal property taxes in Ohio (2027 guide)", "Ohio guide title"),
-    ("/ohio", "The process, step by step", "Ohio guide body"),
-    ("/cuyahoga-county-ohio/garfield-heights", "Garfield Heights property tax appeal 2027 (Cuyahoga County, OH)", "city title"),
-    ("/cuyahoga-county-ohio", "Cuyahoga County Board of Revision 2027: deadline and how to appeal", "county title"),
-    ("/guides/how-to-fill-out-dte-1", "Ohio DTE 1 form (2027)", "DTE 1 guide title"),
-    ("/sitemap.xml", "<lastmod>", "sitemap dates"),
-    ("/", "\"Organization\"", "organization data"),
+    ("/hamilton-county-ohio", "Paying your Hamilton County property tax bill", "Hamilton tax box"),
+    ("/stark-county-ohio", "last year it was due February 25, 2026", "Stark tax box"),
+    ("/delaware-county-ohio", "Board of Revision", "Delaware page (no box)"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
 for p, want, name in checks:
