@@ -204,6 +204,7 @@ for _names, _open, _close in [
         COOK_BOR_WINDOWS[_n] = (_open, _close)
 # Shown as "Updated ..." on county and city pages: change it when their facts are reviewed.
 PAGES_UPDATED = "December 2026"
+SITE_UPDATED = "2026-12-27"  # the sitemap's lastmod: change it when pages change
 
 # The refund promise, said the same way everywhere.
 REFUND_TERMS = ("You get a full refund if your packet tells you not to file, or if you file and the board's decision "

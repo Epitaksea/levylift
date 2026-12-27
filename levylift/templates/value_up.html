@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set fh = county.file_how or {} %}
-{% block title %}Why did my {{ county.name }} property value go up for {{ C.VALUE_YEAR }}? | Levy Lift{% endblock %}
+{% block title %}Why did my {{ county.name }} property value go up in {{ C.VALUE_YEAR }}?{% endblock %}
 {% block desc %}{{ county.name }}, Ohio ran a {{ v.kind }} for tax year {{ C.VALUE_YEAR }}{% if v.change %}: values rose {{ v.change }}{% endif %}. What changed, what it means for your January bill, and how to check if your new value is right before {{ st.deadline }}.{% endblock %}
 {% block head_extra %}
 <script type="application/ld+json">

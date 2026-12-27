@@ -981,7 +981,7 @@ def sitemap():
             + [f"/{c['guide']}/{city_slug(n)}" for c, n, _ in city_pages()]
             + [f"/{c['guide']}/why-did-my-value-go-up" for c in oh_counties() if c["slug"] in guides.VALUE_UP]
             + ["/terms", "/privacy"])
-    body = "".join(f"<url><loc>{C.BASE_URL}{u}</loc></url>" for u in urls)
+    body = "".join(f"<url><loc>{C.BASE_URL}{u}</loc><lastmod>{C.SITE_UPDATED}</lastmod></url>" for u in urls)
     return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset '
                     f'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
                     mimetype="application/xml")

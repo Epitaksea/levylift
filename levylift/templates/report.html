@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% set top = d.cities[0] %}
 {% set low = d.cities[-1] %}
-{% block title %}Ohio homes valued above recent sales: {{ d.cities|length }} cities ranked ({{ d.value_year }} values) | Levy Lift{% endblock %}
+{% block title %}Ohio homes valued above recent sales: {{ d.cities|length }} cities ranked{% endblock %}
 {% block desc %}We checked {{ "{:,}".format(d.checked) }} homes in {{ d.cities|length }} Ohio cities against what similar homes nearby sold for. In {{ top.city }}, about 1 in {{ (1 / top.strong)|round|int }} is valued at least 10% above recent sales.{% endblock %}
 {% block head_extra %}
 <script type="application/ld+json">
