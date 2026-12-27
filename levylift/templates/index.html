@@ -1,5 +1,14 @@
 {% extends "base.html" %}
 {% from "_art.html" import icon, packet_thumb, season_calendar %}
+{% block head_extra %}
+<script type="application/ld+json">
+{{ {"@context": "https://schema.org", "@graph": [
+    {"@type": "Organization", "@id": C.BASE_URL ~ "/#org", "name": "Levy Lift", "url": C.BASE_URL ~ "/",
+     "logo": C.BASE_URL ~ "/static/icon-512.png", "email": C.CONTACT_EMAIL,
+     "sameAs": ["https://www.facebook.com/profile.php?id=61596958875770", "https://www.instagram.com/levy_lift/"]},
+    {"@type": "WebSite", "@id": C.BASE_URL ~ "/#site", "name": "Levy Lift", "url": C.BASE_URL ~ "/", "publisher": {"@id": C.BASE_URL ~ "/#org"}}]}|tojson }}
+</script>
+{% endblock %}
 {% block page %}
 
 <section class="hero band-ink" aria-labelledby="hero-title">

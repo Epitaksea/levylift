@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% from "_faq.html" import faq %}
 {% set fh = county.file_how or {} %}
 {% set pct = (s.below * 100)|round|int if s.below is defined else None %}
-{% block title %}{{ city }}, Ohio property tax appeal: is your home overvalued? | Levy Lift{% endblock %}
-{% block desc %}{% if pct and pct >= 10 %}{{ pct }}% of recent {{ city }} home sales came in below the county's value. {% endif %}Check your {{ city }} home free, and how to file with the {{ county.board }} by {{ st.deadline }}.{% endblock %}
+{% block title %}{{ city }} property tax appeal {{ C.VALUE_YEAR + 1 }} ({{ county.name }}, OH){% endblock %}
+{% block desc %}{% if pct and pct >= 10 %}{{ pct }}% of recent {{ city }} sales came in below the county's value. {% endif %}Check your {{ city }} home free against recent sales. Complaints are due {{ st.deadline }}.{% endblock %}
 {% block head_extra %}
 <script type="application/ld+json">
 {{ {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [

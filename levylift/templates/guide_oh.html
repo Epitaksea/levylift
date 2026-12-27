@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% set fh = county.file_how or {} %}{% from "_faq.html" import faq %}{% set yr = C.VALUE_YEAR + 1 %}
-{% block title %}{{ county.board }} {{ yr }}: deadline and how to appeal your home value | Levy Lift{% endblock %}
-{% block desc %}How to challenge your {{ county.name }}, Ohio home value: the {{ st.deadline }} deadline, how the {{ county.board }} takes complaints{% if fh.phone %} ({{ fh.phone }}){% endif %}, what changed for tax year {{ C.VALUE_YEAR }} and what evidence works.{% endblock %}
+{% block title %}{{ county.board }} {{ yr }}: deadline and how to appeal{% endblock %}
+{% block desc %}How to appeal your {{ county.name }} home value: the {{ st.deadline }} deadline, how to file with the Board of Revision{% if fh.phone %} ({{ fh.phone }}){% endif %} and what evidence works.{% endblock %}
 {% block head_extra %}
 <script type="application/ld+json">
 {{ {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
