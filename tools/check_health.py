@@ -1,4 +1,4 @@
-"""After the warm-up fix and the outlier filter.
+"""After SEO round 2.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -12,10 +12,13 @@ def get(p):
 
 
 checks = [
-    ("/home/cook-il-28314010490000", "6727 W 181st St", "Cook comparisons without the mansion sale"),
-    ("/home/cuyahoga-oh-02103008", "You could save", "Ohio strong case still strong"),
-    ("/reports/ohio-home-values-2026", "1 in 15", "report page"),
-    ("/", "within 60 days of the board", "homepage"),
+    ("/ohio", "How to appeal property taxes in Ohio (2027 guide)", "Ohio guide title"),
+    ("/ohio", "The process, step by step", "Ohio guide body"),
+    ("/cuyahoga-county-ohio/garfield-heights", "Garfield Heights property tax appeal 2027 (Cuyahoga County, OH)", "city title"),
+    ("/cuyahoga-county-ohio", "Cuyahoga County Board of Revision 2027: deadline and how to appeal", "county title"),
+    ("/guides/how-to-fill-out-dte-1", "Ohio DTE 1 form (2027)", "DTE 1 guide title"),
+    ("/sitemap.xml", "<lastmod>", "sitemap dates"),
+    ("/", "\"Organization\"", "organization data"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
 for p, want, name in checks:
