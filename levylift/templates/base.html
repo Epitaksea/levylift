@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 {% block head_first %}{% endblock %}
+{% if (C.META_PIXEL_ID or C.GOOGLE_TAG_ID) and not private_page %}
+<script>
+  // True the first time a key is seen in this tab, so reloading a page doesn't count the same thing twice.
+  function firstTime(key){try{if(sessionStorage.getItem(key))return false;sessionStorage.setItem(key,'1');}catch(e){}return true;}
+</script>
+{% endif %}
 {% if C.GOOGLE_TAG_ID and not private_page %}
 <script async src="https://www.googletagmanager.com/gtm.js?id={{ C.GOOGLE_TAG_ID }}"></script>
 <script>

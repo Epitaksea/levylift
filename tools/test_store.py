@@ -33,6 +33,11 @@ def expect(cond, msg):
     print("ok:", msg)
 
 
+h = cl.get(f"/home/{pid}").data.decode()
+expect("function firstTime(" in h and h.index("function firstTime(") < h.index("firstTime('fb_check:'"), "the once-per-home guard loads before it's used")
+for key, event in (("fb_check", "CheckCompleted"), ("fb_view", "ViewContent"), ("g_check", "check_completed")):
+    expect(re.search(rf"if \(firstTime\('{key}:' \+ [^)]*\)\) \w+\('\w+', '{event}'", h), f"{event} counts once per home")
+
 r = cl.post(f"/checkout/{pid}")
 expect(r.status_code == 302 and "/success" in r.headers["Location"], "demo checkout redirects to success")
 sid = re.search(r"session_id=([\w]+)", r.headers["Location"]).group(1)

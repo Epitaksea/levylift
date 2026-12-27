@@ -153,9 +153,14 @@ Set `META_PIXEL_ID`. The site sends:
 |---|---|
 | `PageView` | every page |
 | `ViewContent` | someone entered an address and saw a result (optimize for this first) |
+| `CheckCompleted` | same moment, with the result and county (custom event; not sent if the check couldn't run) |
+| `StrongCase` | the result is strong or possible (custom event) |
 | `Lead` | reminder or waitlist signup |
 | `InitiateCheckout` | clicked the buy button |
 | `Purchase` | payment confirmed, with value |
+
+`ViewContent`, `CheckCompleted` and `StrongCase` count once per home per browser tab, so answering the condition
+questions, correcting the home's details or refreshing doesn't count another check.
 
 ## Deploy
 
