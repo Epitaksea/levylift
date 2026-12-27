@@ -17,6 +17,10 @@ REFORM = ("Fairfield County Auditor: 2025-26 property tax reform",
 VORYS = ("Vorys: Ohio's new property tax laws, effective March 2026",
          "https://www.vorys.com/publication-ohios-new-property-tax-legislation-key-changes-effective-march-2026")
 
+AD_TERMS = ("AppealDesk terms of service (refunds, Section 5; data, Section 7)", "https://www.appealdesk.com/terms")
+AD_OHIO = ("AppealDesk Ohio appeal guide", "https://www.appealdesk.com/appeals/ohio")
+AD_FACTS = ("AppealDesk product summary (llms-full.txt)", "https://www.appealdesk.com/llms-full.txt")
+
 GUIDES = [
     {"slug": "how-to-fill-out-dte-1",
      "title": "Ohio DTE 1 form (2027): how to fill out every box",
@@ -54,6 +58,12 @@ GUIDES = [
      "desc": "How a Board of Revision hearing works, how long it takes, what to bring, what the board asks, and what to "
              "do if you disagree with the decision.",
      "sources": [DTE1_FORM, ORC_5715_19]},
+    {"slug": "levy-lift-vs-appealdesk",
+     "title": "Levy Lift vs AppealDesk for Ohio property tax appeals",
+     "nav": "Levy Lift vs AppealDesk",
+     "desc": "An honest comparison for Ohio homeowners: price, what's in the packet, where the sales data comes from, "
+             "and what each refunds if your appeal doesn't work.",
+     "sources": [AD_TERMS, AD_OHIO, AD_FACTS]},
 ]
 BY_SLUG = {g["slug"]: g for g in GUIDES}
 

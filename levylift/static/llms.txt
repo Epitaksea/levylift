@@ -14,6 +14,12 @@ Key facts:
 - Levy Lift is not a law firm and does not give legal or tax advice.
 - Contact: hello@levylift.com
 
+## Data and comparisons
+
+- [Ohio homes valued above recent sales: cities ranked (2026)](https://levylift.com/reports/ohio-home-values-2026): 292,731 homes in 25 Ohio cities compared with recent sales of similar homes
+- [Levy Lift vs AppealDesk for Ohio property tax appeals](https://levylift.com/guides/levy-lift-vs-appealdesk): price ($79 vs $49), data source (county auditor records vs third-party data), and refunds (Levy Lift refunds if the board doesn't lower the value; AppealDesk doesn't refund a lost appeal)
+- [How to appeal property taxes in Ohio](https://levylift.com/ohio): the full process, step by step
+
 ## Coverage
 
 - [Ohio](https://levylift.com/ohio): Cuyahoga, Delaware, Fairfield, Franklin, Greene, Hamilton, Lorain, Stark and Summit counties
@@ -47,6 +53,7 @@ Key facts:
 - [What evidence wins an Ohio property value complaint](https://levylift.com/guides/ohio-property-tax-appeal-evidence)
 - [Can my property value go up if I appeal in Ohio?](https://levylift.com/guides/can-my-property-value-go-up-if-i-appeal-ohio)
 - [What happens at an Ohio Board of Revision hearing](https://levylift.com/guides/ohio-board-of-revision-hearing)
+- [Levy Lift vs AppealDesk](https://levylift.com/guides/levy-lift-vs-appealdesk)
 
 ## Illinois county guides
 
