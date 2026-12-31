@@ -448,7 +448,7 @@ def load_orion(county):
     print(f"  {url}")
     z = fetch_zip(county, url)
 
-    kinds = ("land", "segment", "improvement", "owner", "sales", "property")
+    kinds = ("land", "segment", "improvement", "owner", "sales", "property")  # "owners" matches "owner"
 
     def kind(name):
         # "Land Data Export-November.zip", "Property Data - Land.zip", "Property Data Export-November.zip" (the
@@ -469,23 +469,33 @@ def load_orion(county):
             raw = z.open(name)
         return csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8-sig", errors="replace", newline=""))
 
-    print("  reading land (single-family lots)")
+    print("  reading improvements (single-family homes)")
+    homes = set()
+    for r in table("improvement"):
+        if (r.get("StateCode") or "").strip().upper().startswith("A1"):
+            homes.add(r["PropertyID"])
+    print(f"  {len(homes):,} single-family homes")
     lots = collections.Counter()
     for r in table("land"):
-        if (r.get("StateCode") or "").strip() == "A1":
-            lots[r["PropertyID"]] += data.num(r.get("SquareFeet"))
-    print(f"  {len(lots):,} single-family lots")
+        if r["PropertyID"] in homes:
+            lots[r["PropertyID"]] += data.num(r.get("SquareFeet")) or data.num(r.get("Acres")) * 43560
+    print("  reading owners (exemptions)")
+    exempt = {}
+    for r in table("owner"):
+        if r["PropertyID"] in homes:
+            ex = {x.strip().upper() for x in re.split(r"[,; ]+", r.get("ExemptionList") or "") if x.strip()}
+            exempt[r["PropertyID"]] = sorted({c for c in ("HS", "OV65", "DP", "DVHS") if any(x.startswith(c) for x in ex)})
     print("  reading building segments")
     built = {}
     for r in table("segment"):
         pid = r["PropertyID"]
-        if pid in lots and r.get("Type") == "MA" and pid not in built:
+        if pid in homes and r.get("Type") == "MA" and pid not in built:
             built[pid] = (data.num(r.get("ActYrBuilt")), (r.get("Class") or "").strip())
     print("  reading property values")
     with data.CountyWriter(county) as w:
         for r in table("property"):
             pid = r["PropertyID"]
-            if pid not in lots or r.get("RecordType") != "1":
+            if pid not in homes or r.get("RecordType") != "1":
                 continue
             sqft = data.num(r.get("SquareFootage"))
             addr = " ".join(x.strip() for x in (r.get("SitusStreetNumber"), r.get("SitusPreDirectional"),
@@ -496,10 +506,9 @@ def load_orion(county):
                 continue
             value, assessed = data.num(r.get("MarketValue")), data.num(r.get("AssessedValue"))
             yr, cls = built.get(pid, (0, ""))
-            # The export has no exemption table; a capped value (assessed below market) means a homestead.
-            hs = 1 if assessed and value and assessed < value * 0.999 else 0
+            codes = exempt.get(pid, [])
             w.add(data.home_row(pid, addr, r.get("SitusCity"), r.get("NbhdCode"), sqft, yr, value, cls, 0,
-                                lots[pid], assessed, hs, "HS" if hs else "",
+                                lots.get(pid, 0), assessed, 1 if "HS" in codes else 0, ",".join(codes),
                                 ",".join(x.strip() for x in (r.get("TaxingUnitList") or "").split(",") if x.strip())))
 
 
