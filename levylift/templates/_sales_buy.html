@@ -5,12 +5,17 @@
     {% include "_buy_pages.html" %}
     <div>
       {% if tier == 'strong' %}<span class="tier strong">Best odds: the sales back you up</span>{% endif %}
-      <h2 id="buy-title">Your evidence packet</h2>
-      <p class="price">${{ C.PRICE }}</p>
-      <p class="fine">One time. You file it yourself.</p>
-      {% if C.REFUND_IF_DENIED and st.get('refund_if_denied', True) %}<p class="refund-badge">{{ st.refund_headline or C.REFUND_HEADLINE }}</p>{% endif %}
+      <h2 id="buy-title">Your property tax appeal packet is ready</h2>
     </div>
   </div>
+  {% set refund = C.REFUND_IF_DENIED and st.get('refund_if_denied', True) %}
+  <p class="buy-pitch">We build your case from {{ 'your recent purchase' if a.basis == 'own_sale' else 'recent sales of similar homes' if sales else 'similar homes nearby' }} and give you everything you need to file: the evidence, {{ {'OH': 'your filled-in complaint form', 'MD': 'your appeal statement', 'IL': 'your requested value'}.get(st.code, 'a written statement') }}, and clear instructions.</p>
+  {% if refund %}<p class="shield-line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span>If {{ 'SDAT' if st.code == 'MD' else 'the board' }} doesn't lower your value, or the packet says not to file, we refund your full ${{ C.PRICE }}.</span></p>{% endif %}
+  <form method="post" action="{{ url_for('checkout', pid=s.id) }}">
+    {% for k, v in (a.fix or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}">Get my appeal packet &middot; ${{ C.PRICE }}</button>
+  </form>
+  <p class="cond-rests"><b>What's inside.</b> One time, and you file it yourself.</p>
   <ul class="ticks">
     {% if a.basis == 'own_sale' %}
     <li>Your purchase laid out as evidence</li>
@@ -38,12 +43,7 @@
     <li>{{ a.county.name }} filing steps</li>
     {% endif %}
   </ul>
-  <form method="post" action="{{ url_for('checkout', pid=s.id) }}">
-    {% for k, v in (a.fix or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
-    <button class="btn wide" type="submit" data-track="InitiateCheckout" data-value="{{ C.PRICE }}">Get my packet for ${{ C.PRICE }}</button>
-  </form>
   {% if st.code != 'MD' %}<p class="sample-link"><a href="/static/sample-packet.pdf">See a sample packet (PDF)</a></p>{% endif %}
-  {% if st.code in ('OH', 'MD') and C.REFUND_IF_DENIED and st.get('refund_if_denied', True) %}<p class="why-price"><b>Pay only if it works.</b> If you file and {{ 'SDAT' if st.code == 'MD' else 'the board' }} doesn't lower your value, you get your full ${{ C.PRICE }} back. If the packet says not to file, you get it back too.</p>{% endif %}
   <p class="fine center">Secure checkout by Stripe.{% if C.REFUND_IF_DENIED and st.get('refund_if_denied', True) %} {{ st.refund_terms or C.REFUND_TERMS }} {{ (st.refund_how or C.REFUND_HOW).format(email=C.CONTACT_EMAIL) }}{% if st.code != 'MD' %} <a href="/static/sample-packet.pdf">See a sample packet</a>.{% endif %}{% elif C.GUARANTEE %} No refund if you file and the board turns you down.{% endif %}</p>
   
   {% if a.county.sales_note %}<p class="fine">{{ a.county.sales_note }}</p>{% endif %}

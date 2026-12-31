@@ -18,6 +18,8 @@ checks = [
     ("/home/fairfield-oh-0090187200", "house-photo", "photo tag present (key set in Render)"),
     ("/home/franklin-oh-180-000517-00", "Your property tax appeal packet is ready", "fair-value buy box wording (Ohio)"),
     ("/home/cook-il-29024250260000", "Get my appeal packet", "fair-value buy box button (Cook)"),
+    ("/home/fairfield-oh-0090187200", "or the packet says not to file, we refund", "strong-case buy box wording"),
+    ("/home/franklin-oh-530-229937-00", "Get my appeal packet", "possible-case buy box button"),
     ("/static/style.css", "shield-line", "refund line styles"),
     ("/static/style.css", "buy-pages", "buy box page styles"),
     ("/home/fairfield-oh-0090187200", "buy-pages", "real pages in Ohio buy box"),
