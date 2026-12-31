@@ -75,12 +75,19 @@ def arcsearch(county):
                 say(f"  ** {it.get('title')} | {it.get('owner')} | {lu}\n     sale {s[:6]} size {z[:6]} | {len(names)} fields")
 
 
-CO = "https://maps.columbus.gov/arcgis/rest/services/CityServices/KeyLayers/MapServer/3"
-def cnt(where):
-    return get(CO + "/query?" + urllib.parse.urlencode({"where": where, "returnCountOnly": "true", "f": "json"})).get("count")
-for c in ("Union", "Madison", "Pickaway", "Licking"):
-    say(f"== {c}: all {cnt(f"COUNTY='{c}'")}, with floor area {cnt(f"COUNTY='{c}' AND RESFLRAREA > 0")}, with sale price {cnt(f"COUNTY='{c}' AND SALEPRICE > 0")}, with value {cnt(f"COUNTY='{c}' AND TOTVALUEBASE > 0")}, nbhd {cnt(f"COUNTY='{c}' AND NBHDCD IS NOT NULL")}")
-    q = urllib.parse.urlencode({"where": f"COUNTY='{c}' AND RESFLRAREA > 0 AND SALEPRICE > 0", "outFields": "*", "resultRecordCount": 1, "returnGeometry": "false", "orderByFields": "SALEDATE DESC", "f": "json"})
-    for f in get(CO + "/query?" + q).get("features", []):
-        say("  sample:", json.dumps({k: v for k, v in f["attributes"].items() if v not in (None, "")})[:1800])
+tryit("clermont", lambda: service("https://maps.clermontcountyohio.gov/server/rest/services/WMAS/Parcels/MapServer", maxl=3))
+def page(name, u, pat=r"cama|zip|csv|xls|txt|download|extract|data"):
+    html, url = get(u, raw=True, timeout=60)
+    html = html.decode("utf-8", "replace")
+    say(f"== {name} {url} {len(html)}")
+    for href, txt in re.findall(r'href="([^"]+)"[^>]*>([^<]{0,90})', html):
+        if re.search(pat, href + txt, re.I):
+            say(f"  {txt.strip()[:70]} -> {href[:200]}")
+    if "ftp" in name:
+        say(re.sub(r"<[^>]+>", " ", html)[:3000])
+tryit("richland forms", lambda: page("richland forms", "https://richlandcountyoh.gov/FormsandDocuments", r"cama"))
+tryit("miami ftp", lambda: page("miami ftp", "https://ftp.miamicountyohio.gov/GIS/", r"xxxx"))
+for u in ("https://www.medinacountyauditor.org/download-data.htm", "https://medinacountyauditor.org/download-data.htm"):
+    tryit(u, lambda u=u: page("medina", u, r"zip"))
+tryit("logan", lambda: page("logan", "https://realestate.logancountyohio.gov/additional-links-cama-and-tax-files", r"xml|xls|zip"))
 out.close()
