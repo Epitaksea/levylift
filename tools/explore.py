@@ -75,28 +75,12 @@ def arcsearch(county):
                 say(f"  ** {it.get('title')} | {it.get('owner')} | {lu}\n     sale {s[:6]} size {z[:6]} | {len(names)} fields")
 
 
-say("=== Central Ohio Parcels")
 CO = "https://maps.columbus.gov/arcgis/rest/services/CityServices/KeyLayers/MapServer/3"
-tryit("co", lambda: layer(CO, n=1))
-for f in ("COUNTY", "COUNTYNAME", "CNTY", "SOURCE"):
-    tryit(f, lambda f=f: say(f, get(CO + "/query?" + urllib.parse.urlencode({"where": "1=1", "groupByFieldsForStatistics": f, "outStatistics": json.dumps([{"statisticType": "count", "onStatisticField": "OBJECTID", "outStatisticFieldName": "n"}]), "f": "json"})).get("features", "")))
-names = ["portage", "erie", "trumbull", "mahoning", "wood", "richland", "wayne", "geauga", "ashtabula", "medina", "lake", "ottawa",
-         "sandusky", "huron", "seneca", "hancock", "marion", "knox", "muskingum", "ross", "tuscarawas", "columbiana", "clermont",
-         "warren", "miami", "darke", "shelby", "champaign", "logan", "union", "madison", "pickaway", "athens", "washington",
-         "belmont", "jefferson", "scioto", "lawrence", "fulton", "williams", "defiance", "henry", "putnam", "allen", "auglaize",
-         "mercer", "vanwert", "paulding", "crawford", "wyandot", "hardin", "morrow", "delaware", "licking", "coshocton",
-         "holmes", "carroll", "harrison", "guernsey", "noble", "monroe", "morgan", "perry", "hocking", "vinton", "meigs",
-         "gallia", "jackson", "pike", "adams", "brown", "highland", "clinton", "fayette", "greene", "clark", "preble", "butler"]
-for n in names:
-    for path in ("/site-links/gis-data-downloads/", "/site-links/realpropertydownloads/", "/site-links/real-property-downloads/"):
-        u = f"https://{n}oh-auditor.schneidergis.com{path}"
-        try:
-            html, url = get(u, raw=True, timeout=25)
-        except Exception as e:
-            continue
-        html = html.decode("utf-8", "replace")
-        links = [(t.strip()[:60], h[:160]) for h, t in re.findall(r'href="([^"]+)"[^>]*>([^<]{0,90})', html)
-                 if re.search(r"cama|sales|parcel|real ?property|appraisal|extract|dwell", h + t, re.I) and re.search(r"\.(zip|csv|xlsx?|txt|mdb)", h, re.I)]
-        if links:
-            say(f"== {n} {path}: " + " | ".join(f"{t} -> {h}" for t, h in links[-8:]))
+def cnt(where):
+    return get(CO + "/query?" + urllib.parse.urlencode({"where": where, "returnCountOnly": "true", "f": "json"})).get("count")
+for c in ("Union", "Madison", "Pickaway", "Licking"):
+    say(f"== {c}: all {cnt(f"COUNTY='{c}'")}, with floor area {cnt(f"COUNTY='{c}' AND RESFLRAREA > 0")}, with sale price {cnt(f"COUNTY='{c}' AND SALEPRICE > 0")}, with value {cnt(f"COUNTY='{c}' AND TOTVALUEBASE > 0")}, nbhd {cnt(f"COUNTY='{c}' AND NBHDCD IS NOT NULL")}")
+    q = urllib.parse.urlencode({"where": f"COUNTY='{c}' AND RESFLRAREA > 0 AND SALEPRICE > 0", "outFields": "*", "resultRecordCount": 1, "returnGeometry": "false", "orderByFields": "SALEDATE DESC", "f": "json"})
+    for f in get(CO + "/query?" + q).get("features", []):
+        say("  sample:", json.dumps({k: v for k, v in f["attributes"].items() if v not in (None, "")})[:1800])
 out.close()
