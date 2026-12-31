@@ -1,15 +1,34 @@
-"""Look inside candidate states' free property data: columns, sample rows, row counts, newest sale dates.
-Runs on the GitHub runner (the dev container can't reach these hosts). Output: probe/explore.txt"""
+"""Look inside candidate states' free property data. Runs on the GitHub runner. Output: probe/explore.txt"""
 import json, os, urllib.request, urllib.parse, traceback
 
 os.makedirs("probe", exist_ok=True)
 out = open("probe/explore.txt", "w")
+MD = "https://opendata.maryland.gov/resource/ed4q-f8tm.json"
+F = {
+    "lu": "land_use_code_mdp_field_lu_desclu_sdat_field_50",
+    "conv": "sales_segment_1_how_conveyed_ind_mdp_field_convey1_sdat_field_87",
+    "tdate": "sales_segment_1_transfer_date_yyyy_mm_dd_mdp_field_tradate_sdat_field_89",
+    "price": "sales_segment_1_consideration_mdp_field_considr1_sdat_field_90",
+    "assd": "current_cycle_data_date_assessed_yyyy_mm_mdp_field_lastassd_sdat_field_169",
+    "type": "additional_c_a_m_a_data_dwelling_type_mdp_field_strubldg_sdat_field_265",
+    "style": "additional_c_a_m_a_data_building_style_code_and_description_mdp_field_strustyl_descstyl_sdat_field_264",
+    "sqft": "c_a_m_a_system_data_structure_area_sq_ft_mdp_field_sqftstrc_sdat_field_241",
+    "cnty": "county_name_mdp_field_cntyname",
+    "ooi": "record_key_owner_occupancy_code_mdp_field_ooi_sdat_field_6",
+    "hom": "homestead_qualification_code_mdp_field_homqlcod_sdat_field_259",
+    "cyc": "assessment_cycle_year_sdat_field_399",
+    "subd": "subdivision_code_mdp_field_subdivsn_sdat_field_37",
+}
 
 
-def get(url, limit=3_000_000):
+def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 levylift-probe"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        return r.read(limit)
+    with urllib.request.urlopen(req, timeout=300) as r:
+        return r.read()
+
+
+def q(params):
+    return json.loads(get(MD + "?" + urllib.parse.urlencode(params)))
 
 
 def section(title, fn):
@@ -21,47 +40,27 @@ def section(title, fn):
     out.flush()
 
 
-def md():
-    meta = json.loads(get("https://opendata.maryland.gov/api/views/ed4q-f8tm.json"))
-    out.write(f"name={meta.get('name')} rowsUpdatedAt={meta.get('rowsUpdatedAt')} viewLastModified={meta.get('viewLastModified')}\n")
-    cols = [(c.get("fieldName"), c.get("name")) for c in meta.get("columns", [])]
-    out.write(f"{len(cols)} columns\n")
-    for f, n in cols:
-        out.write(f"  {f} | {n}\n")
-    rows = json.loads(get("https://opendata.maryland.gov/resource/ed4q-f8tm.json?$limit=2"))
-    out.write(json.dumps(rows, indent=1)[:12000] + "\n")
-    return cols
+def group(field, where=None, limit=60):
+    p = {"$select": f"{field} as k, count(*) as n", "$group": field, "$order": "n desc", "$limit": limit}
+    if where:
+        p["$where"] = where
+    for r in q(p):
+        out.write(f"  {r.get('k')!r}: {r.get('n')}\n")
 
 
-def md_counts():
-    q = "https://opendata.maryland.gov/resource/ed4q-f8tm.json?$select=count(*)"
-    out.write(get(q).decode()[:500] + "\n")
-
-
-def fairfax():
-    base = "https://services1.arcgis.com/ioennV6PpG5Xodq0/ArcGIS/rest/services/OpenData_A5/FeatureServer"
-    layers = json.loads(get(base + "/layers?f=json"))
-    for t in layers.get("tables", []) + layers.get("layers", []):
-        name = t.get("name", "")
-        if "Tax Administration" not in name:
-            continue
-        lid = t["id"]
-        out.write(f"\n--- {lid} {name}\n")
-        out.write("  fields: " + ", ".join(f["name"] for f in t.get("fields", [])) + "\n")
-        cnt = json.loads(get(f"{base}/{lid}/query?where=1%3D1&returnCountOnly=true&f=json"))
-        out.write(f"  count: {cnt}\n")
-        s = json.loads(get(f"{base}/{lid}/query?where=1%3D1&outFields=*&resultRecordCount=2&f=json"))
-        out.write("  sample: " + json.dumps([x.get('attributes') for x in s.get('features', [])])[:3000] + "\n")
-        if "Sales" in name:
-            st = json.loads(get(f"{base}/{lid}/query?where=1%3D1&outStatistics=" + urllib.parse.quote(json.dumps(
-                [{"statisticType": "max", "onStatisticField": "SALEDT", "outStatisticFieldName": "mx"}])) + "&f=json"))
-            out.write(f"  max sale: {st}\n")
-        if "Assessed" in name:
-            st = json.loads(get(f"{base}/{lid}/query?where=1%3D1&outFields=TAXYR&returnDistinctValues=true&f=json"))
-            out.write(f"  tax years: {st}\n")
-
-
-section("Maryland statewide assessments (Socrata ed4q-f8tm)", md)
-section("Maryland row count", md_counts)
-section("Fairfax County DTA tables", fairfax)
+RES = f"{F['lu']} = 'Residential (R)'"
+section("land use", lambda: group(F["lu"]))
+section("how conveyed (segment 1), residential", lambda: group(F["conv"], RES))
+section("current cycle date assessed, residential", lambda: group(F["assd"], RES, 20))
+section("assessment cycle year, residential", lambda: group(F["cyc"], RES, 20))
+section("dwelling type, residential", lambda: group(F["type"], RES, 40))
+section("building style, residential", lambda: group(F["style"], RES, 40))
+section("owner occupancy, residential", lambda: group(F["ooi"], RES, 10))
+section("homestead code, residential", lambda: group(F["hom"], RES, 10))
+section("group 3 by county", lambda: group(F["cnty"], f"{RES} and {F['assd']} = '2024.01'", 30))
+section("residential sqft>0 count", lambda: out.write(json.dumps(q({"$select": "count(*)", "$where": f"{RES} and {F['sqft']} > 0"})) + "\n"))
+section("arm's-length sales by month (2024+)", lambda: group(f"substring({F['tdate']}, 1, 7)",
+        f"{RES} and {F['tdate']} >= '2024.01.01' and {F['conv']} like 'Arms length improved%'", 40))
+section("sample group 3 row", lambda: out.write(json.dumps(q({"$where": f"{RES} and {F['assd']} = '2024.01' and {F['sqft']} > 0", "$limit": 1}), indent=1)[:6000] + "\n"))
+section("open data portal update date sample", lambda: group("date_of_most_recent_open_data_portal_record_update", None, 10))
 out.close()
