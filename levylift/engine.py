@@ -11,6 +11,21 @@ FROZEN = {"OV65", "OV65S", "DP"}   # exemptions that freeze tax for entities wit
 FULLY_EXEMPT = {"DVHS", "EX", "EX-XV"}
 
 
+CAPS = re.compile(r"\b(Nw|Ne|Sw|Se|Us|Ii|Iii)\b")
+
+
+def tidy_address(a):
+    """'731 Nw Renfro St' -> '731 NW Renfro St': the county files title-case directions and route names."""
+    return CAPS.sub(lambda m: m.group(1).upper(), a) if a else a
+
+
+def home_row(r):
+    d = dict(r)
+    if d.get("address"):
+        d["address"] = tidy_address(d["address"])
+    return d
+
+
 def label(r):
     return f'{r["address"]}, {r["city"]}' if r.get("city") else r["address"]
 
@@ -161,7 +176,7 @@ def _ordinal_variants(words):
 
 def _find_words(c, words, keep, state, city):
     while len(words) >= keep:
-        rows = [dict(r) for r in _prefix(c, " ".join(words), 200)]
+        rows = [home_row(r) for r in _prefix(c, " ".join(words), 200)]
         if state:
             rows = [r for r in rows if COUNTIES[r["county"]]["state"] == state]
         if rows:
@@ -185,7 +200,7 @@ def suggest(q, limit=6):
         for variant in _direction_variants(q.split()):
             rows += [r for r in _prefix(c, " ".join(variant), limit) if r["id"] not in {x["id"] for x in rows}]
         rows = rows[:limit]
-    return [{"id": r["id"], "label": f'{label(dict(r))}, {COUNTIES[r["county"]]["state"]}'} for r in rows]
+    return [{"id": r["id"], "label": f'{label(home_row(r))}, {COUNTIES[r["county"]]["state"]}'} for r in rows]
 
 
 def tax_rate(c, s, county):
@@ -220,7 +235,7 @@ def _comps(c, s, pid, strict):
         if s.get("lot"):
             sql.append("(lot = 0 or lot between ? and ?)")
             args += [s["lot"] * 0.65, s["lot"] * 1.35]
-    return [dict(r) for r in c.execute("select * from homes where " + " and ".join(sql), args)]
+    return [home_row(r) for r in c.execute("select * from homes where " + " and ".join(sql), args)]
 
 
 def parse_fix(args):
@@ -251,7 +266,7 @@ def analyze(pid, fix=None):
     s = c.execute("select * from homes where id=?", (pid,)).fetchone()
     if not s or s["county"] not in COUNTIES:  # a county whose settings this code doesn't have
         return None
-    s = dict(s)
+    s = home_row(s)
     s["psf"] = s["value"] / s["sqft"]
     s["assessed"] = s.get("assessed") or s["value"]
     county = COUNTIES[s["county"]]
@@ -363,7 +378,7 @@ def _sales_comps(c, s, pid, level):
     if level in (0, 2, 3) and s.get("cls"):  # the wider area only counts homes of the same style
         sql.append("cls=?")
         args.append(s["cls"])
-    return [dict(r) for r in c.execute("select * from homes where " + " and ".join(sql), args)]
+    return [home_row(r) for r in c.execute("select * from homes where " + " and ".join(sql), args)]
 
 
 def _months(d1, d2):

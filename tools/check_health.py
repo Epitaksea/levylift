@@ -1,4 +1,4 @@
-"""After the homepage packet showcase.
+"""After the free check page packet section, the Street View photo and NW capitals.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -12,11 +12,11 @@ def get(p):
 
 
 checks = [
+    ("/start", "Everything in your $79 packet", "free check page packet section"),
     ("/", "Everything in your $79 packet", "homepage packet section"),
-    ("/static/sample/form.pdf", "%PDF", "sample form PDF"),
-    ("/static/sample/evidence.jpg", "JFIF", "sample page image"),
-    ("/static/app.js", "inside-stage", "animation script"),
-    ("/static/style.css", "inside-stage", "animation styles"),
+    ("/home/fairfield-oh-0090187200", "Coonpath Rd NW", "NW capitals on result page"),
+    ("/home/fairfield-oh-0090187200", "house-photo", "photo tag present (key set in Render)"),
+    ("/static/style.css", "house-photo", "photo styles"),
     ("/home/cuyahoga-oh-30317054", "You could save", "Ohio strong result still renders"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
@@ -30,4 +30,28 @@ for p, want, name in checks:
     except Exception as e:
         lines.append(f"{name}: {type(e).__name__} {e}")
     print(lines[-1], flush=True)
+# Fetch the photo the way a visitor's browser would (with a levylift.com referrer). The key is never printed.
+import html as H, re
+try:
+    _, h, _ = get("/home/fairfield-oh-0090187200")
+    m = re.search(r'class="house-photo"><img src="([^"]+)"', h)
+    if not m:
+        lines.append("street view: no photo tag")
+    else:
+        req = urllib.request.Request(H.unescape(m.group(1)), headers={"Referer": "https://levylift.com/home/fairfield-oh-0090187200"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                body = r.read()
+                lines.append(f"street view: {r.status} {r.headers.get('Content-Type')} {len(body)} bytes")
+        except urllib.error.HTTPError as e:
+            lines.append(f"street view: HTTP {e.code} {e.read()[:300].decode(errors='ignore')}")
+        req = urllib.request.Request(H.unescape(m.group(1)), headers={"Referer": "https://example.com/"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                lines.append(f"street view from another site: {r.status} (key is NOT referrer-restricted)")
+        except urllib.error.HTTPError as e:
+            lines.append(f"street view from another site: HTTP {e.code} (blocked, good)")
+except Exception as e:
+    lines.append(f"street view: {type(e).__name__} {e}")
+print(lines[-1], flush=True)
 open("probe/health.txt", "w").write("\n".join(lines) + "\n")
