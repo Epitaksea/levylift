@@ -75,7 +75,6 @@ def arcsearch(county):
                 say(f"  ** {it.get('title')} | {it.get('owner')} | {lu}\n     sale {s[:6]} size {z[:6]} | {len(names)} fields")
 
 
-tryit("clermont", lambda: service("https://maps.clermontcountyohio.gov/server/rest/services/WMAS/Parcels/MapServer", maxl=3))
 def page(name, u, pat=r"cama|zip|csv|xls|txt|download|extract|data"):
     html, url = get(u, raw=True, timeout=60)
     html = html.decode("utf-8", "replace")
@@ -83,11 +82,14 @@ def page(name, u, pat=r"cama|zip|csv|xls|txt|download|extract|data"):
     for href, txt in re.findall(r'href="([^"]+)"[^>]*>([^<]{0,90})', html):
         if re.search(pat, href + txt, re.I):
             say(f"  {txt.strip()[:70]} -> {href[:200]}")
-    if "ftp" in name:
-        say(re.sub(r"<[^>]+>", " ", html)[:3000])
-tryit("richland forms", lambda: page("richland forms", "https://richlandcountyoh.gov/FormsandDocuments", r"cama"))
-tryit("miami ftp", lambda: page("miami ftp", "https://ftp.miamicountyohio.gov/GIS/", r"xxxx"))
-for u in ("https://www.medinacountyauditor.org/download-data.htm", "https://medinacountyauditor.org/download-data.htm"):
-    tryit(u, lambda u=u: page("medina", u, r"zip"))
-tryit("logan", lambda: page("logan", "https://realestate.logancountyohio.gov/additional-links-cama-and-tax-files", r"xml|xls|zip"))
+    say(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))[:1500])
+tryit("richland", lambda: page("richland cama", "https://www.richlandcountyoh.gov/departments/auditor/camadata", r"zip|csv|xls|txt|mdb|download|ftp"))
+def peekzip(u, n=6):
+    b, url = get(u, raw=True, timeout=600)
+    z = zipfile.ZipFile(io.BytesIO(b))
+    say(f"== {u} {len(b):,}:", [(i.filename, i.file_size, i.date_time[:3]) for i in z.infolist()][:30])
+    for i in z.infolist()[:n]:
+        with z.open(i) as fh:
+            say(f"  -- {i.filename}:", fh.read(700).decode("latin-1").replace("\r", "")[:600])
+tryit("logan gis", lambda: peekzip("https://realestate.logancountyohio.gov/api/Document/GISExtract.zip"))
 out.close()
