@@ -505,3 +505,10 @@ footer a { color: #D4DFDB; }
 .rep-dollar { font-weight: 600; }
 .rep-row input { flex: 1 1 120px; min-width: 0; width: 120px; padding: 10px 12px; font: inherit; border: 1px solid #c9d2ce; border-radius: 8px; }
 .rep-q .fine { display: block; margin-top: 6px; }
+
+.record-link { margin: 14px 0 0; font-size: 15px; }
+.record-link a { color: inherit; }
+.record-below { margin-top: 24px; }
+.means { background: var(--paper); border-radius: 10px; padding: 14px 16px; margin: 4px 0 18px; }
+.means p { margin: 0 0 8px; }
+.means p:last-child { margin: 0; }

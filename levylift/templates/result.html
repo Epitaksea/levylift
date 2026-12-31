@@ -25,14 +25,7 @@
     </p>
     {% endif %}
     {% if not a.fix and a.status != 'unavailable' and not (tw and tw.status == 'closed') %}
-    <div class="record-check">
-      <p class="record-q"><b>First: is the county's record of your home right?</b></p>
-      <p class="fine">The county has your home at <b>{{ '{:,.0f}'.format(s.sqft) }} sq ft</b> of finished living space (not counting a basement or garage){% if s.year %}, built in {{ '%.0f'|format(s.year) }}{% endif %}. If your home is smaller than that, your value is probably too high, and a wrong size is one of the easiest things to fix on appeal. If it's right, skip this.</p>
-      <form method="get" action="{{ url_for('result', pid=s.id) }}" class="record-form">
-        <label>Actual living area (sq ft)<input name="sqft" inputmode="numeric" placeholder="{{ '{:,.0f}'.format(s.sqft) }}" required></label>
-        <button class="btn secondary" type="submit">Re-check with my size</button>
-      </form>
-    </div>
+    <p class="record-link"><a href="#record">Is the county's size for your home right? Check it below.</a></p>
     {% endif %}
     {% if a.size_fix == 'smaller' %}
     <p class="fixed-note"><b>You entered {{ '{:,.0f}'.format(s.sqft) }} sq ft, {{ '{:,.0f}'.format(s.record.sqft - s.sqft) }} less than the county's record.</b> If you can show it with a floor plan, an appraisal, an old listing or your own measurements, that's a strong reason to appeal on its own. The check below uses your size, and your packet would say so and list what to attach.</p>
@@ -126,7 +119,12 @@
   {% elif a.status == 'borderline' %}
     <div class="verdict">
       <div class="panel">
+        <span class="status warn">Possible case: a little above recent sales</span>
         <p class="lead-strong">Your value is {{ (a.pct * 100)|round|int }}% higher than what similar homes sold for.</p>
+        <div class="means">
+          <p><b>What this means:</b> the sales point to a lower value, about {{ a.target|usd }}, but the gap is small. Boards are less likely to lower a value over a small gap than a big one, so this is a closer call than a strong case.</p>
+          <p><b>It's worth filing if</b> your home needs repairs, is more dated than the homes that sold, or the county has its size or features wrong. Each of those adds to your case. If none of them fit, the most you'd likely save is about {{ a.high|usd }} a year{% if tier %}, against ${{ C.PRICE }} for the packet{% endif %}.</p>
+        </div>
         {% include "_condition_q.html" %}
         {% if svg %}{{ svg|safe }}{% endif %}
         <div class="mini-stats">
@@ -138,7 +136,7 @@
         <table class="comp-list">
           <thead><tr><th>Address</th><th>Sq ft</th><th>Built</th><th>Sold</th><th>Price</th></tr></thead>
           <tbody>
-          {% for r in a.comps[:8] %}<tr><td>{{ r.address }}</td><td>{{ '{:,.0f}'.format(r.sqft) }}</td><td>{{ '%.0f'|format(r.year) }}</td><td>{{ r.sale_date|niceday }}</td><td>{{ r.sale_price|usd }}</td></tr>{% endfor %}
+          {% for r in a.comps %}<tr><td>{{ r.address }}</td><td>{{ '{:,.0f}'.format(r.sqft) }}</td><td>{{ '%.0f'|format(r.year) }}</td><td>{{ r.sale_date|niceday }}</td><td>{{ r.sale_price|usd }}</td></tr>{% endfor %}
           </tbody>
         </table>
         <p class="fine">Estimated savings if you won the full amount: up to {{ a.high|usd }} a year.</p>
@@ -266,6 +264,16 @@
     </div>
     {% if tier %}<div class="panel slim remind-panel">{% include "_remind.html" %}</div>{% endif %}
   {% endif %}
+    {% if not a.fix and a.status != 'unavailable' and not (tw and tw.status == 'closed') %}
+    <div class="panel slim record-check record-below" id="record">
+      <p class="record-q"><b>Is the county's record of your home right?</b></p>
+      <p class="fine">The county has your home at <b>{{ '{:,.0f}'.format(s.sqft) }} sq ft</b> of finished living space (not counting a basement or garage){% if s.year %}, built in {{ '%.0f'|format(s.year) }}{% endif %}. If your home is smaller than that, your value is probably too high, and a wrong size is one of the easiest things to fix on appeal. If it's right, skip this.</p>
+      <form method="get" action="{{ url_for('result', pid=s.id) }}" class="record-form">
+        <label>Actual living area (sq ft)<input name="sqft" inputmode="numeric" placeholder="{{ '{:,.0f}'.format(s.sqft) }}" required></label>
+        <button class="btn secondary" type="submit">Re-check with my size</button>
+      </form>
+    </div>
+    {% endif %}
   </div>
 </section>
 {% endblock %}
