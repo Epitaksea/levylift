@@ -99,29 +99,22 @@ def peek(h, path):
                     say("   ", e)
     else:
         say("   ", b[:300])
-def links(u):
-    html, url = get(u, raw=True, timeout=60)
+def logan():
+    import openpyxl
+    b, u = get("https://realestate.logancountyohio.gov/api/Document/GISExtract.zip", raw=True, timeout=600)
+    z = zipfile.ZipFile(io.BytesIO(b))
+    wb = openpyxl.load_workbook(io.BytesIO(z.read("Parcel GIS.xlsx")), read_only=True)
+    ws = wb.active
+    for k, row in enumerate(ws.iter_rows(values_only=True)):
+        say("  ", row[:80])
+        if k >= 3: break
+    say("   rows:", ws.max_row)
+tryit("logan", logan)
+def ottawa():
+    html, url = get("https://ottawaoh-auditor.schneidergis.com/site-links/gis-data-downloads/", raw=True, timeout=60)
     html = html.decode("utf-8", "replace")
-    found = sorted(set(re.findall(r'href="([^"]*(?:api/Document|additional|cama|download)[^"]*)"', html, re.I)))
-    say(f"== {url} {len(html)}: {found[:30]}")
-    return found
-for h in ["realestate.warrencountyauditor.org", "realestate.montgomerycountyauditor.org", "realestate.eriecountyauditor.org",
-          "hancockcountyauditor.org", "realestate.co.logan.oh.us"]:
-    def go(h=h):
-        found = links(f"https://{h}/")
-        for f in found:
-            if "api/Document" not in f and not f.startswith("http"):
-                try:
-                    links(f"https://{h}{f if f.startswith('/') else '/' + f}")
-                except Exception as e:
-                    say("  ", f, e)
-        for doc in ("PublicRecordsExcel.zip", "PublicRecordsXML.zip", "GISExtract.zip", "PublicRecordsExtract.zip"):
-            try:
-                req = urllib.request.Request(f"https://{h}/api/Document/{doc}", headers=UA)
-                with urllib.request.urlopen(req, timeout=300) as r:
-                    b = r.read(4); n = r.headers.get("Content-Length")
-                say(f"   {doc}: starts {b!r} length {n}")
-            except Exception as e:
-                say(f"   {doc}: {e}")
-    tryit(h, go)
+    say("== ottawa", [(t.strip(), h) for h, t in re.findall(r'href="([^"]+)"[^>]*>([^<]{0,60})', html) if "CAMA" in t or "cama" in h.lower()][-6:])
+tryit("ottawa", ottawa)
+tryit("lake assess", lambda: service("https://gis.lakecountyohio.gov/arcgis/rest/services/Auditor/Auditor_AssessmentParcels/MapServer", maxl=2))
+tryit("lake share", lambda: layer("https://gis.lakecountyohio.gov/arcgis/rest/services/Sharing/LCGIS_SHARE_2023/FeatureServer/0"))
 out.close()
