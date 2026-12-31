@@ -516,3 +516,16 @@ footer a { color: #D4DFDB; }
 .sample-link { text-align: center; margin: 10px 0 4px; font-weight: 600; }
 .why-price { font-size: 14px; background: var(--paper); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
 .warn-line { border-left: 3px solid var(--you-ink); padding-left: 12px; }
+
+/* Result page: a slim top band, so the verdict and the packet show on the first screen. */
+.result-band { padding: 16px 0 20px; }
+.result-band h1 { font-size: clamp(24px, 3vw, 32px); margin: 6px 0 8px; }
+.result-band .stats { display: flex; flex-wrap: wrap; gap: 2px 20px; background: none; border-radius: 0; overflow: visible; max-width: none; }
+.result-band .stats div { background: none; padding: 0; display: flex; align-items: baseline; gap: 6px; }
+.result-band .stats span { display: inline; font-size: 13px; }
+.result-band .stats b { font-size: 16px; }
+.result-band .record-link { display: inline-block; margin: 10px 20px 0 0; font-size: 14px; }
+.result-band .fix-form { display: inline-block; margin-top: 10px; }
+.result-band .fix-form[open] { display: block; }
+.result-body { padding-top: 24px; }
+.result-band .fix-form .btn.secondary { background: #fff; color: var(--ink); border-color: #fff; }
