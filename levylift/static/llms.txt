@@ -23,28 +23,36 @@ Key facts:
 
 ## Coverage
 
-- [Ohio](https://levylift.com/ohio): Cuyahoga, Delaware, Fairfield, Franklin, Greene, Hamilton, Lorain, Stark and Summit counties
+- [Ohio](https://levylift.com/ohio): Clermont, Cuyahoga, Delaware, Fairfield, Franklin, Greene, Hamilton, Licking, Logan, Lorain, Stark, Summit, Union and Wayne counties
 - [Illinois](https://levylift.com/illinois): Cook County (single-family homes)
 - [Maryland](https://levylift.com/maryland): 20 counties and Baltimore City (single-family homes and town houses reassessed for 2027)
 - [Texas](https://levylift.com/texas): Collin, Dallas, Harris, Tarrant and Travis counties
 
 ## Ohio county guides
 
+- [Clermont County](https://levylift.com/clermont-county-ohio)
 - [Cuyahoga County](https://levylift.com/cuyahoga-county-ohio)
 - [Delaware County](https://levylift.com/delaware-county-ohio)
 - [Fairfield County](https://levylift.com/fairfield-county-ohio)
 - [Franklin County](https://levylift.com/franklin-county-ohio)
 - [Greene County](https://levylift.com/greene-county-ohio)
 - [Hamilton County](https://levylift.com/hamilton-county-ohio)
+- [Licking County](https://levylift.com/licking-county-ohio)
+- [Logan County](https://levylift.com/logan-county-ohio)
 - [Lorain County](https://levylift.com/lorain-county-ohio)
 - [Stark County](https://levylift.com/stark-county-ohio)
 - [Summit County](https://levylift.com/summit-county-ohio)
+- [Union County](https://levylift.com/union-county-ohio)
+- [Wayne County](https://levylift.com/wayne-county-ohio)
 
 ## Why did my value go up? (2026 reappraisals and updates)
 
 - [Summit County](https://levylift.com/summit-county-ohio/why-did-my-value-go-up)
 - [Franklin County](https://levylift.com/franklin-county-ohio/why-did-my-value-go-up)
 - [Hamilton County](https://levylift.com/hamilton-county-ohio/why-did-my-value-go-up)
+- [Clermont County](https://levylift.com/clermont-county-ohio/why-did-my-value-go-up)
+- [Licking County](https://levylift.com/licking-county-ohio/why-did-my-value-go-up)
+- [Wayne County](https://levylift.com/wayne-county-ohio/why-did-my-value-go-up)
 - [Greene County](https://levylift.com/greene-county-ohio/why-did-my-value-go-up)
 
 ## Ohio guides

@@ -1,4 +1,4 @@
-"""After the Maryland launch.
+"""After adding five Ohio counties.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -13,15 +13,17 @@ def get(p):
 
 checks = [
     ("/home/cuyahoga-oh-30317054", "You could save", "Ohio strong result still renders"),
-    ("/home/franklin-oh-273-000080-00", "living area", "Franklin result page renders"),
-    ("/maryland", "How to appeal your new Maryland assessment", "Maryland state page"),
-    ("/montgomery-county-maryland", "45 days of the date on your notice", "Montgomery guide"),
-    ("/baltimore-city-maryland", "Baltimore City", "Baltimore City guide"),
-    ("/home/anne-arundel-md-020100007167500", "Enter your new value", "MD stale result asks for the new value"),
-    ("/home/anne-arundel-md-020171190084134?value=1396872", "over 3 years", "MD result with a new value shows 3-year savings"),
-    ("/home/anne-arundel-md-020266408920800", "Not your reassessment year", "MD home outside Group 3"),
-    ("/check?q=5257+Ferry+Branch+Ln%2C+Lothian%2C+MD", "Ferry Branch", "MD address search"),
-    ("/sitemap.xml", "montgomery-county-maryland", "sitemap lists Maryland"),
+    ("/home/anne-arundel-md-020171190084134?value=1396872", "over 3 years", "Maryland result still renders"),
+    ("/licking-county-ohio", "Licking County Board of Revision", "Licking guide"),
+    ("/wayne-county-ohio", "Wayne County Board of Revision", "Wayne guide"),
+    ("/clermont-county-ohio", "BORappeals@clermontcountyohio.gov", "Clermont guide"),
+    ("/union-county-ohio", "Union County Board of Revision", "Union guide"),
+    ("/logan-county-ohio", "Logan County Board of Revision", "Logan guide"),
+    ("/home/licking-oh-054-222210-00.000", "living area", "Licking result"),
+    ("/home/clermont-oh-184631A061.", "living area", "Clermont result"),
+    ("/home/union-oh-1700230031310", "living area", "Union result"),
+    ("/home/logan-oh-12-109-00-00-036-001", "living area", "Logan result"),
+    ("/ohio", "Wayne County", "Ohio state page lists the new counties"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
 for p, want, name in checks:
