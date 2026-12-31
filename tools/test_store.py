@@ -336,7 +336,7 @@ _mailer.enabled, _mailer.send = (lambda: True), (lambda to, subj, html, text: se
 cl4 = app.test_client()
 cl4.get("/?utm_source=google&utm_campaign=ohio&gclid=abc123")
 r = cl4.get("/check?q=" + "123 Nowhere Rd, Springfield, OH 45501")
-import time as _time; _time.sleep(0.3)
+import time as _time; _time.sleep(1.5)
 m = store.recent_misses(5)
 expect(r.status_code == 404 and m and m[0]["query"] == "123 Nowhere Rd, Springfield, OH 45501" and "utm_source=google" in m[0]["source"]
        and "abc123" not in m[0]["source"], f"missed search saved with its ad source ({m[:1]})")

@@ -182,7 +182,11 @@
         <p class="lead-strong">Does your home need big repairs? That can still lower your taxes.</p>
         <p class="lead-sub">Recent sales say your value is about right for a home in typical condition. The county doesn't know if yours needs a new roof, has water in the basement, foundation cracks or a failing furnace. Answer below and we'll tell you whether that's worth {{ 'an appeal' if st.code == 'IL' else 'filing' }}.</p>
         {% endif %}
-        <p class="lead-sub"><b>Your ${{ C.PRICE }} is risk-free: if your repairs don't add up to a case, the packet tells you not to file and you get your money back.</b></p>
+        {% if offer and offer.base > s.value * 1.05 %}
+        <p class="lead-sub warn-line"><b>Careful: the refund covers your ${{ C.PRICE }}, not your value.</b> With sales this far above yours, a board could raise your value instead of lowering it. Only file if your repairs are big and you can prove them with photos and written quotes.</p>
+        {% else %}
+        <p class="lead-sub"><b>If your repairs don't add up to a case, the packet tells you not to file and you get your ${{ C.PRICE }} back.</b></p>
+        {% endif %}
         {% include "_condition_q.html" %}
         {% if svg %}{{ svg|safe }}{% endif %}
         <p class="fine">Recent sales of similar homes near you.</p>
