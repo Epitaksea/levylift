@@ -12,8 +12,8 @@ def get(p):
 
 
 checks = [
-    ("/home/cuyahoga-oh-67332021", "What this means", "possible case explained"),
-    ("/home/cuyahoga-oh-67332021", "Check it below", "size check moved below"),
+    ("/home/cuyahoga-oh-30317054", "Pay only if it works", "buy box refund line"),
+    ("/home/cuyahoga-oh-20413009", "the refund covers your", "fair-home warning"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
 for p, want, name in checks:
