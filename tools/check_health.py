@@ -3,7 +3,7 @@ Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
 lines = []
-time.sleep(600)  # let the new deploy go live first
+time.sleep(5)  # re-check only
 
 
 def get(p):
