@@ -1,9 +1,9 @@
-"""After the free check page packet section, the Street View photo and NW capitals.
+"""After real packet pages in the buy box (plus the photo and NW capitals).
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
 lines = []
-time.sleep(5)  # site already deployed; re-checking the key restriction
+time.sleep(600)  # let the new deploy go live first
 
 
 def get(p):
@@ -16,7 +16,11 @@ checks = [
     ("/", "Everything in your $79 packet", "homepage packet section"),
     ("/home/fairfield-oh-0090187200", "Coonpath Rd NW", "NW capitals on result page"),
     ("/home/fairfield-oh-0090187200", "house-photo", "photo tag present (key set in Render)"),
-    ("/static/style.css", "house-photo", "photo styles"),
+    ("/static/style.css", "buy-pages", "buy box page styles"),
+    ("/home/fairfield-oh-0090187200", "buy-pages", "real pages in Ohio buy box"),
+    ("/static/sample/evidence-sm.jpg", "JFIF", "small evidence page image"),
+    ("/static/sample/form-sm.jpg", "JFIF", "small form page image"),
+    ("/static/sample/guide-sm.jpg", "JFIF", "small guide page image"),
     ("/home/cuyahoga-oh-30317054", "You could save", "Ohio strong result still renders"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
