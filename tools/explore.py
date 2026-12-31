@@ -75,48 +75,20 @@ def arcsearch(county):
                 say(f"  ** {it.get('title')} | {it.get('owner')} | {lu}\n     sale {s[:6]} size {z[:6]} | {len(names)} fields")
 
 
-for county in ["Warren", "Licking", "Mahoning", "Portage", "Medina", "Clermont", "Wood", "Richland", "Lake", "Trumbull",
-               "Wayne", "Miami", "Geauga", "Butler", "Montgomery", "Lucas", "Allen", "Columbiana", "Erie", "Union"]:
-    say(f"\n=== {county}")
-    tryit("arcsearch", lambda c=county: arcsearch(c))
-
-say("\n=== Licking service")
-tryit("licking", lambda: service("https://apps.lickingcounty.gov/arcgis/rest/services/Reval/Reval23Review/MapServer"))
-tryit("licking root", lambda: say(json.dumps(get("https://apps.lickingcounty.gov/arcgis/rest/services?f=json"))[:2000]))
-
-
-def medina():
-    for f in ("MedinaGovernmaxExtract.zip", "MedinaGovernmaxTransfer.zip", "MedinaGovernmaxCAMA.zip"):
-        b, u = get("https://medinacountyauditor.org/" + f, raw=True, timeout=600)
-        z = zipfile.ZipFile(io.BytesIO(b))
-        say(f"== medina {f} {len(b):,}:", [(i.filename, i.file_size, i.date_time[:3]) for i in z.infolist()])
-        for i in z.infolist()[:8]:
-            with z.open(i) as fh:
-                head = fh.read(900).decode("latin-1")
-            say(f"  -- {i.filename}:", head.replace("\r", "")[:800])
-tryit("medina", medina)
-
-
-def clermont():
-    j = get("https://api.us.socrata.com/api/catalog/v1?" + urllib.parse.urlencode({"domains": "opendata.clermontauditor.org", "limit": 400}))
-    say("== clermont catalog:", j.get("resultSetSize"))
-    for r in j.get("results", []):
-        res = r["resource"]
-        say(f"  {res['id']} | {res['name']} | updated {res.get('data_updated_at')} | cols: {', '.join(res.get('columns_field_name', []))[:600]}")
-tryit("clermont", clermont)
-
-for name, u in [("portage ddti", "https://portageoh-auditor.ddti.net/site-links/realpropertydownloads/"),
-                ("erie ddti", "https://erieoh-auditor.ddti.net/site-links/realpropertydownloads/"),
-                ("mahoning", "https://auditor.mahoningcountyoh.gov/"),
-                ("warren", "https://auditor.warrencountyohio.gov/"),
-                ("wood", "https://auditor.co.wood.oh.us/"),
-                ("richland", "https://richlandcountyauditor.org/")]:
-    def go(u=u, name=name):
-        html, url = get(u, raw=True, timeout=60)
-        html = html.decode("utf-8", "replace")
-        say(f"== {name} {url} {len(html)}")
-        for href, txt in re.findall(r'href="([^"]+)"[^>]*>([^<]{0,80})', html):
-            if re.search(r"zip|csv|xls|txt|download|extract|data|gis|sales", href + txt, re.I):
-                say(f"  {txt.strip()[:60]} -> {href[:200]}")
-    tryit(name, go)
+for name, url in [("licking", "https://gis.lickingcounty.gov/server/rest/services/Auditor/Parcels/FeatureServer/0"),
+                  ("trumbull sales", "https://webgis.co.trumbull.oh.us/gisserver/rest/services/Maps/Sales/MapServer/0"),
+                  ("wayne parcel data", "https://services6.arcgis.com/WiOy9S7NUTWyXUe4/arcgis/rest/services/Parcel_Data/FeatureServer/0"),
+                  ("wayne ag (full)", "https://services6.arcgis.com/WiOy9S7NUTWyXUe4/arcgis/rest/services/Ag_Security_Areas_Wayne_County_Ohio/FeatureServer/0"),
+                  ("erie parcels", "https://arcgis.eriecounty.oh.gov/arcgisdev/rest/services/WMAS/Parcels/MapServer/0"),
+                  ("union sales", "https://www7.co.union.oh.us/unioncountyohio/rest/services/SaleInfoWebMecanterAdvance/MapServer/0"),
+                  ("union parcel", "https://www7.co.union.oh.us/unioncountyohio/rest/services/parcel/MapServer/0")]:
+    say(f"\n=== {name}")
+    tryit(name, lambda u=url: layer(u, n=2))
+for name, url in [("trumbull sales svc", "https://webgis.co.trumbull.oh.us/gisserver/rest/services/Maps/Sales/MapServer"),
+                  ("trumbull root", "https://webgis.co.trumbull.oh.us/gisserver/rest/services/Maps"),
+                  ("wayne org", "https://services6.arcgis.com/WiOy9S7NUTWyXUe4/arcgis/rest/services"),
+                  ("erie root", "https://arcgis.eriecounty.oh.gov/arcgisdev/rest/services/WMAS"),
+                  ("licking root", "https://gis.lickingcounty.gov/server/rest/services/Auditor"),
+                  ("union root", "https://www7.co.union.oh.us/unioncountyohio/rest/services")]:
+    tryit(name, lambda u=url, n=name: say(f"== {n}:", json.dumps({k: v for k, v in get(u + "?f=json").items() if k in ("services", "layers", "folders")})[:2500]))
 out.close()
