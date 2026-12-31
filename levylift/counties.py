@@ -342,12 +342,62 @@ def load_pacs(county):
                                 ",".join(sorted(set(exempt))), ",".join(f["entities"].split())))
 
 
+# Williamson (WCAD): the district's own open data portal (Socrata). Certified values, building characteristics
+# (living area, year built, state code) and exemptions are separate datasets keyed by property id.
+WCAD = "data.wcad.org"
+WCAD_SETS = {"property": "ai3c-c9pf", "chars": "cvyp-ab5t", "exemptions": "nbn7-h4pp"}
+
+
+def load_williamson():
+    print("  reading building characteristics")
+    chars = {}
+    for r in data.soql_rows(WCAD, WCAD_SETS["chars"], {
+            "$select": "propertyid,sqftcur,actyrbuilt,fsptb,segclass", "$where": "starts_with(fsptb, 'A1')",
+            "$order": "propertyid"}):
+        sqft = data.num(r.get("sqftcur"))
+        if sqft and sqft > chars.get(r["propertyid"], (0,))[0]:
+            chars[r["propertyid"]] = (sqft, data.num(r.get("actyrbuilt")), (r.get("segclass") or "").strip())
+    print(f"  {len(chars):,} single-family homes with a living area")
+    print("  reading exemptions")
+    ex = collections.defaultdict(set)
+    for r in data.soql_rows(WCAD, WCAD_SETS["exemptions"], {
+            "$select": "propertyid,exemptiontypedescription", "$where": "exemptionstatuscode = 'A'", "$order": "propertyid"}):
+        d = (r.get("exemptiontypedescription") or "").upper()
+        vet = "VET" in d
+        for code, hit in (("HS", "HOMESTEAD" in d and not vet), ("OV65", "65" in d), ("DP", "DISAB" in d and not vet),
+                          ("DVHS", vet and ("100" in d or "TOTAL" in d))):
+            if hit:
+                ex[r["propertyid"]].add(code)
+    print("  reading certified values")
+    with data.CountyWriter("williamson") as w:
+        for r in data.soql_rows(WCAD, WCAD_SETS["property"], {
+                "$select": "propertyid,streetnumber,streetdirectional,streetname,streetsuffix,streetsuffixdirectional,"
+                           "unitnumber,city,neighborhoodcode,totalpropmktvalue,totalassessedvalue,taxingunitlist,acres",
+                "$where": "propertystatuscode = 'A'", "$order": "propertyid"}):
+            c = chars.get(r["propertyid"])
+            if not c:
+                continue
+            addr = " ".join(x.strip() for x in (r.get("streetnumber"), r.get("streetdirectional"), r.get("streetname"),
+                                                 r.get("streetsuffix"), r.get("streetsuffixdirectional")) if x and x.strip())
+            if r.get("unitnumber"):
+                addr += f" Unit {r['unitnumber'].strip()}"
+            if not street_ok(addr):
+                w.add(None)
+                continue
+            codes = ex.get(r["propertyid"], set())
+            w.add(data.home_row(r["propertyid"], addr, r.get("city"), r.get("neighborhoodcode"), c[0], c[1],
+                                data.num(r.get("totalpropmktvalue")), c[2], 0, data.num(r.get("acres")) * 43560,
+                                data.num(r.get("totalassessedvalue")), 1 if "HS" in codes else 0,
+                                ",".join(sorted(codes)), ",".join((r.get("taxingunitlist") or "").split(","))))
+
+
 LOADERS = {
     "collin": lambda: data.fetch("collin"),
     "harris": load_harris,
     "dallas": load_dallas,
     "travis": lambda: load_pacs("travis"),
     "tarrant": lambda: load_pacs("tarrant"),
+    "williamson": load_williamson,
 }
 
 from counties_ohio import LOADERS as OHIO_LOADERS  # noqa: E402
