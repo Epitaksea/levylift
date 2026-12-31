@@ -32,6 +32,9 @@ for k, pdf in docs.items():
     pages[k] = len(PdfReader(BytesIO(pdf)).pages)
     subprocess.run(["pdftoppm", "-jpeg", "-jpegopt", "quality=80", "-scale-to-x", "600", "-scale-to-y", "-1", "-f", "1",
                     "-l", "1", "-singlefile", f"static/sample/{k}.pdf", f"static/sample/{k}"], check=True)
+    # Small copy for the buy box.
+    subprocess.run(["pdftoppm", "-jpeg", "-jpegopt", "quality=82", "-scale-to-x", "200", "-scale-to-y", "-1", "-f", "1",
+                    "-l", "1", "-singlefile", f"static/sample/{k}.pdf", f"static/sample/{k}-sm"], check=True)
 w = PdfWriter()
 for k in ("form", "evidence", "guide", "condition"):
     w.append(PdfReader(BytesIO(docs[k])))

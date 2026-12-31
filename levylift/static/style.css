@@ -250,6 +250,15 @@ label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 8px; }
 .buy { border: 2px solid var(--ink); }
 .buy-head { display: flex; gap: 18px; align-items: center; margin-bottom: 6px; }
 .buy-head .packet-thumb { width: 92px; flex: none; transform: rotate(-4deg); }
+.buy-pages { position: relative; display: block; flex: none; width: 104px; height: 124px; }
+.buy-pages img { position: absolute; left: 0; top: 4px; width: 84px; height: auto; background: #fff; border: 1px solid #D3DCDA;
+  border-radius: 3px; box-shadow: 0 3px 10px rgba(15, 34, 48, .16); transition: transform .25s ease; }
+.buy-pages img:nth-child(1) { transform: translate(18px, 4px) rotate(9deg); }
+.buy-pages img:nth-child(2) { transform: translate(9px, 2px) rotate(3deg); }
+.buy-pages img:nth-child(3) { transform: rotate(-4deg); }
+.buy-pages:hover img:nth-child(1) { transform: translate(24px, 2px) rotate(13deg); }
+.buy-pages:hover img:nth-child(3) { transform: translate(-4px, 0) rotate(-7deg); }
+@media (prefers-reduced-motion: reduce) { .buy-pages img { transition: none; } }
 .buy-head h2 { margin: 0 0 4px; font-size: 21px; }
 .buy-head .price { font-size: 46px; }
 .buy-head .fine { margin: 2px 0 0; }
