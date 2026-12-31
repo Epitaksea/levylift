@@ -2,11 +2,7 @@
 {% from "_art.html" import packet_thumb %}
 <aside class="panel buy" id="sales-buy" aria-labelledby="buy-title">
   <div class="buy-head">
-    {% if st.code == 'OH' %}
-    <a class="buy-pages" href="/static/sample-packet.pdf" title="See a sample packet (PDF)" aria-label="See a sample packet (PDF)">
-      <img src="/static/sample/guide-sm.jpg" alt="" width="84" height="109"><img src="/static/sample/form-sm.jpg" alt="" width="84" height="109"><img src="/static/sample/evidence-sm.jpg" alt="" width="84" height="109">
-    </a>
-    {% else %}{{ packet_thumb() }}{% endif %}
+    {% include "_buy_pages.html" %}
     <div>
       {% if tier == 'strong' %}<span class="tier strong">Best odds: the sales back you up</span>{% endif %}
       <h2 id="buy-title">Your evidence packet</h2>
