@@ -173,7 +173,7 @@ cl2 = app.test_client()
 flagged = next(r["id"] for r in c.execute("select id from homes limit 3000") if engine.analyze(r["id"])["status"] == "flag")
 h = cl2.get(f"/home/{flagged}").data.decode()
 fa = engine.analyze(flagged)
-expect(f"${fa['low']:,.0f}" in h and "Get my packet" in h and "Show my savings" not in h,
+expect(f"${fa['low']:,.0f}" in h and "Get my appeal packet &middot;" in h and "Show my savings" not in h,
        "free check shows the full result right away: no email wall")
 expect(("Email me my report" in h and "Remind me before the" in h) if fa["state"]["code"] == "OH" else "Keep me posted" in h,
        "the email box offers the report and a deadline reminder (Ohio) or value alerts")
@@ -229,7 +229,7 @@ h = app.test_client().get(f"/home/{fl_id}").data.decode()
 expect("Enter your 2026 value" in h and "2025 market value" in h and "Get my" not in h,
        f"stale county: asks for the 2026 value, no buy box ({'Enter your 2026 value' in h}, {'2025 market value' in h}, {'Get my' in h})")
 h = app.test_client().get(f"/home/{fl_id}?value=345000").data.decode()
-expect("Enter your 2026 value" not in h and "Get my packet" in h, "stale county: buy box once the 2026 value is entered")
+expect("Enter your 2026 value" not in h and "Get my appeal packet &middot;" in h, "stale county: buy box once the 2026 value is entered")
 expect(app.test_client().post(f"/checkout/{fl_id}").status_code == 404, "stale county: no checkout on last year's value")
 _C.COUNTIES["franklin-oh"]["bulk_year"] = 2026  # the rest of these tests use current values
 st_ = {k: engine.analyze(k)["status"] for k in (ok_id, far_id, bd_id, fl_id)}
@@ -248,7 +248,7 @@ expect("Get my appeal packet &middot;" in h, "everyone can buy: a fair home gets
 h = cl3.get(f"/home/{far_id}?cond=dated&probs=1").data.decode()
 expect("Get my appeal packet &middot;" in h and "more than your county value" in h, "sales well above: can buy, with the numbers shown")
 h = cl3.get(f"/home/{bd_id}").data.decode()
-expect("Possible case: a little above" in h and "What this means" in h and "Get my packet" in h, "borderline: the sales packet, with its verdict explained")
+expect("Possible case: a little above" in h and "What this means" in h and "Get my appeal packet &middot;" in h, "borderline: the sales packet, with its verdict explained")
 h = cl3.get(f"/home/{fl_id}").data.decode()
 expect("Best odds" in h and "lower your value at all" in h, "flagged: best odds, refund if denied")
 expect(cl3.post(f"/checkout/{far_id}").status_code == 404, "no sales packet where the sales say fair")
