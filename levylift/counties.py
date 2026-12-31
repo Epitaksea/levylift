@@ -415,10 +415,19 @@ def load_fort_bend():
     z = fetch_zip("fort-bend", url)
 
     def table(word):
-        name = next(n for n in z.namelist() if word in n and n.endswith(".zip"))
-        inner = zipfile.ZipFile(io.BytesIO(z.read(name)))
-        f = io.TextIOWrapper(inner.open(inner.namelist()[0]), encoding="utf-8-sig", errors="replace", newline="")
-        return csv.DictReader(f)
+        # Member names vary month to month ("Land Data Export-November.zip", "December-2026-Land-Data.zip", or a
+        # bare .txt), so match on the letters only.
+        key = re.sub(r"[^a-z]", "", word.lower())
+        names = [n for n in z.namelist() if key in re.sub(r"[^a-z]", "", n.lower()) and not n.endswith("/")]
+        if not names:
+            raise KeyError(f"no {word} table in {z.namelist()}")
+        name = names[0]
+        if name.lower().endswith(".zip"):
+            inner = zipfile.ZipFile(io.BytesIO(z.read(name)))
+            raw = inner.open(inner.namelist()[0])
+        else:
+            raw = z.open(name)
+        return csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8-sig", errors="replace", newline=""))
 
     print("  reading land (single-family lots)")
     lots = collections.Counter()
