@@ -3,11 +3,15 @@ name: Build county data
 # as the "data-latest" release file. Render's build downloads that one file.
 on:
   workflow_dispatch:
+    inputs:
+      loaders:
+        description: "Which loaders to run (space-separated), on top of the current data. Default: all."
+        default: "all"
   schedule:
     - cron: "17 9 * * 1"   # Mondays, 09:17 UTC
   push:
     branches: [main]
-    paths: [levylift/data.py, levylift/counties.py, levylift/counties_ohio.py, .github/workflows/data.yml]
+    paths: [levylift/data.py, levylift/counties.py, levylift/counties_ohio.py, levylift/counties_maryland.py, .github/workflows/data.yml]
 permissions:
   contents: write
 concurrency:
@@ -35,7 +39,7 @@ jobs:
         working-directory: levylift
         env:
           DB_PATH: ${{ github.workspace }}/levylift.db
-        run: python data.py build all
+        run: python data.py build ${{ github.event.inputs.loaders || 'all' }}
       - name: Compress
         run: |
           ls -lh levylift.db

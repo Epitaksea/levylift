@@ -1,4 +1,6 @@
-<p class="fine">{% if a.basis in ('sales', 'own_sale') -%}
+<p class="fine">{% if a.md_years -%}
+Uses {{ a.county.name }}'s {{ a.state.year - 1 }}-{{ a.state.year % 100 }} county rate of ${{ '%.2f'|format(a.county.md_county_rate * 100) }} and the state's $0.112 per $100, with the increase phased in a third a year{% if a.subject.hs %} and your homestead credit (estimated from SDAT's records; your tax bill shows the exact credit){% endif %}. Town taxes aren't included.
+{%- elif a.basis in ('sales', 'own_sale') -%}
 {% if a.rate_source == 'actual' %}Based on your home's current tax bill, about {{ '%.2f'|format(a.rate * 100) }}% of its value a year{% else %}Assumes taxes of about {{ '%.1f'|format(a.rate * 100) }}% of value a year{% endif %}. The low end assumes the board meets you halfway.{% if a.state.code == 'OH' %} A lower value usually carries through the rest of the county's three-year cycle.{% endif %}
 {%- elif a.rate_source == 'actual' -%}
 Uses your home's {{ a.county.source.year if a.county.source else C.VALUE_YEAR }} tax rates ({{ '%.2f'|format(a.rate * 100) }}% after your exemptions){% if a.capped %} and your homestead cap, which keeps your taxable value at {{ s.assessed|usd }}{% endif %}. The low end assumes the district meets you halfway.
