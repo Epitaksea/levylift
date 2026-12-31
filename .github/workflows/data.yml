@@ -9,18 +9,17 @@ on:
         default: "all"
   schedule:
     - cron: "17 9 * * 1"   # Mondays, 09:17 UTC
-  push:
-    branches: [main]
-    paths: [levylift/data.py, levylift/counties.py, levylift/counties_ohio.py, levylift/counties_maryland.py, .github/workflows/data.yml]
+  # No push trigger: a new county is built with a manual run naming its loader, and a push mid-build used to
+  # cancel the weekly run.
 permissions:
   contents: write
 concurrency:
   group: data
-  cancel-in-progress: true
+  cancel-in-progress: false   # queue, never cancel a build that's partway done
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,11 +34,30 @@ jobs:
           else
             echo "No previous data; building from scratch"
           fi
-      - name: Build the database
+      - name: Build the database, one county at a time
+        # Each county gets its own time limit, so one slow county server can't stall the rest (that's what made
+        # the weekly run time out in late December). A county that fails or runs out of time keeps last week's
+        # homes, because the build starts from the current data.
         working-directory: levylift
         env:
           DB_PATH: ${{ github.workspace }}/levylift.db
-        run: python data.py build ${{ github.event.inputs.loaders || 'all' }}
+          NO_VACUUM: "1"
+          PYTHONUNBUFFERED: "1"
+        run: |
+          set +e
+          names="${{ github.event.inputs.loaders || 'all' }}"
+          if [ "$names" = "all" ]; then names=$(python -c "from counties import LOADERS; print(' '.join(LOADERS))"); fi
+          failed=""
+          for n in $names; do
+            limit=1500; [ "$n" = "cook-il" ] && limit=5400
+            timeout --kill-after=60 "$limit" python data.py build "$n" || { failed="$failed $n"; echo "::warning::$n failed or took over ${limit}s; it keeps last week's homes"; }
+          done
+          echo "Failed or timed out:${failed:- none}"
+      - name: Compact and summarize
+        working-directory: levylift
+        env:
+          DB_PATH: ${{ github.workspace }}/levylift.db
+        run: python data.py finish
       - name: Compress
         run: |
           ls -lh levylift.db

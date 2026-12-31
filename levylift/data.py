@@ -475,13 +475,23 @@ def build(names):
             traceback.print_exc()
             results[name] = f"FAILED: {e}"
     c = connect()
-    c.execute("vacuum")
+    if not os.environ.get("NO_VACUUM"):  # the weekly job runs each county on its own, then vacuums once
+        c.execute("vacuum")
     counts = dict(c.execute("select county, count(*) from homes group by county").fetchall())
     print("\n=== Summary")
     for name, r in results.items():
         print(f"  {name:10} {counts.get(name, 0):>10,} homes   {r}")
     if not counts:
         sys.exit("No county loaded.")
+
+
+def finish():
+    """After the weekly job's one-county-at-a-time runs: compact the file and print what's in it."""
+    c = connect()
+    c.execute("vacuum")
+    print("\n=== Homes by county")
+    for county, n in c.execute("select county, count(*) from homes group by county order by county"):
+        print(f"  {county:16} {n:>10,}")
 
 
 CITIES = DB + ".cities.json"
@@ -584,6 +594,8 @@ if __name__ == "__main__":
         write_city_stats()
     elif sys.argv[1:] == ["download"]:
         download()
+    elif sys.argv[1:] == ["finish"]:
+        finish()
     elif len(sys.argv) >= 3 and sys.argv[1] == "build":
         build(sys.argv[2:])
     elif len(sys.argv) == 3 and sys.argv[1] == "fetch":
