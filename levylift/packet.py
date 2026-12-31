@@ -234,6 +234,9 @@ def md_match_text(a):
             "wide": "within about a mile, within 25% of the living area, within 25 years of the age and the "
                     "same type"}
     st = a["state"]
+    if a.get("wider"):
+        wide["wide"] = ("same election district, within 25% of the living area, within 25 years of the age and the "
+                        "same type")
     return (f"Matched on: {wide.get(a.get('matched'), wide['relaxed'])}. Single-family homes and town houses only. "
             f"Sales are those SDAT's records list as arm's-length transfers of improved property, $30,000 or more, "
             f"from {nice_date(st['sales_from'])} to {nice_date(st['sales_to'])}. Each sale price is adjusted to the "

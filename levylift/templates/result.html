@@ -34,7 +34,7 @@
     <p class="fixed-note"><b>You entered {{ '{:,.0f}'.format(s.sqft) }} sq ft, more than the county's record of {{ '{:,.0f}'.format(s.record.sqft) }}.</b> That usually means the county is valuing your home low, so don't file: once a board sees the real size, it could raise your value.</p>
     {% endif %}
     {% if a.fix %}
-    <p class="fixed-note">Using the {{ 'value' if a.fix.value }}{{ ' and ' if a.fix.value and a.fix.sqft }}{{ 'living area' if a.fix.sqft }} you entered.{% if s.record %} County record: {{ s.record.value|usd }}, {{ '{:,.0f}'.format(s.record.sqft) }} sq ft.{% endif %} <a href="{{ url_for('result', pid=s.id) }}">Use the county record</a></p>
+    <p class="fixed-note">Using the {{ 'value' if a.fix.value }}{{ ' and ' if a.fix.value and a.fix.sqft }}{{ 'living area' if a.fix.sqft }} you entered.{% if s.record and md %} SDAT's public data: {{ s.record.value|usd }} (set as of January 1, {{ a.data_year }}), {{ '{:,.0f}'.format(s.record.sqft) }} sq ft.{% elif s.record %} County record: {{ s.record.value|usd }}, {{ '{:,.0f}'.format(s.record.sqft) }} sq ft.{% endif %} <a href="{{ url_for('result', pid=s.id) }}">Use the county record</a></p>
     {% endif %}
     {% if a.stale and a.md_hold != 'not_g3' %}
     <p class="stale-note"><b>Enter your {{ Y }} value to check your home.</b> {{ a.county.update_note }} We're showing your {{ a.value_year }} value until {% if md %}SDAT's{% else %}the county's{% endif %} data catches up. {% if md %}It's the Total New Market Value on the notice SDAT mailed you.{% else %}It's on the notice the county mailed you, or on your parcel's page on the county auditor's website.{% endif %}</p>

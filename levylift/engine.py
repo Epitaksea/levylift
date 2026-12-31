@@ -295,8 +295,8 @@ def analyze(pid, fix=None):
         import data
         year = a["state"]["year"]
         a["year"] = year
-        a["value_year"] = year if fix.get("value") else (data.county_year(s["county"])
-                                                         or county.get("bulk_year", year))
+        a["data_year"] = data.county_year(s["county"]) or county.get("bulk_year", year)
+        a["value_year"] = year if fix.get("value") else a["data_year"]
         a["stale"] = a["value_year"] < year
         a["township"] = cook_township(s) if s["county"] == "cook-il" else None
         if county["state"] == "MD":
@@ -348,9 +348,10 @@ def analyze(pid, fix=None):
 # Ohio: compare the county's market value with what similar homes actually sold for.
 
 def _sales_comps(c, s, pid, level):
-    """level 0: same neighborhood, close match; 1: same neighborhood, looser; 2: wider area, looser."""
+    """level 0: same neighborhood, close match; 1: same neighborhood, looser; 2: wider area, looser; 3: wider still
+    (counties with "nbhd_wider"), looser."""
     county = COUNTIES[s["county"]]
-    wide = county.get("nbhd_wide") if level == 2 else None
+    wide = county.get("nbhd_wide") if level == 2 else county.get("nbhd_wider") if level == 3 else None
     sql = ["county=? and id!=? and sale_adj > 0 and sale_date between ? and ?",
            f"substr(nbhd, 1, {int(wide)})=?" if wide else "nbhd=?",
            "sqft between ? and ?", "abs(year - ?) <= ?"]
@@ -358,7 +359,7 @@ def _sales_comps(c, s, pid, level):
     args = [s["county"], pid, st_["sales_from"], st_["sales_to"], (s["nbhd"] or "")[:wide] if wide else s["nbhd"],
             s["sqft"] * (0.8 if level == 0 else 0.75), s["sqft"] * (1.2 if level == 0 else 1.25), s["year"],
             15 if level == 0 else 25]
-    if level in (0, 2) and s.get("cls"):  # the wider area only counts homes of the same style
+    if level in (0, 2, 3) and s.get("cls"):  # the wider area only counts homes of the same style
         sql.append("cls=?")
         args.append(s["cls"])
     return [dict(r) for r in c.execute("select * from homes where " + " and ".join(sql), args)]
@@ -386,6 +387,9 @@ def analyze_sales(c, s, pid, county):
         rows, matched = _sales_comps(c, s, pid, 1), "relaxed"
     if len(rows) < C.OH_MIN_SALES and county.get("nbhd_wide"):
         rows, matched = _sales_comps(c, s, pid, 2), "wide"
+    wider = False
+    if len(rows) < C.OH_MIN_SALES and county.get("nbhd_wider"):
+        rows, matched, wider = _sales_comps(c, s, pid, 3), "wide", True
 
     rows, dropped = _drop_outliers(rows)
 
@@ -400,7 +404,7 @@ def analyze_sales(c, s, pid, county):
     a = {"subject": s, "comps": comps, "status": "few", "label": label(s), "county": county,
          "state": STATES[county["state"]], "matched": matched, "basis": "sales", "nbhd_stats": None,
          "rate": rate, "rate_source": "actual" if s.get("rate") else "estimate", "capped": False, "limit": None,
-         "outliers_dropped": dropped}
+         "outliers_dropped": dropped, "wider": wider}
 
     # The owner's own purchase near the January 1 value date is the strongest evidence in Ohio.
     own = s.get("sale_price") and (s.get("sale_date") or "") >= STATES[county["state"]]["own_from"]
@@ -497,12 +501,13 @@ def md_adjust(a):
             a["md_hint"] = round(a["target"] / (1 - C.OH_MIN_PCT), -3)
         a["md_hold"], a["status"] = "stale", "hold"
         return
-    if not a.get("target") or a["status"] not in ("flag", "borderline", "ok") or a.get("risk"):
+    thin = a["status"] == "few" and a.get("thin")
+    if not a.get("target") or (a["status"] not in ("flag", "borderline", "ok") and not thin) or a.get("risk"):
         return
     years = md_savings(a)
     a["md_years"], a["md_total"] = years, sum(years)
     a["low"], a["high"] = years[0], years[2]
-    if a["status"] in ("flag", "borderline") and a["md_total"] < C.MD_MIN_TOTAL:
+    if (a["status"] in ("flag", "borderline") or thin) and a["md_total"] < C.MD_MIN_TOTAL:
         # The sales point lower, but the homestead cap already holds the taxable value below either figure.
         a["md_hold"], a["status"] = "capped", "hold"
         a["strength"] = None

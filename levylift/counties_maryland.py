@@ -145,6 +145,16 @@ def time_index(sales, values):
     return out
 
 
+# Group 3's county-wide change in full cash value at its January 2024 reassessment (SDAT Table R-3, residential
+# and commercial). The open data carries no earlier value, so a home's January 2021 value is estimated from it.
+G3_2024 = {"allegany-md": .244, "anne-arundel-md": .220, "baltimore-city-md": .179, "baltimore-md": .233,
+           "calvert-md": .249, "caroline-md": .266, "carroll-md": .235, "cecil-md": .220, "charles-md": .262,
+           "dorchester-md": .210, "frederick-md": .308, "garrett-md": .442, "harford-md": .220, "howard-md": .205,
+           "kent-md": .193, "montgomery-md": .210, "prince-georges-md": .230, "queen-annes-md": .252,
+           "st-marys-md": .259, "somerset-md": .405, "talbot-md": .184, "washington-md": .291, "wicomico-md": .324,
+           "worcester-md": .461}
+
+
 def taxable_2026(v21, v24, cap, since):
     """Estimated county taxable assessment for tax year 2026-27 of a Group 3 homestead owner. The open data has
     no tax roll figures, so this replays the last cycle: the January 2024 increase phased in a third a year
@@ -213,8 +223,8 @@ def load_maryland():
         if homestead and g3 and assd == "2024.01":
             since = int((r.get(F["homdate"]) or "0")[:4] or 0)
             base = data.num(r.get(F["base_land"])) + data.num(r.get(F["base_impr"]))
-            taxable = taxable_2026(base if (r.get(F["base_assd"]) or "")[:4] == "2021" else 0, value,
-                                   C.COUNTIES[slug]["md_cap"], since)
+            v21 = base if (r.get(F["base_assd"]) or "")[:4] == "2021" else value / (1 + G3_2024[slug])
+            taxable = taxable_2026(v21, value, C.COUNTIES[slug]["md_cap"], since)
         city = (r.get(F["city"]) or "").strip() or (r.get(F["mdpcity"]) or "").strip()
         homes[slug].append((acct, address(r), city, neighborhood(r), data.num(r.get(F["sqft"])),
                             data.num(r.get(F["year"])), value, style_class(r), 1 if homestead else 0,
