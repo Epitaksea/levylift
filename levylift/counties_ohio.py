@@ -827,9 +827,11 @@ def load_licking():
     data.save_county_year("licking-oh", C.VALUE_YEAR)
 
 
-# Wayne County (Wooster, Orrville): the auditor's parcel layer with CAMA values, last sale and neighborhood. The sale
-# has no valid-sale flag, so sales are screened. Addresses carry the city, state and ZIP.
-WAYNE = "https://services6.arcgis.com/WiOy9S7NUTWyXUe4/arcgis/rest/services/Parcel_joined_FY/FeatureServer/0"
+# Wayne County (Wooster, Orrville): the auditor's current parcel layer (values, last sale, home size), with each
+# parcel's neighborhood taken from an older layer of the same parcels (neighborhood codes don't change). The sale has
+# no valid-sale flag, so sales are screened. Addresses carry the city, state and ZIP.
+WAYNE = "https://services6.arcgis.com/WiOy9S7NUTWyXUe4/arcgis/rest/services/parcel_joined/FeatureServer/0"
+WAYNE_NBHD = "https://services6.arcgis.com/WiOy9S7NUTWyXUe4/arcgis/rest/services/Parcel_joined_FY/FeatureServer/0"
 
 
 def wayne_address(a):
@@ -852,25 +854,28 @@ WAYNE_CITIES = sorted(["WOOSTER", "ORRVILLE", "RITTMAN", "DOYLESTOWN", "WEST SAL
 
 
 def load_wayne():
-    fields = ["OBJECTID", "Name", "PPAddress", "PPClassNumber", "Neighborhood", "PPLivingArea", "PPYearBuilt",
-              "PPSaleDate", "PPAmount", "PPTotalValue", "PPAcres", "PPOwner", "PPHasCAUV"]
-    raw = list(arcgis_rows(WAYNE, "PPClassNumber IN (510, 511) AND PPHasCAUV = 0", fields, oid="OBJECTID"))
-    print(f"  {len(raw):,} single-family parcels")
+    nbhd = {r["Name"]: str(r.get("Neighborhood") or "") for r in
+            arcgis_rows(WAYNE_NBHD, "1=1", ["OBJECTID", "Name", "Neighborhood"], oid="OBJECTID") if r.get("Name")}
+    fields = ["OBJECTID", "Parcel", "PPAddress", "PPClassCode", "PPLivingArea", "PPYearBuilt", "PPDwellCount",
+              "PPSaleDate", "PPAmount", "PPTotalValue", "PPAcres", "PPHasCAUV"]
+    raw = list(arcgis_rows(WAYNE, "PPClassCode IN (510, 511) AND PPHasCAUV = 0", fields, oid="OBJECTID"))
+    print(f"  {len(raw):,} single-family parcels; {len(nbhd):,} neighborhood codes")
     rows, sales, seen = [], {}, set()
     for r in raw:
-        p = r.get("Name")
-        if not p or p in seen:
+        p = r.get("Parcel")
+        if not p or p in seen or (r.get("PPDwellCount") or 1) != 1:
             continue
         seen.add(p)
         addr, city = wayne_address(r.get("PPAddress"))
         value = data.num(r.get("PPTotalValue"))
-        rows.append({"acct": p, "addr": addr, "city": city, "nbhd": str(r.get("Neighborhood") or ""),
+        rows.append({"acct": p, "addr": addr, "city": city, "nbhd": nbhd.get(p, ""),
                      "sqft": data.num(r.get("PPLivingArea")), "year": data.num(r.get("PPYearBuilt")), "value": value,
                      "lot": data.num(r.get("PPAcres")) * 43560})
         price, d = data.num(r.get("PPAmount")), ms_date(r.get("PPSaleDate"))
         if screened_sale(price, d, value):
             sales[p] = (price, d)
-    print(f"  {len(sales):,} screened sales in the window; no city {sum(not r['city'] for r in rows):,}")
+    print(f"  {len(sales):,} screened sales in the window; no city {sum(not r['city'] for r in rows):,}; "
+          f"no neighborhood {sum(not r['nbhd'] for r in rows):,}")
     write_rows("wayne-oh", rows, sales)
     data.save_county_year("wayne-oh", C.VALUE_YEAR)
 

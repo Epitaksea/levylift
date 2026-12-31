@@ -98,6 +98,19 @@ COUNTY_2026 = {
                           "2025. If you already filed a complaint since the last update, you can only file again if one of "
                           "the exceptions applies.",
                   "source": SCHEDULE},
+    "licking-oh": {"what": "Licking County ran its triennial update for tax year 2026, adjusting values to sales since its "
+                           "last reappraisal. The new values show up on the tax bills mailed in early 2027.",
+                   "source": SCHEDULE},
+    "wayne-oh": {"what": "Wayne County completed its six-yearly full reappraisal for tax year 2026, so most homes have a new "
+                         "value. The new values show up on the tax bills mailed in early 2027.",
+                 "source": SCHEDULE},
+    "clermont-oh": {"what": "Clermont County completed its six-yearly full reappraisal for tax year 2026, so most homes have "
+                            "a new value. The new values show up on the tax bills mailed in early 2027.",
+                    "source": SCHEDULE},
+    "union-oh": {"what": "Union County completed a full reappraisal for tax year 2025, so most tax-year 2026 values carry "
+                         "over. If you already filed a complaint about the 2025 values, you can only file again if one of "
+                         "the exceptions applies.",
+                 "source": SCHEDULE},
     "fairfield-oh": {"what": "Fairfield County completed a full reappraisal for tax year 2025, so most tax-year 2026 values "
                              "carry over. If you already filed a complaint about the 2025 values, you can only file again "
                              "if one of the exceptions applies.",
@@ -123,5 +136,15 @@ VALUE_UP = {
     "greene-oh": {"kind": "full reappraisal", "change": None,
                   "how": "Appraisers reviewed every property in the county against sales from the last few years, "
                          "the full reappraisal Ohio requires every six years."},
+    "wayne-oh": {"kind": "full reappraisal", "change": None,
+                 "how": "Appraisers reviewed every property in the county against sales from the last few years, "
+                        "the full reappraisal Ohio requires every six years."},
+    "clermont-oh": {"kind": "full reappraisal", "change": None,
+                    "how": "Appraisers reviewed every property in the county against sales from the last few years, "
+                           "the full reappraisal Ohio requires every six years."},
+    "licking-oh": {"kind": "triennial update", "change": None,
+                   "how": "An update doesn't visit every home. The auditor measures how sale prices moved in each "
+                          "neighborhood and adjusts values by that amount, three years after the last full "
+                          "reappraisal."},
 }
 
