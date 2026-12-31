@@ -376,6 +376,21 @@ def unlocked():
         return False
 
 
+def repair_view(a, raw):
+    """The owner's rough repair estimate, run through the same math the condition packet uses, so the result can
+    say before checkout whether those repairs would make a case. None until they enter a number."""
+    try:
+        amount = int(float(str(raw or "").replace("$", "").replace(",", "").strip()))
+    except ValueError:
+        return None
+    offer = condition_offer(a)
+    if amount <= 0 or not offer or not offer["ok"]:
+        return None
+    amount = min(amount, 1_000_000)
+    req, savings, capped = condition_request(offer["base"], a["subject"]["value"], a["rate"], amount)
+    return {"amount": amount, "requested": req, "savings": savings, "capped": capped, "need": offer["need"]}
+
+
 @app.get("/home/<pid>")
 def result(pid):
     a = analyze(pid, parse_fix(request.args))
@@ -388,7 +403,8 @@ def result(pid):
     cv = condition_view(a, cond, request.args.get("probs")) if answered and a["status"] in ("ok", "borderline") else None
     if tier(a) == "longshot":
         cv = dict(cv or {"kind": "fair", "offer": condition_offer(a)}, buyable=True)
-    return render_template("result.html", a=a, s=a["subject"], svg=svg, has_email=unlocked(),
+    repairs = repair_view(a, request.args.get("rep")) if probs and tier(a) == "longshot" else None
+    return render_template("result.html", a=a, s=a["subject"], svg=svg, has_email=unlocked(), repairs=repairs,
                            just_saved=request.args.get("saved") == "1", cond=cond, probs=probs, answered=answered,
                            conditions=CONDITION, mailer_on=mailer.enabled(), cv=cv,
                            tier=tier(a), raise_risk=raise_risk(a), offer=condition_offer(a))
