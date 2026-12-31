@@ -456,7 +456,7 @@ def md_savings(a, value=None, target=None):
 
     An increase phases in a third a year; a decrease takes effect at once. A homestead owner's taxable assessment
     can't rise faster than the homestead cap (10% for state tax, the county's own cap, often 0-5%, for county
-    tax), counted from today's taxable assessment. So a long-time owner whose credit already holds the taxable
+    tax), counted from today's taxable assessment (estimated by the loader: the open data has no tax roll). So a long-time owner whose credit already holds the taxable
     value far below the market value may save little or nothing from a lower value."""
     s, county = a["subject"], a["county"]
     old, new = s.get("lot") or s["value"], value or s["value"]
@@ -470,10 +470,12 @@ def md_savings(a, value=None, target=None):
     out = []
     for k in (1, 2, 3):
         saved = 0.0
-        for rate, cap in ((county["md_county_rate"], county["md_cap"]), (C.MD_STATE_RATE, 0.10)):
+        # County tax: the cap counts from today's (estimated) taxable assessment. State tax: its 10% cap rarely
+        # held last cycle's increase back, so it counts from the full value.
+        for rate, cap, base in ((county["md_county_rate"], county["md_cap"], taxable), (C.MD_STATE_RATE, 0.10, old)):
             before, after = phased(new, k), phased(min(target, new), k)
             if homestead:
-                limit = taxable * (1 + cap) ** k
+                limit = base * (1 + cap) ** k
                 before, after = min(before, limit), min(after, limit)
             saved += rate * max(0.0, before - after)
         out.append(round(saved, -1))

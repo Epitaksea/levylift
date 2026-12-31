@@ -231,7 +231,7 @@ def md_match_text(a):
                       "of the age and the same type (detached or town house)",
             "relaxed": "same subdivision or immediate neighborhood, within 25% of the living area and within 25 "
                        "years of the age",
-            "wide": "same election district, within 25% of the living area, within 25 years of the age and the "
+            "wide": "within about a mile, within 25% of the living area, within 25 years of the age and the "
                     "same type"}
     st = a["state"]
     return (f"Matched on: {wide.get(a.get('matched'), wide['relaxed'])}. Single-family homes and town houses only. "

@@ -396,7 +396,11 @@ def _mds(old, new, target, taxable, hs):
 
 
 expect(_mds(300000, 390000, 350000, 300000, 0) == [160.0, 320.0, 480.0], "MD: an increase phases in over three years")
-expect(_mds(300000, 390000, 350000, 200000, 1) == [0.0, 0.0, 0.0], "MD: a homestead credit far below the value means no savings")
+expect(_mds(300000, 390000, 350000, 200000, 1) == [10.0, 30.0, 40.0],
+       "MD: a homestead credit far below the value leaves only the state tax's small savings")
+import counties_maryland as _cm  # noqa: E402
+expect(_cm.taxable_2026(300000, 377000, 0.04, 2009) == 337500 and _cm.taxable_2026(300000, 377000, 0.10, 2009) == 377000,
+       "MD: last cycle replayed under the homestead cap")
 expect(_mds(400000, 380000, 340000, 400000, 0) == [480.0] * 3, "MD: a decrease counts right away")
 expect(_en.place_hint("12 Main St, Towson, MD 21204")[0] == "MD" and _en.place_hint("12 Main St, Towson, Maryland")[0] == "MD",
        "MD: ZIP code and state name read as Maryland")

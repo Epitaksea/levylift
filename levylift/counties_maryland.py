@@ -49,9 +49,9 @@ F = {
     "ooi": "record_key_owner_occupancy_code_mdp_field_ooi_sdat_field_6",
     "base_land": "base_cycle_data_land_value_sdat_field_154",
     "base_impr": "base_cycle_data_improvements_value_sdat_field_155",
-    "cassess": "tax_roll_values_county_assessment_sdat_field_247",
-    "ccredit": "tax_roll_values_county_assessment_credit_sdat_field_251",
+    "base_assd": "base_cycle_data_date_assessed_yyyy_mm_sdat_field_158",
     "hom": "homestead_qualification_code_mdp_field_homqlcod_sdat_field_259",
+    "homdate": "homestead_qualification_date_mdp_field_homqldat_sdat_field_260",
     "mdpcity": "mdp_street_address_city_mdp_field_city",
     "latlon": "mappable_latitude_and_longitude",
 }
@@ -145,22 +145,45 @@ def time_index(sales, values):
     return out
 
 
+def taxable_2026(v21, v24, cap, since):
+    """Estimated county taxable assessment for tax year 2026-27 of a Group 3 homestead owner. The open data has
+    no tax roll figures, so this replays the last cycle: the January 2024 increase phased in a third a year
+    (2024-25, 2025-26, 2026-27), with the homestead credit holding the taxable value to the county's cap a year.
+    Assumes the taxable value had caught up with the full value by 2023-24 (true for most owners: the cycle before
+    rose about 8%, under most caps), or starts the cap in the year the owner qualified."""
+    if not v21 or v21 <= 0 or v24 <= v21:
+        return v24
+    taxable = None
+    for k, year in ((1, 2024), (2, 2025), (3, 2026)):
+        phased = v21 + (v24 - v21) * k / 3
+        if taxable is None:
+            taxable = phased if since >= year else min(phased, v21 * (1 + cap))
+        else:
+            taxable = phased if since >= year else min(phased, taxable * (1 + cap))
+    return round(taxable, -2)
+
+
 def neighborhood(r):
-    """District + subdivision where SDAT records one; otherwise district + a small map cell (about 0.7 by 0.9 km),
-    so homes without a subdivision code are compared with their actual neighbors, not the whole district. The
-    district comes first so the wider match (nbhd_wide=2) is the election district."""
+    """District, then a map area about 1.5 km across, then the subdivision where SDAT records one (otherwise a
+    map cell about 500 m across). Some counties file whole districts under one catch-all subdivision code, so the
+    map area keeps even those comparisons local. The wider match (nbhd_wide=NBHD_WIDE) is the 1.5 km area."""
     district, subd = (r.get(F["district"]) or "00").zfill(2)[:2], (r.get(F["subd"]) or "").strip()
-    if subd and subd.strip("0"):
-        return f"{district}S{subd}"
     nums = re.findall(r"-?\d+\.\d+", r.get(F["latlon"]) or "")
     if len(nums) >= 2:
         a, b = float(nums[0]), float(nums[1])
         lat, lon = (a, b) if a > 0 else (b, a)
-        return f"{district}G{int(lat / 0.0065)}:{int(-lon / 0.0105)}"
-    return f"{district}X"
+        area = f"{int(lat / 0.0135):04d}{int(-lon / 0.0175):04d}"
+        fine = f"G{int(lat / 0.0045):05d}{int(-lon / 0.0058):05d}"
+    else:
+        area, fine = "XXXXXXXX", "X"
+    return district + area + (f"S{subd}" if subd and subd.strip("0") else fine)
+
+
+NBHD_WIDE = 10  # district + the 1.5 km map area
 
 
 def load_maryland():
+    import config as C
     homes = collections.defaultdict(list)
     sales = collections.defaultdict(dict)
     g3_values = collections.defaultdict(dict)
@@ -185,8 +208,13 @@ def load_maryland():
         if g3 and old:
             g3_values[slug][acct] = old
         homestead = (r.get(F["hom"]) or "").strip().upper() == "A"
-        # The county assessment the owner is taxed on now (tax year 2026-27), after any homestead credit.
-        taxable = max(0.0, data.num(r.get(F["cassess"])) - data.num(r.get(F["ccredit"]))) or value
+        # The county assessment a homestead owner is taxed on now (tax year 2026-27): estimated, see taxable_2026.
+        taxable = old
+        if homestead and g3 and assd == "2024.01":
+            since = int((r.get(F["homdate"]) or "0")[:4] or 0)
+            base = data.num(r.get(F["base_land"])) + data.num(r.get(F["base_impr"]))
+            taxable = taxable_2026(base if (r.get(F["base_assd"]) or "")[:4] == "2021" else 0, value,
+                                   C.COUNTIES[slug]["md_cap"], since)
         city = (r.get(F["city"]) or "").strip() or (r.get(F["mdpcity"]) or "").strip()
         homes[slug].append((acct, address(r), city, neighborhood(r), data.num(r.get(F["sqft"])),
                             data.num(r.get(F["year"])), value, style_class(r), 1 if homestead else 0,
