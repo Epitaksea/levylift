@@ -1,19 +1,21 @@
-"""Williamson CAD datasets: columns and one sample row each. Output: probe/explore.txt"""
-import json, os, urllib.parse, urllib.request
+"""Fort Bend CAD export layouts: list zip members and the first lines of each. Output: probe/explore.txt"""
+import io, os, urllib.request, zipfile
 os.makedirs("probe", exist_ok=True)
 out = open("probe/explore.txt", "w")
-UA = {"User-Agent": "Mozilla/5.0"}
-def js(u):
-    with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300) as r:
-        return json.loads(r.read())
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 def p(*a): print(*a, file=out, flush=True)
-for ds in ("ai3c-c9pf", "553d-hn26", "cvyp-ab5t", "xs93-mfpk", "2a8c-uwfx", "nbn7-h4pp"):
+for u in ["https://www.fbcad.org/wp-content/uploads/2026/11/November-PropertyData-Redacted.zip",
+          "https://www.fbcad.org/wp-content/uploads/2026/12/12-1WebsiteResidentialSegs.zip"]:
     try:
-        rows = js(f"https://data.wcad.org/resource/{ds}.json?$limit=1")
-        n = js(f"https://data.wcad.org/resource/{ds}.json?$select=count(*)")
-        p("==", ds, n, json.dumps(rows[0])[:2500])
+        b = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=600).read()
+        z = zipfile.ZipFile(io.BytesIO(b))
+        p("==", u, len(b))
+        for n in z.namelist():
+            info = z.getinfo(n); p("  member", n, info.file_size)
+            with z.open(n) as f:
+                head = f.read(3000).decode("latin-1", "replace")
+            for line in head.splitlines()[:4]:
+                p("    |", line[:900])
     except Exception as e:
-        p("err", ds, e)
-for ds, col in (("ai3c-c9pf", None),):
-    pass
+        p("err", u, e)
 out.close()
