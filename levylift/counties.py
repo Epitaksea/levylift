@@ -363,10 +363,11 @@ def load_williamson():
     for r in data.soql_rows(WCAD, WCAD_SETS["exemptions"], {
             "$select": "propertyid,exemptiontypedescription", "$where": "exemptionstatuscode = 'A'", "$order": "propertyid"}):
         d = (r.get("exemptiontypedescription") or "").upper()
-        code = ("HS" if "HOMESTEAD" in d and "VET" not in d else "OV65" if "65" in d else "DP" if "DISAB" in d and "VET" not in d
-                else "DVHS" if "VET" in d and ("100" in d or "TOTAL" in d) else "")
-        if code:
-            ex[r["propertyid"]].add(code)
+        vet = "VET" in d
+        for code, hit in (("HS", "HOMESTEAD" in d and not vet), ("OV65", "65" in d), ("DP", "DISAB" in d and not vet),
+                          ("DVHS", vet and ("100" in d or "TOTAL" in d))):
+            if hit:
+                ex[r["propertyid"]].add(code)
     print("  reading certified values")
     with data.CountyWriter("williamson") as w:
         for r in data.soql_rows(WCAD, WCAD_SETS["property"], {
