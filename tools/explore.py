@@ -4,7 +4,7 @@ os.makedirs("probe", exist_ok=True)
 out = open("probe/explore.txt", "w")
 def p(*a): print(*a, file=out, flush=True)
 u = "https://hayscad.com/wp-content/uploads/2026/12/2026-Property-Data-Export-file-12-17-2026.zip"
-z = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=600).read()))
+z = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 (LevyLift data loader)"}), timeout=600).read()))
 p(z.namelist())
 for n in z.namelist():
     if n.endswith("/"): continue
