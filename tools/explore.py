@@ -99,22 +99,27 @@ def peek(h, path):
                     say("   ", e)
     else:
         say("   ", b[:300])
-def logan():
+def logan_full():
     import openpyxl
-    b, u = get("https://realestate.logancountyohio.gov/api/Document/GISExtract.zip", raw=True, timeout=600)
+    b, u = get("https://realestate.logancountyohio.gov/api/Document/PublicRecordsExcel.zip", raw=True, timeout=900)
     z = zipfile.ZipFile(io.BytesIO(b))
-    wb = openpyxl.load_workbook(io.BytesIO(z.read("Parcel GIS.xlsx")), read_only=True)
-    ws = wb.active
-    for k, row in enumerate(ws.iter_rows(values_only=True)):
-        say("  ", row[:80])
-        if k >= 3: break
-    say("   rows:", ws.max_row)
-tryit("logan", logan)
-def ottawa():
-    html, url = get("https://ottawaoh-auditor.schneidergis.com/site-links/gis-data-downloads/", raw=True, timeout=60)
-    html = html.decode("utf-8", "replace")
-    say("== ottawa", [(t.strip(), h) for h, t in re.findall(r'href="([^"]+)"[^>]*>([^<]{0,60})', html) if "CAMA" in t or "cama" in h.lower()][-6:])
-tryit("ottawa", ottawa)
-tryit("lake assess", lambda: service("https://gis.lakecountyohio.gov/arcgis/rest/services/Auditor/Auditor_AssessmentParcels/MapServer", maxl=2))
-tryit("lake share", lambda: layer("https://gis.lakecountyohio.gov/arcgis/rest/services/Sharing/LCGIS_SHARE_2023/FeatureServer/0"))
+    say("== logan full", len(b), [(i.filename, i.file_size) for i in z.infolist()])
+    for i in z.infolist():
+        if not i.filename.endswith(".xlsx"):
+            continue
+        wb = openpyxl.load_workbook(io.BytesIO(z.read(i)), read_only=True)
+        for ws in wb.worksheets[:12]:
+            rows = ws.iter_rows(values_only=True)
+            head = next(rows, None)
+            first = next(rows, None)
+            say(f"  {i.filename}/{ws.title} ({ws.max_row} rows): {head}")
+            say(f"     {first}")
+tryit("logan full", logan_full)
+def medina_http():
+    for f in ("download-data.htm", "MedinaGovernmaxExtract.zip"):
+        req = urllib.request.Request("http://medinacountyauditor.org/" + f, headers=UA)
+        with urllib.request.urlopen(req, timeout=300) as r:
+            b = r.read()
+        say(f"== medina http {f}: {len(b):,} starts {b[:4]!r} final {r.geturl()}")
+tryit("medina http", medina_http)
 out.close()
