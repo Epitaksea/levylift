@@ -41,6 +41,26 @@
     q.addEventListener("blur", function () { setTimeout(function () { items = []; render(); }, 120); });
   }
 
+  // Homepage: fan out the sample packet's sheets when the section scrolls into view; Replay runs it again.
+  var stage = document.getElementById("inside-stage");
+  if (stage) {
+    var play = function () { stage.classList.add("play"); };
+    if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      var io = new IntersectionObserver(function (es) {
+        if (es[0].isIntersecting) { play(); io.disconnect(); }
+      }, { threshold: 0.35 });
+      io.observe(stage);
+    } else {
+      play();
+    }
+    var again = document.getElementById("inside-replay");
+    if (again) again.addEventListener("click", function () {
+      stage.classList.remove("play");
+      void stage.offsetWidth;  // restart the transition
+      setTimeout(play, 60);
+    });
+  }
+
   // Meta Pixel and Google events on clicks, if they're installed
   var GOOGLE = { InitiateCheckout: "begin_checkout", Lead: "generate_lead" };
   document.querySelectorAll("[data-track]").forEach(function (el) {

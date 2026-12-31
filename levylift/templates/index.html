@@ -65,6 +65,87 @@
   </div>
 </section>
 
+{% if sample %}{% set pg = sample.pages %}
+<section id="inside" class="band-white inside" aria-labelledby="inside-title">
+  <div class="container">
+    <h2 id="inside-title" class="center">Everything in your ${{ C.PRICE }} packet</h2>
+    <p class="lede center inside-sub">A real packet our system built for a {{ sample.city }} home, address hidden. Tap any document to read every page.</p>
+    <div class="inside-stage" id="inside-stage">
+      {% for k, title in [('form', 'Complaint form (DTE 1), filled in'), ('evidence', 'Evidence of market value'), ('guide', 'Step-by-step guide'), ('condition', 'Condition page')] %}
+      <a class="sheet sheet-{{ loop.index }}" href="/static/sample/{{ k }}.pdf" target="_blank" rel="noopener" aria-label="{{ title }}: read the sample ({{ pg[k] }} page{{ 's' if pg[k] != 1 }}, PDF)">
+        <img src="/static/sample/{{ k }}.jpg" width="600" height="776" alt="" loading="lazy" decoding="async">
+      </a>
+      {% endfor %}
+    </div>
+    <div class="inside-ready">
+      <p class="eyebrow">Ready to file</p>
+      <p class="inside-line">The form, the evidence and the steps, built for one address. You file it and keep 100% of your savings.</p>
+      <button type="button" class="replay" id="inside-replay">Replay</button>
+    </div>
+    <ul class="inside-chips" aria-label="What's in the packet">
+      <li class="ichip strong">4 documents</li>
+      <li class="ichip strong">{{ pg.values()|sum }} pages</li>
+      <li class="ichip">Built for your address</li>
+    </ul>
+    <div class="inside-cards">
+      <article class="inside-card hero-card">
+        <a class="thumb" href="/static/sample/form.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="/static/sample/form.jpg" width="600" height="776" alt="" loading="lazy"></a>
+        <div>
+          <h3>Complaint form, filled in</h3>
+          <p class="sub">The official Ohio DTE 1 &middot; {{ pg.form }} pages</p>
+          <ul class="ticks">
+            <li>Your parcel, the county's value and your requested value already in the boxes</li>
+            <li>The reason for the change written out, citing your evidence</li>
+            <li>Sign it and send it: no blank form to puzzle over</li>
+          </ul>
+          <a class="read" href="/static/sample/form.pdf" target="_blank" rel="noopener">Read all {{ pg.form }} pages</a>
+        </div>
+      </article>
+      <article class="inside-card">
+        <a class="thumb" href="/static/sample/evidence.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="/static/sample/evidence.jpg" width="600" height="776" alt="" loading="lazy"></a>
+        <div>
+          <h3>Evidence of market value</h3>
+          <p class="sub">Attach it to your form &middot; {{ pg.evidence }} pages</p>
+          <ul class="ticks">
+            <li>Your home next to recent nearby sales ({{ sample.comps }} in this sample)</li>
+            <li>A chart of where your value sits among those sales</li>
+            <li>The math: the county's value against what the sales support</li>
+          </ul>
+          <a class="read" href="/static/sample/evidence.pdf" target="_blank" rel="noopener">Read all {{ pg.evidence }} pages</a>
+        </div>
+      </article>
+      <article class="inside-card">
+        <a class="thumb" href="/static/sample/guide.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="/static/sample/guide.jpg" width="600" height="776" alt="" loading="lazy"></a>
+        <div>
+          <h3>Step-by-step guide</h3>
+          <p class="sub">For you, not the board &middot; {{ pg.guide }} pages</p>
+          <ul class="ticks">
+            <li>Where your county takes the form, its phone number and the deadline</li>
+            <li>Your hearing script: an opening to read, word for word</li>
+            <li>Answers to the questions boards usually ask</li>
+          </ul>
+          <a class="read" href="/static/sample/guide.pdf" target="_blank" rel="noopener">Read all {{ pg.guide }} pages</a>
+        </div>
+      </article>
+      <article class="inside-card">
+        <span class="badge">Optional</span>
+        <a class="thumb" href="/static/sample/condition.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="/static/sample/condition.jpg" width="600" height="776" alt="" loading="lazy"></a>
+        <div>
+          <h3>Condition page</h3>
+          <p class="sub">From your photos and notes &middot; {{ pg.condition }} page</p>
+          <ul class="ticks">
+            <li>Shows what sales can't: an old roof, a wet basement, dated rooms</li>
+            <li>Your photos and repair quotes, laid out for the board</li>
+          </ul>
+          <a class="read" href="/static/sample/condition.pdf" target="_blank" rel="noopener">Read the sample page</a>
+        </div>
+      </article>
+    </div>
+    <p class="fine center inside-note">Built by our system from a real {{ sample.county }}, Ohio home. The address and parcel are hidden and the sold homes' house numbers shortened; the condition page uses example notes. Ohio packet shown: other states get their own steps.</p>
+  </div>
+</section>
+{% endif %}
+
 <section id="pricing" class="band-green" aria-labelledby="price-title">
   <div class="container price-grid">
     <div class="packet-art">{{ packet_thumb() }}</div>

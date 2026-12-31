@@ -225,13 +225,28 @@ def check_price(stripe):
         app.logger.error("Couldn't read the Stripe price: %s", e)
 
 
+_sample = {}
+
+
+def sample_packet():
+    """The homepage sample's page counts and labels (static/sample/sample.json, from tools/make_samples.py)."""
+    if "v" not in _sample:
+        try:
+            with open(os.path.join(app.static_folder, "sample", "sample.json")) as f:
+                _sample["v"] = json.load(f)
+        except (OSError, ValueError):
+            _sample["v"] = None
+    return _sample["v"]
+
+
 # Pages
 
 @app.get("/")
 def home():
     groups = by_state()
     sales = any(st["open"] and st["method"] == "sales" for st, _ in groups)
-    return render_template("index.html", example=chart.example(sales=sales), street=chart.street_svg())
+    return render_template("index.html", example=chart.example(sales=sales), street=chart.street_svg(),
+                           sample=sample_packet())
 
 
 def city_slug(name):

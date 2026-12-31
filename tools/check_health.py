@@ -1,4 +1,4 @@
-"""After adding five Ohio counties.
+"""After the homepage packet showcase.
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -12,18 +12,12 @@ def get(p):
 
 
 checks = [
+    ("/", "Everything in your $79 packet", "homepage packet section"),
+    ("/static/sample/form.pdf", "%PDF", "sample form PDF"),
+    ("/static/sample/evidence.jpg", "JFIF", "sample page image"),
+    ("/static/app.js", "inside-stage", "animation script"),
+    ("/static/style.css", "inside-stage", "animation styles"),
     ("/home/cuyahoga-oh-30317054", "You could save", "Ohio strong result still renders"),
-    ("/home/anne-arundel-md-020171190084134?value=1396872", "over 3 years", "Maryland result still renders"),
-    ("/licking-county-ohio", "Licking County Board of Revision", "Licking guide"),
-    ("/wayne-county-ohio", "Wayne County Board of Revision", "Wayne guide"),
-    ("/clermont-county-ohio", "BORappeals@clermontcountyohio.gov", "Clermont guide"),
-    ("/union-county-ohio", "Union County Board of Revision", "Union guide"),
-    ("/logan-county-ohio", "Logan County Board of Revision", "Logan guide"),
-    ("/home/licking-oh-054-222210-00.000", "living area", "Licking result"),
-    ("/home/clermont-oh-184631A061.", "living area", "Clermont result"),
-    ("/home/union-oh-1700230031310", "living area", "Union result"),
-    ("/home/logan-oh-12-109-00-00-036-001", "living area", "Logan result"),
-    ("/ohio", "Wayne County", "Ohio state page lists the new counties"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
 for p, want, name in checks:
