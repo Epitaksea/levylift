@@ -248,7 +248,7 @@ expect("Get my condition packet" in h, "everyone can buy: a fair home gets the l
 h = cl3.get(f"/home/{far_id}?cond=dated&probs=1").data.decode()
 expect("Get my condition packet" in h and "more than your county value" in h, "sales well above: can buy, with the numbers shown")
 h = cl3.get(f"/home/{bd_id}").data.decode()
-expect("Possible case" not in h and "Get my packet" in h, "borderline: the sales packet, no label")
+expect("Possible case: a little above" in h and "What this means" in h and "Get my packet" in h, "borderline: the sales packet, with its verdict explained")
 h = cl3.get(f"/home/{fl_id}").data.decode()
 expect("Best odds" in h and "lower your value at all" in h, "flagged: best odds, refund if denied")
 expect(cl3.post(f"/checkout/{far_id}").status_code == 404, "no sales packet where the sales say fair")
