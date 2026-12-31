@@ -414,11 +414,17 @@ def load_fort_bend():
     print(f"  {url}")
     z = fetch_zip("fort-bend", url)
 
+    kinds = ("land", "segment", "improvement", "owner", "sales", "property")
+
+    def kind(name):
+        # "Land Data Export-November.zip", "Property Data - Land.zip", "Property Data Export-November.zip" (the
+        # property table): drop the generic "Property Data" prefix, then look for a table word.
+        letters = re.sub(r"[^a-z]", "", os.path.basename(name.rstrip("/")).lower())
+        rest = letters[len("propertydata"):] if letters.startswith("propertydata") else letters
+        return next((k for k in kinds if k in rest), "property" if letters.startswith("propertydata") else None)
+
     def table(word):
-        # Member names vary month to month ("Land Data Export-November.zip", "December-2026-Land-Data.zip", or a
-        # bare .txt), so match on the letters only.
-        key = re.sub(r"[^a-z]", "", word.lower())
-        names = [n for n in z.namelist() if key in re.sub(r"[^a-z]", "", n.lower()) and not n.endswith("/")]
+        names = [n for n in z.namelist() if not n.endswith("/") and kind(n) == word]
         if not names:
             raise KeyError(f"no {word} table in {z.namelist()}")
         name = names[0]
@@ -431,19 +437,19 @@ def load_fort_bend():
 
     print("  reading land (single-family lots)")
     lots = collections.Counter()
-    for r in table("Land Data"):
+    for r in table("land"):
         if (r.get("StateCode") or "").strip() == "A1":
             lots[r["PropertyID"]] += data.num(r.get("SquareFeet"))
     print(f"  {len(lots):,} single-family lots")
     print("  reading building segments")
     built = {}
-    for r in table("Segment Data"):
+    for r in table("segment"):
         pid = r["PropertyID"]
         if pid in lots and r.get("Type") == "MA" and pid not in built:
             built[pid] = (data.num(r.get("ActYrBuilt")), (r.get("Class") or "").strip())
     print("  reading property values")
     with data.CountyWriter("fort-bend") as w:
-        for r in table("Property Data"):
+        for r in table("property"):
             pid = r["PropertyID"]
             if pid not in lots or r.get("RecordType") != "1":
                 continue
