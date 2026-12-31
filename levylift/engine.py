@@ -17,13 +17,15 @@ def label(r):
 
 def _prefix(c, q, limit):
     """Addresses starting with q, using the index (q is already normalized)."""
-    return c.execute("select * from homes where addr_n >= ? and addr_n < ? order by addr_n limit ?",
-                     (q, q + "\x7f", limit)).fetchall()
+    # Homes of a county this code doesn't know (data published ahead of, or after rolling back, its settings) are
+    # left out rather than breaking the search.
+    return [r for r in c.execute("select * from homes where addr_n >= ? and addr_n < ? order by addr_n limit ?",
+                                 (q, q + "\x7f", limit)).fetchall() if r["county"] in COUNTIES]
 
 
 US_STATES = set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY "
                 "NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split())
-STATE_NAMES = {"OHIO": "OH", "TEXAS": "TX", "ILLINOIS": "IL"}
+STATE_NAMES = {"OHIO": "OH", "TEXAS": "TX", "ILLINOIS": "IL", "MARYLAND": "MD"}
 DIRECTIONS = {"N", "S", "E", "W", "NE", "NW", "SE", "SW"}
 
 
@@ -37,17 +39,17 @@ def place_hint(q):
     if m:
         z = int(m.group(1))
         state = ("OH" if 43000 <= z <= 45999 else "TX" if 75000 <= z <= 79999 or 88500 <= z <= 88599
-                 else "IL" if 60000 <= z <= 62999 else "other")
+                 else "IL" if 60000 <= z <= 62999 else "MD" if 20600 <= z <= 21999 else "other")
     alpha = re.findall(r"[A-Z]+", tail)
     if alpha and alpha[-1] in STATE_NAMES:
         state = STATE_NAMES[alpha[-1]]
     elif alpha and alpha[-1] in US_STATES and len(alpha) >= 1 and (len(parts) > 2 or len(alpha) > 1 or
                                                                   re.search(r"\d{5}", tail)):
-        state = alpha[-1] if alpha[-1] in ("OH", "TX", "IL") else "other"
+        state = alpha[-1] if alpha[-1] in ("OH", "TX", "IL", "MD") else "other"
     city = None
     if len(parts) > 1:
         c = re.sub(r"\b\d{5}(-\d{4})?\b", "", parts[1].upper())
-        c = re.sub(r"\s+(OH|TX|OHIO|TEXAS)\s*$", "", c).strip()
+        c = re.sub(r"\s+(OH|TX|OHIO|TEXAS|MD|MARYLAND)\s*$", "", c).strip()
         if c and not (c in US_STATES or c in STATE_NAMES):
             city = norm(c)
     return state, city
@@ -246,7 +248,7 @@ def analyze(pid, fix=None):
     fix = fix or {}
     c = connect()
     s = c.execute("select * from homes where id=?", (pid,)).fetchone()
-    if not s:
+    if not s or s["county"] not in COUNTIES:  # a county whose settings this code doesn't have
         return None
     s = dict(s)
     s["psf"] = s["value"] / s["sqft"]
@@ -269,8 +271,10 @@ def analyze(pid, fix=None):
             if s.get("rate"):
                 s["rate"] = s["rate"] * s["value"] / fix["value"]
             sales_state = STATES[county["state"]]["method"] == "sales"
-            # Texas: a homestead cap keeps the taxable value at or below the appraised value
-            s["assessed"] = fix["value"] if sales_state else min(s["assessed"], fix["value"])
+            # Texas: a homestead cap keeps the taxable value at or below the appraised value. Maryland keeps
+            # today's taxable assessment: the new value phases in from it (see md_savings).
+            if county["state"] != "MD":
+                s["assessed"] = fix["value"] if sales_state else min(s["assessed"], fix["value"])
             s["value"] = fix["value"]
         if fix.get("sqft"):
             s["sqft"] = fix["sqft"]
@@ -289,10 +293,14 @@ def analyze(pid, fix=None):
             a["status"] = "ok"
         # The county's data is a year behind: the result uses last year's value until the owner enters this year's.
         import data
-        a["value_year"] = C.VALUE_YEAR if fix.get("value") else (data.county_year(s["county"])
-                                                                 or county.get("bulk_year", C.VALUE_YEAR))
-        a["stale"] = a["value_year"] < C.VALUE_YEAR
+        year = a["state"]["year"]
+        a["year"] = year
+        a["data_year"] = data.county_year(s["county"]) or county.get("bulk_year", year)
+        a["value_year"] = year if fix.get("value") else a["data_year"]
+        a["stale"] = a["value_year"] < year
         a["township"] = cook_township(s) if s["county"] == "cook-il" else None
+        if county["state"] == "MD":
+            md_adjust(a)
         return a
 
     rows, matched = _comps(c, s, pid, strict=True), "strict"
@@ -340,16 +348,18 @@ def analyze(pid, fix=None):
 # Ohio: compare the county's market value with what similar homes actually sold for.
 
 def _sales_comps(c, s, pid, level):
-    """level 0: same neighborhood, close match; 1: same neighborhood, looser; 2: wider area, looser."""
+    """level 0: same neighborhood, close match; 1: same neighborhood, looser; 2: wider area, looser; 3: wider still
+    (counties with "nbhd_wider"), looser."""
     county = COUNTIES[s["county"]]
-    wide = county.get("nbhd_wide") if level == 2 else None
+    wide = county.get("nbhd_wide") if level == 2 else county.get("nbhd_wider") if level == 3 else None
     sql = ["county=? and id!=? and sale_adj > 0 and sale_date between ? and ?",
            f"substr(nbhd, 1, {int(wide)})=?" if wide else "nbhd=?",
            "sqft between ? and ?", "abs(year - ?) <= ?"]
-    args = [s["county"], pid, C.OH_SALES_FROM, C.OH_SALES_TO, (s["nbhd"] or "")[:wide] if wide else s["nbhd"],
+    st_ = STATES[county["state"]]
+    args = [s["county"], pid, st_["sales_from"], st_["sales_to"], (s["nbhd"] or "")[:wide] if wide else s["nbhd"],
             s["sqft"] * (0.8 if level == 0 else 0.75), s["sqft"] * (1.2 if level == 0 else 1.25), s["year"],
             15 if level == 0 else 25]
-    if level in (0, 2) and s.get("cls"):  # the wider area only counts homes of the same style
+    if level in (0, 2, 3) and s.get("cls"):  # the wider area only counts homes of the same style
         sql.append("cls=?")
         args.append(s["cls"])
     return [dict(r) for r in c.execute("select * from homes where " + " and ".join(sql), args)]
@@ -377,12 +387,15 @@ def analyze_sales(c, s, pid, county):
         rows, matched = _sales_comps(c, s, pid, 1), "relaxed"
     if len(rows) < C.OH_MIN_SALES and county.get("nbhd_wide"):
         rows, matched = _sales_comps(c, s, pid, 2), "wide"
+    wider = False
+    if len(rows) < C.OH_MIN_SALES and county.get("nbhd_wider"):
+        rows, matched, wider = _sales_comps(c, s, pid, 3), "wide", True
 
     rows, dropped = _drop_outliers(rows)
 
     def score(r):
         return (abs(r["sqft"] - s["sqft"]) / s["sqft"] + abs(r["year"] - s["year"]) / 40
-                + _months(r["sale_date"], C.OH_LIEN_DATE) / 60)
+                + _months(r["sale_date"], STATES[county["state"]]["lien"]) / 60)
 
     comps = sorted(rows, key=score)[:10]
     for r in comps:
@@ -391,10 +404,10 @@ def analyze_sales(c, s, pid, county):
     a = {"subject": s, "comps": comps, "status": "few", "label": label(s), "county": county,
          "state": STATES[county["state"]], "matched": matched, "basis": "sales", "nbhd_stats": None,
          "rate": rate, "rate_source": "actual" if s.get("rate") else "estimate", "capped": False, "limit": None,
-         "outliers_dropped": dropped}
+         "outliers_dropped": dropped, "wider": wider}
 
     # The owner's own purchase near the January 1 value date is the strongest evidence in Ohio.
-    own = s.get("sale_price") and (s.get("sale_date") or "") >= C.OH_OWN_SALE_FROM
+    own = s.get("sale_price") and (s.get("sale_date") or "") >= STATES[county["state"]]["own_from"]
     a["own_sale"] = {"price": s["sale_price"], "date": s["sale_date"]} if own else None
 
     if len(comps) >= C.OH_MIN_SALES:
@@ -440,6 +453,64 @@ def analyze_sales(c, s, pid, county):
         a["status"] = "borderline"
     a["strength"] = case_strength(a)
     return a
+
+
+def md_savings(a, value=None, target=None):
+    """Maryland: what a win saves over the three tax years of the cycle, as [year 1, year 2, year 3].
+
+    An increase phases in a third a year; a decrease takes effect at once. A homestead owner's taxable assessment
+    can't rise faster than the homestead cap (10% for state tax, the county's own cap, often 0-5%, for county
+    tax), counted from today's taxable assessment (estimated by the loader: the open data has no tax roll). So a long-time owner whose credit already holds the taxable
+    value far below the market value may save little or nothing from a lower value."""
+    s, county = a["subject"], a["county"]
+    old, new = s.get("lot") or s["value"], value or s["value"]
+    target = a["target"] if target is None else target
+    taxable = s.get("assessed") or old
+    homestead = bool(s.get("hs"))
+
+    def phased(v, k):
+        return old + (v - old) * k / 3 if v > old else v
+
+    out = []
+    for k in (1, 2, 3):
+        saved = 0.0
+        # County tax: the cap counts from today's (estimated) taxable assessment. State tax: its 10% cap rarely
+        # held last cycle's increase back, so it counts from the full value.
+        for rate, cap, base in ((county["md_county_rate"], county["md_cap"], taxable), (C.MD_STATE_RATE, 0.10, old)):
+            before, after = phased(new, k), phased(min(target, new), k)
+            if homestead:
+                limit = base * (1 + cap) ** k
+                before, after = min(before, limit), min(after, limit)
+            saved += rate * max(0.0, before - after)
+        out.append(round(saved, -1))
+    return out
+
+
+def md_adjust(a):
+    """Maryland: only Group 3 (reassessed for 2027) can appeal now; the old value can't be judged against sales
+    adjusted to 2027; and savings follow the phase-in and the homestead cap. Sets a["md_hold"] when there's no
+    verdict to give ("not_g3", "stale", "capped"), with status "hold" so nothing is sold."""
+    s = a["subject"]
+    a["md_hold"] = None
+    if "g3" not in (s.get("entities") or "").split(","):
+        a["md_hold"], a["status"] = "not_g3", "hold"
+        return
+    if a["stale"]:
+        if a.get("target"):
+            # The new value at which this home would start to look high against the sales
+            a["md_hint"] = round(a["target"] / (1 - C.OH_MIN_PCT), -3)
+        a["md_hold"], a["status"] = "stale", "hold"
+        return
+    thin = a["status"] == "few" and a.get("thin")
+    if not a.get("target") or (a["status"] not in ("flag", "borderline", "ok") and not thin) or a.get("risk"):
+        return
+    years = md_savings(a)
+    a["md_years"], a["md_total"] = years, sum(years)
+    a["low"], a["high"] = years[0], years[2]
+    if (a["status"] in ("flag", "borderline") or thin) and a["md_total"] < C.MD_MIN_TOTAL:
+        # The sales point lower, but the homestead cap already holds the taxable value below either figure.
+        a["md_hold"], a["status"] = "capped", "hold"
+        a["strength"] = None
 
 
 def case_strength(a):
@@ -527,7 +598,7 @@ def sales_math(a, first_person=False):
     who = "my home's" if first_person else "the property's"
     kind = a["county"].get("sales_kind") or ("recorded" if a["county"].get("sales_note") else "valid, arm's-length")
     base = (f"{n} {kind} sales of comparable homes sold for a median of ${a['median_psf']:,.0f} per "
-            f"square foot, adjusted to January 1, {C.VALUE_YEAR}.")
+            f"square foot, adjusted to January 1, {a.get('year') or C.VALUE_YEAR}.")
     if a.get("target_basis") == "conservative":
         return (base + f" Because these sales vary, the requested value uses a conservative ${a['target_psf']:,.0f} "
                 f"per square foot, above the median, with only {a['above_target']} of the {n} sales higher. "

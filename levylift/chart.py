@@ -63,7 +63,9 @@ def for_analysis(a):
         paid = own["price"] / a["subject"]["sqft"] if own and a["subject"].get("sqft") else None
         return strip_svg([r["psf"] for r in a["comps"]], a["subject"]["psf"], a.get("median_psf"),
                          title="Recent sale prices of similar homes per square foot",
-                         med_label="Median sale", you_label="Your county value", paid_psf=paid)
+                         med_label="Median sale",
+                         you_label="Your SDAT value" if a["state"]["code"] == "MD" else "Your county value",
+                         paid_psf=paid)
     return strip_svg([r["psf"] for r in a["comps"]], a["subject"]["psf"], a.get("median_psf"))
 
 

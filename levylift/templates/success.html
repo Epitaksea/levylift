@@ -236,6 +236,19 @@
     </ol>
     <p>The full walkthrough is in our <a href="{{ url_for('guide', slug=a.county.guide) }}">{{ a.county.name }} appeal guide</a>.</p>
   </div>
+{% elif a.state.code == 'MD' %}
+  <h1 style="font-size:clamp(30px,4.6vw,46px)">Your packet is ready.</h1>
+  <p class="lede">{{ a.label }}</p>
+  <p><a class="btn" href="{{ url_for('packet', token=token) }}">Download my evidence packet (PDF)</a></p>
+  <p class="fine"><b>Save your packet now, and bookmark this page.</b> The download link works for 120 days.{% if order.email %} Your receipt went to {{ order.email }}.{% endif %} Lost the link? Email <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a> with your receipt and we'll send it again.</p>
+  <div class="prose">
+    <h2>What to do next</h2>
+    <p><b>Deadline: 45 days from the date on your Notice of Assessment</b> ({{ a.state.deadline_short }} for notices dated December 29, {{ a.state.year - 1 }}).</p>
+    <ol>
+      {% for step in a.county.steps %}<li>{{ step }}</li>{% endfor %}
+    </ol>
+    <p>Add photos and repair estimates for anything wrong with the home that SDAT doesn't know about. The full walkthrough is in our <a href="{{ url_for('guide', slug=a.county.guide) }}">{{ a.county.name }} appeal guide</a>.</p>
+  </div>
 {% elif a.state.code == 'IL' %}
   <h1 style="font-size:clamp(30px,4.6vw,46px)">Your packet is ready.</h1>
   <p class="lede">{{ a.label }}</p>
