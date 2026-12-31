@@ -335,6 +335,7 @@ sent = []
 _mailer.enabled, _mailer.send = (lambda: True), (lambda to, subj, html, text: sent.append((to, subj, text)))
 cl4 = app.test_client()
 cl4.get("/?utm_source=google&utm_campaign=ohio&gclid=abc123")
+import time as _time; _time.sleep(1.1)  # misses sort by created (seconds): keep this one newer than the last test's
 r = cl4.get("/check?q=" + "123 Nowhere Rd, Springfield, OH 45501")
 import time as _time; _time.sleep(1.5)
 m = store.recent_misses(5)
