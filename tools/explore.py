@@ -75,21 +75,33 @@ def arcsearch(county):
                 say(f"  ** {it.get('title')} | {it.get('owner')} | {lu}\n     sale {s[:6]} size {z[:6]} | {len(names)} fields")
 
 
-def page(name, u, pat=r"cama|zip|csv|xls|txt|download|extract|data"):
-    html, url = get(u, raw=True, timeout=60)
-    html = html.decode("utf-8", "replace")
-    say(f"== {name} {url} {len(html)}")
-    for href, txt in re.findall(r'href="([^"]+)"[^>]*>([^<]{0,90})', html):
-        if re.search(pat, href + txt, re.I):
-            say(f"  {txt.strip()[:70]} -> {href[:200]}")
-    say(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))[:1500])
-tryit("richland", lambda: page("richland cama", "https://www.richlandcountyoh.gov/departments/auditor/camadata", r"zip|csv|xls|txt|mdb|download|ftp"))
-def peekzip(u, n=6):
-    b, url = get(u, raw=True, timeout=600)
-    z = zipfile.ZipFile(io.BytesIO(b))
-    say(f"== {u} {len(b):,}:", [(i.filename, i.file_size, i.date_time[:3]) for i in z.infolist()][:30])
-    for i in z.infolist()[:n]:
-        with z.open(i) as fh:
-            say(f"  -- {i.filename}:", fh.read(700).decode("latin-1").replace("\r", "")[:600])
-tryit("logan gis", lambda: peekzip("https://realestate.logancountyohio.gov/api/Document/GISExtract.zip"))
+import concurrent.futures
+C88 = ["adams","allen","ashland","ashtabula","athens","auglaize","belmont","brown","butler","carroll","champaign","clark","clermont",
+       "clinton","columbiana","coshocton","crawford","cuyahoga","darke","defiance","delaware","erie","fairfield","fayette","franklin",
+       "fulton","gallia","geauga","greene","guernsey","hamilton","hancock","hardin","harrison","henry","highland","hocking","holmes",
+       "huron","jackson","jefferson","knox","lake","lawrence","licking","logan","lorain","lucas","madison","mahoning","marion","medina",
+       "meigs","mercer","miami","monroe","montgomery","morgan","morrow","muskingum","noble","ottawa","paulding","perry","pickaway",
+       "pike","portage","preble","putnam","richland","ross","sandusky","scioto","seneca","shelby","stark","summit","trumbull",
+       "tuscarawas","union","vanwert","vinton","warren","washington","wayne","williams","wood","wyandot"]
+def hosts(c):
+    return [f"realestate.{c}countyohio.gov", f"auditor.{c}countyohio.gov", f"property.co.{c}.oh.us", f"auditor.co.{c}.oh.us",
+            f"{c}countyauditor.gov", f"www.{c}countyauditor.gov", f"{c}countyauditor.org", f"www.{c}countyauditor.org",
+            f"realestate.{c}countyauditor.org", f"property.{c}countyohio.gov", f"{c}countyohioauditor.gov", f"auditor.{c}county.gov",
+            f"realestate.co.{c}.oh.us", f"{c}auditor.org"]
+def check(c, h):
+    out_ = []
+    for path in ("/api/Document/Public%20RecordsSqlite.zip", "/api/Document/PublicRecordsExcel.zip"):
+        try:
+            req = urllib.request.Request(f"https://{h}{path}", headers=UA, method="HEAD")
+            with urllib.request.urlopen(req, timeout=10) as r:
+                out_.append(f"{c} {h}{path} {r.status} {r.headers.get('Content-Length')} {r.headers.get('Last-Modified')}")
+        except Exception as e:
+            if "404" not in str(e) and "Name or service" not in str(e) and "nodename" not in str(e):
+                pass
+    return out_
+with concurrent.futures.ThreadPoolExecutor(24) as ex:
+    futs = [ex.submit(check, c, h) for c in C88 for h in hosts(c)]
+    for f in concurrent.futures.as_completed(futs):
+        for line in f.result():
+            say(line)
 out.close()
