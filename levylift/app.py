@@ -826,6 +826,8 @@ def admin():
 @app.get("/illinois")
 @app.get("/texas")
 @app.get("/ohio")
+@app.get("/illinois")
+@app.get("/maryland")
 def state_page():
     st = next(s for s in C.STATES.values() if s["slug"] == request.path.strip("/"))
     counties = [c for c in covered_counties() if c["state"] == st["code"]]
