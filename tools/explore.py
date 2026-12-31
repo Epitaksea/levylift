@@ -75,37 +75,28 @@ def arcsearch(county):
                 say(f"  ** {it.get('title')} | {it.get('owner')} | {lu}\n     sale {s[:6]} size {z[:6]} | {len(names)} fields")
 
 
-SIZE2 = re.compile(r"liv|sfla|finish|sqft|sq_ft|squarefeet|square_feet|bldg_?sq|res_?area|floorarea|flrarea", re.I)
-def search(q, num=50):
-    res = get("https://www.arcgis.com/sharing/rest/search?" + urllib.parse.urlencode({"q": q, "num": num, "f": "json"}))
-    for it in res.get("results", []):
-        url = it.get("url")
-        if not url or "Feature" not in (it.get("type") or "") and "Map" not in (it.get("type") or ""):
-            continue
+say("=== Central Ohio Parcels")
+CO = "https://maps.columbus.gov/arcgis/rest/services/CityServices/KeyLayers/MapServer/3"
+tryit("co", lambda: layer(CO, n=1))
+for f in ("COUNTY", "COUNTYNAME", "CNTY", "SOURCE"):
+    tryit(f, lambda f=f: say(f, get(CO + "/query?" + urllib.parse.urlencode({"where": "1=1", "groupByFieldsForStatistics": f, "outStatistics": json.dumps([{"statisticType": "count", "onStatisticField": "OBJECTID", "outStatisticFieldName": "n"}]), "f": "json"})).get("features", "")))
+names = ["portage", "erie", "trumbull", "mahoning", "wood", "richland", "wayne", "geauga", "ashtabula", "medina", "lake", "ottawa",
+         "sandusky", "huron", "seneca", "hancock", "marion", "knox", "muskingum", "ross", "tuscarawas", "columbiana", "clermont",
+         "warren", "miami", "darke", "shelby", "champaign", "logan", "union", "madison", "pickaway", "athens", "washington",
+         "belmont", "jefferson", "scioto", "lawrence", "fulton", "williams", "defiance", "henry", "putnam", "allen", "auglaize",
+         "mercer", "vanwert", "paulding", "crawford", "wyandot", "hardin", "morrow", "delaware", "licking", "coshocton",
+         "holmes", "carroll", "harrison", "guernsey", "noble", "monroe", "morgan", "perry", "hocking", "vinton", "meigs",
+         "gallia", "jackson", "pike", "adams", "brown", "highland", "clinton", "fayette", "greene", "clark", "preble", "butler"]
+for n in names:
+    for path in ("/site-links/gis-data-downloads/", "/site-links/realpropertydownloads/", "/site-links/real-property-downloads/"):
+        u = f"https://{n}oh-auditor.schneidergis.com{path}"
         try:
-            svc = get(url + "?f=json", timeout=30)
-        except Exception:
+            html, url = get(u, raw=True, timeout=25)
+        except Exception as e:
             continue
-        ls = (svc.get("layers") or []) + (svc.get("tables") or [])
-        if not ls and svc.get("fields"):
-            ls = [{"id": None}]
-        for l in ls[:6]:
-            lu = url if l["id"] is None else f"{url}/{l['id']}"
-            try:
-                info = get(lu + "?f=json", timeout=30)
-            except Exception:
-                continue
-            names = [f["name"] for f in info.get("fields") or []]
-            sz = [n for n in names if SIZE2.search(n)]
-            sl = [n for n in names if SALE.search(n)]
-            if sz and sl:
-                say(f"  ** {it.get('title')} | {it.get('owner')} | {lu} | size {sz[:4]} sale {sl[:4]} | {len(names)} fields")
-for q in ['owner:"rkaip@hullinc.com"', 'hullinc parcels Ohio', 'OH_ Parcels Auditor', '"County Auditor" Ohio parcels sales']:
-    say(f"\n=== search {q}")
-    tryit(q, lambda q=q: search(q))
-for county in ["Medina", "Portage", "Mahoning", "Warren", "Clermont", "Richland", "Geauga", "Wood", "Miami", "Ashtabula", "Ross",
-               "Muskingum", "Knox", "Pickaway", "Madison", "Marion", "Hancock", "Sandusky", "Huron", "Lake", "Erie", "Ottawa",
-               "Athens", "Tuscarawas", "Columbiana", "Washington", "Belmont", "Scioto", "Champaign", "Shelby", "Darke"]:
-    say(f"\n=== {county}")
-    tryit(county, lambda c=county: search(f'{c} County Ohio parcels', num=30))
+        html = html.decode("utf-8", "replace")
+        links = [(t.strip()[:60], h[:160]) for h, t in re.findall(r'href="([^"]+)"[^>]*>([^<]{0,90})', html)
+                 if re.search(r"cama|sales|parcel|real ?property|appraisal|extract|dwell", h + t, re.I) and re.search(r"\.(zip|csv|xlsx?|txt|mdb)", h, re.I)]
+        if links:
+            say(f"== {n} {path}: " + " | ".join(f"{t} -> {h}" for t, h in links[-8:]))
 out.close()
