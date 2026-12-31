@@ -3,7 +3,7 @@ Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
 lines = []
-time.sleep(5)  # re-check only
+time.sleep(600)  # let the new deploy go live first
 
 
 def get(p):
@@ -16,6 +16,9 @@ checks = [
     ("/", "Everything in your $79 packet", "homepage packet section"),
     ("/home/fairfield-oh-0090187200", "Coonpath Rd NW", "NW capitals on result page"),
     ("/home/fairfield-oh-0090187200", "house-photo", "photo tag present (key set in Render)"),
+    ("/home/franklin-oh-180-000517-00", "Your property tax appeal packet is ready", "fair-value buy box wording (Ohio)"),
+    ("/home/cook-il-29024250260000", "Get my appeal packet", "fair-value buy box button (Cook)"),
+    ("/static/style.css", "shield-line", "refund line styles"),
     ("/static/style.css", "buy-pages", "buy box page styles"),
     ("/home/fairfield-oh-0090187200", "buy-pages", "real pages in Ohio buy box"),
     ("/static/sample/evidence-sm.jpg", "JFIF", "small evidence page image"),
