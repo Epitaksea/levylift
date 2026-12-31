@@ -22,7 +22,8 @@ from counties_ohio import adjust, _mdiff
 
 DOMAIN = "opendata.maryland.gov"
 DATASET = "ed4q-f8tm"
-GROUP_NOW = "2024.01"          # the current-cycle "date assessed" of the group that can appeal now (Group 3)
+# Group 3's current-cycle "date assessed": 2024.01 until SDAT's file carries the new values, then 2027.01.
+GROUP_NOW = ("2024.01", "2027.01")
 LIEN = "2027-01-01"            # the value date of Group 3's new values
 SALES_FROM = "2024-07-01"
 MIN_PRICE = 30000
@@ -46,7 +47,13 @@ F = {
     "impr": "current_cycle_data_improvements_value_mdp_field_names_nfmimpvl_curimpvl_and_salimpvl_sdat_field_165",
     "assd": "current_cycle_data_date_assessed_yyyy_mm_mdp_field_lastassd_sdat_field_169",
     "ooi": "record_key_owner_occupancy_code_mdp_field_ooi_sdat_field_6",
+    "base_land": "base_cycle_data_land_value_sdat_field_154",
+    "base_impr": "base_cycle_data_improvements_value_sdat_field_155",
+    "cassess": "tax_roll_values_county_assessment_sdat_field_247",
     "ccredit": "tax_roll_values_county_assessment_credit_sdat_field_251",
+    "hom": "homestead_qualification_code_mdp_field_homqlcod_sdat_field_259",
+    "mdpcity": "mdp_street_address_city_mdp_field_city",
+    "latlon": "mappable_latitude_and_longitude",
 }
 for _i, (_c, _d, _p) in enumerate([("87", "89", "90"), ("107", "109", "110"), ("127", "129", "130")], 1):
     _pre = f"sales_segment_{_i}_"
@@ -138,50 +145,79 @@ def time_index(sales, values):
     return out
 
 
+def neighborhood(r):
+    """District + subdivision where SDAT records one; otherwise district + a small map cell (about 0.7 by 0.9 km),
+    so homes without a subdivision code are compared with their actual neighbors, not the whole district. The
+    district comes first so the wider match (nbhd_wide=2) is the election district."""
+    district, subd = (r.get(F["district"]) or "00").zfill(2)[:2], (r.get(F["subd"]) or "").strip()
+    if subd and subd.strip("0"):
+        return f"{district}S{subd}"
+    nums = re.findall(r"-?\d+\.\d+", r.get(F["latlon"]) or "")
+    if len(nums) >= 2:
+        a, b = float(nums[0]), float(nums[1])
+        lat, lon = (a, b) if a > 0 else (b, a)
+        return f"{district}G{int(lat / 0.0065)}:{int(-lon / 0.0105)}"
+    return f"{district}X"
+
+
 def load_maryland():
     homes = collections.defaultdict(list)
     sales = collections.defaultdict(dict)
     g3_values = collections.defaultdict(dict)
+    g3_dates = collections.Counter()
+    styles = collections.Counter()
     for r in rows():
         slug = SLUGS.get(r.get(F["county"]) or "")
         if not slug:
             continue
         acct = r[F["acct"]]
         value = data.num(r.get(F["land"])) + data.num(r.get(F["impr"]))
-        g3 = (r.get(F["assd"]) or "") == GROUP_NOW
+        assd = (r.get(F["assd"]) or "").strip()
+        g3 = assd in GROUP_NOW
+        # The value before this reassessment: the same as the current one until SDAT loads Group 3's 2027 values.
+        old = (data.num(r.get(F["base_land"])) + data.num(r.get(F["base_impr"]))) if assd == "2027.01" else value
+        if g3:
+            g3_dates[assd] += 1
+        styles[(r.get(F["lu"]), (r.get(F["style"]) or "")[:40])] += 1
         s = sale(r)
         if s:
             sales[slug][acct] = s
-        if g3 and value:
-            g3_values[slug][acct] = value
-        district, subd = (r.get(F["district"]) or "00"), (r.get(F["subd"]) or "0000")
-        tags = ["g3"] if g3 else []
-        if data.num(r.get(F["ccredit"])) > 0:
-            tags.append("capped")  # already gets a homestead credit: the cap limits this year's taxable value
-        homes[slug].append((acct, address(r), (r.get(F["city"]) or "").strip(),
-                            district + ("" if subd in ("", "0000") else subd), data.num(r.get(F["sqft"])),
-                            data.num(r.get(F["year"])), value, style_class(r),
-                            1 if (r.get(F["ooi"]) or "").upper() == "H" else 0, ",".join(tags), s))
+        if g3 and old:
+            g3_values[slug][acct] = old
+        homestead = (r.get(F["hom"]) or "").strip().upper() == "A"
+        # The county assessment the owner is taxed on now (tax year 2026-27), after any homestead credit.
+        taxable = max(0.0, data.num(r.get(F["cassess"])) - data.num(r.get(F["ccredit"]))) or value
+        city = (r.get(F["city"]) or "").strip() or (r.get(F["mdpcity"]) or "").strip()
+        homes[slug].append((acct, address(r), city, neighborhood(r), data.num(r.get(F["sqft"])),
+                            data.num(r.get(F["year"])), value, style_class(r), 1 if homestead else 0,
+                            "g3" if g3 else "", s, taxable, old))
+    print("  top styles: " + "; ".join(f"{k} {n:,}" for k, n in styles.most_common(40)))
+    year = 2027 if g3_dates["2027.01"] > g3_dates["2024.01"] else 2024
+    print(f"  Group 3 date assessed: {dict(g3_dates)}; values year {year}")
     # Statewide index for counties too small for a monthly index of their own
     all_sales = {(k, a): v for k, d in sales.items() for a, v in d.items()}
     all_values = {(k, a): v for k, d in g3_values.items() for a, v in d.items()}
     statewide = time_index(all_sales, all_values)
-    print(f"  statewide index: {len(statewide)} months")
+    print(f"  statewide index: {len(statewide)} months: " + ", ".join(f"{m} {f:.3f}" for m, f in sorted(statewide.items())))
     for slug, recs in sorted(homes.items()):
         index = time_index(sales[slug], g3_values[slug])
         if len(index) < 18:
             index = statewide
-        print(f"  {slug}: {len(recs):,} homes, {sum('g3' in h[9] for h in recs):,} in Group 3, {len(sales[slug]):,} "
-              f"arm's-length sales since {SALES_FROM}; index months {len(index)}")
+        cls = collections.Counter(h[7] for h in recs)
+        print(f"  {slug}: {len(recs):,} homes, {sum(h[9] == 'g3' for h in recs):,} in Group 3, {len(sales[slug]):,} "
+              f"arm's-length sales since {SALES_FROM}; index months {len(index)}; {dict(cls)}; "
+              f"no city {sum(not h[2] for h in recs):,}; homestead {sum(h[8] for h in recs):,}")
         with data.CountyWriter(slug, minimum=500) as w:
-            for acct, addr, city, nbhd, sqft, yr, value, cls, hs, tags, s in recs:
+            for acct, addr, city, nbhd, sqft, yr, value, cls_, hs, tags, s, taxable, old in recs:
                 if not re.match(r"^\d+\S*\s+\S", addr) or not value:
                     w.add(None)
                     continue
                 sp, sd = s if s else (None, None)
-                w.add(data.home_row(acct, addr, city, nbhd, sqft, yr, value, cls, 0, 0, value, hs, "", tags,
+                # assessed: today's taxable county assessment; lot: the full value before this reassessment.
+                w.add(data.home_row(acct, addr, city, nbhd, sqft, yr, value, cls_, 0, old, taxable, hs, "", tags,
                                     sp, sd, adjust(sp, sd, index) if sp else None, None))
-        data.save_county_year(slug, 2024)
+            print(f"    saved {w.saved + len(w.batch):,}, skipped {w.skipped:,}")
+        data.save_county_year(slug, year)
         recs.clear()
 
 
