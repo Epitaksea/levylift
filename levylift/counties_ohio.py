@@ -792,6 +792,175 @@ def load_lorain():
     data.save_county_year(county, max(int(year), C.VALUE_YEAR))
 
 
+# Licking County (Newark, Heath, Pataskala): the auditor's parcel layer, joined nightly with the CAMA system. Each
+# parcel carries its last three transfers with the auditor's valid-sale flag.
+LICKING = "https://gis.lickingcounty.gov/server/rest/services/Auditor/Parcels/FeatureServer/0"
+
+
+def load_licking():
+    fields = ["OBJECTID", "Parcel", "SiteAddress", "SitePostalCity", "LUC", "Dwelling", "NeighborhoodID", "YearBuilt",
+              "LivingAreaSqFt", "MarketTotalValue", "Homestead", "TaxAcres"] + \
+             [f"T{i}{k}" for i in (1, 2, 3) for k in ("Date", "SaleAmount", "Valid", "Parcels")]
+    raw = list(arcgis_rows(LICKING, "LUC IN (510, 511) AND Dwelling = 'Single Family'", fields, oid="OBJECTID"))
+    print(f"  {len(raw):,} single-family parcels")
+    rows, sales, seen = [], {}, set()
+    for r in raw:
+        p = r.get("Parcel")
+        if not p or p in seen:
+            continue
+        seen.add(p)
+        value = data.num(r.get("MarketTotalValue"))
+        rows.append({"acct": p, "addr": re.sub(r"\s+", " ", r.get("SiteAddress") or "").strip(),
+                     "city": (r.get("SitePostalCity") or "").strip(), "nbhd": (r.get("NeighborhoodID") or "").strip(),
+                     "sqft": data.num(r.get("LivingAreaSqFt")), "year": data.num(r.get("YearBuilt")), "value": value,
+                     "lot": data.num(r.get("TaxAcres")) * 43560, "hs": 1 if r.get("Homestead") == "Yes" else 0})
+        best = None
+        for i in (1, 2, 3):
+            price, d = data.num(r.get(f"T{i}SaleAmount")), ms_date(r.get(f"T{i}Date"))
+            if r.get(f"T{i}Valid") == "Y" and (r.get(f"T{i}Parcels") or 1) == 1 and price >= 20000 and in_window(d):
+                if not best or d > best[1]:
+                    best = (price, d)
+        if best:
+            sales[p] = best
+    print(f"  {len(sales):,} valid single-parcel sales in the window")
+    write_rows("licking-oh", rows, sales)
+    data.save_county_year("licking-oh", C.VALUE_YEAR)
+
+
+# Wayne County (Wooster, Orrville): the auditor's parcel layer with CAMA values, last sale and neighborhood. The sale
+# has no valid-sale flag, so sales are screened. Addresses carry the city, state and ZIP.
+WAYNE = "https://services6.arcgis.com/WiOy9S7NUTWyXUe4/arcgis/rest/services/Parcel_joined_FY/FeatureServer/0"
+
+
+def wayne_address(a):
+    """'11355 MARTIN RD WEST SALEM OH 44287 ' -> ('11355 MARTIN RD', 'WEST SALEM')."""
+    a = re.sub(r"\s+", " ", a or "").strip()
+    m = re.match(r"^(.*?)\s+OH\s*\d{5}(-\d{4})?$", a)
+    a = m.group(1) if m else a
+    for city in WAYNE_CITIES:
+        if a.endswith(" " + city):
+            return a[: -len(city) - 1].strip(), city
+    return a, ""
+
+
+WAYNE_CITIES = sorted(["WOOSTER", "ORRVILLE", "RITTMAN", "DOYLESTOWN", "WEST SALEM", "SHREVE", "DALTON", "SMITHVILLE",
+                       "APPLE CREEK", "CRESTON", "KIDRON", "MARSHALLVILLE", "BURBANK", "FREDERICKSBURG", "MOUNT EATON",
+                       "STERLING", "WEST LEBANON", "BIG PRAIRIE", "CANAL FULTON", "SEVILLE", "LODI", "JEROMESVILLE",
+                       "HOMERVILLE", "POLK", "NASHVILLE", "MILLERSBURG", "MASSILLON", "CHIPPEWA LAKE", "NORTH LAWRENCE",
+                       "WILMOT", "BENTON RIDGE", "HAYESVILLE", "LOUDONVILLE", "HOLMESVILLE", "WEST SALEM", "RIVERSIDE"],
+                      key=len, reverse=True)
+
+
+def load_wayne():
+    fields = ["OBJECTID", "Name", "PPAddress", "PPClassNumber", "Neighborhood", "PPLivingArea", "PPYearBuilt",
+              "PPSaleDate", "PPAmount", "PPTotalValue", "PPAcres", "PPOwner", "PPHasCAUV"]
+    raw = list(arcgis_rows(WAYNE, "PPClassNumber IN (510, 511) AND PPHasCAUV = 0", fields, oid="OBJECTID"))
+    print(f"  {len(raw):,} single-family parcels")
+    rows, sales, seen = [], {}, set()
+    for r in raw:
+        p = r.get("Name")
+        if not p or p in seen:
+            continue
+        seen.add(p)
+        addr, city = wayne_address(r.get("PPAddress"))
+        value = data.num(r.get("PPTotalValue"))
+        rows.append({"acct": p, "addr": addr, "city": city, "nbhd": str(r.get("Neighborhood") or ""),
+                     "sqft": data.num(r.get("PPLivingArea")), "year": data.num(r.get("PPYearBuilt")), "value": value,
+                     "lot": data.num(r.get("PPAcres")) * 43560})
+        price, d = data.num(r.get("PPAmount")), ms_date(r.get("PPSaleDate"))
+        if screened_sale(price, d, value):
+            sales[p] = (price, d)
+    print(f"  {len(sales):,} screened sales in the window; no city {sum(not r['city'] for r in rows):,}")
+    write_rows("wayne-oh", rows, sales)
+    data.save_county_year("wayne-oh", C.VALUE_YEAR)
+
+
+# Clermont County (Milford, Batavia, Union Township): the auditor's parcel layer, joined nightly with the appraisal
+# system. The sale has no valid-sale flag, so sales are screened. The layer has the owner's mailing city only.
+CLERMONT = "https://maps.clermontcountyohio.gov/server/rest/services/WMAS/Parcels/MapServer/0"
+
+
+def load_clermont():
+    fields = ["OBJECTID", "PIN", "ADRNO", "ADRADD", "ADRDIR", "ADRSTR", "ADRSUF", "MADDR1", "MADDR2", "MADDR3", "ACRES",
+              "NBHD", "APRTOT", "LAND_USE", "SALETYPE", "PRICE", "SALESDATE", "SQ_FT", "YRBLT", "STYLE", "OWN1", "HMSDBLDG",
+              "CARD_"]
+    raw = list(arcgis_rows(CLERMONT, "LAND_USE IN ('510', '511')", fields, page=2000, oid="OBJECTID"))
+    print(f"  {len(raw):,} single-family parcel rows")
+    rows, sales, seen = [], {}, set()
+    for r in raw:
+        p = (r.get("PIN") or "").strip()
+        if not p or p in seen:
+            continue
+        seen.add(p)
+        no = str(r.get("ADRNO") or "").strip()
+        addr = " ".join(x for x in (no + (str(r.get("ADRADD") or "").strip()), str(r.get("ADRDIR") or "").strip(),
+                                    str(r.get("ADRSTR") or "").strip(), str(r.get("ADRSUF") or "").strip()) if x)
+        # The owner's mailing city is the home's city when the mail goes to the home itself.
+        mail = [str(r.get(k) or "").strip() for k in ("MADDR1", "MADDR2", "MADDR3")]
+        csz = next((m for m in reversed(mail) if re.search(r"\bOH\b\s*\d{5}", m)), "")
+        city = ""
+        if mail and data.norm(mail[0]) == data.norm(addr) and csz:
+            city = re.sub(r"\s+OH\b.*$", "", csz).strip()
+        value = data.num(r.get("APRTOT"))
+        rows.append({"acct": p, "addr": addr, "city": city, "nbhd": (r.get("NBHD") or "").strip(),
+                     "sqft": data.num(r.get("SQ_FT")), "year": data.num(r.get("YRBLT")), "value": value,
+                     "style": str(r.get("STYLE") or "").strip(), "lot": data.num(r.get("ACRES")) * 43560,
+                     "hs": 1 if data.num(r.get("HMSDBLDG")) else 0})
+        price, d = data.num(r.get("PRICE")), ms_date(r.get("SALESDATE"))
+        if (r.get("SALETYPE") or "").strip().upper() == "LAND & BUILDING" and screened_sale(price, d, value):
+            sales[p] = (price, d)
+    by_nbhd = collections.defaultdict(collections.Counter)
+    for r in rows:
+        if r["city"]:
+            by_nbhd[r["nbhd"]][r["city"]] += 1
+    for r in rows:
+        if not r["city"] and by_nbhd.get(r["nbhd"]):
+            r["city"] = by_nbhd[r["nbhd"]].most_common(1)[0][0]
+    print(f"  {len(sales):,} screened sales in the window; no city {sum(not r['city'] for r in rows):,}")
+    write_rows("clermont-oh", rows, sales)
+    data.save_county_year("clermont-oh", C.VALUE_YEAR)
+
+
+# Union County (Marysville, Dublin's west side): the auditor's map services. One layer has every parcel with its
+# home's size, age and last sale; another has each parcel's values and whether its last sale was valid.
+UNION = "https://www7.co.union.oh.us/unioncountyohio/rest/services"
+
+
+def load_union():
+    parcels = list(arcgis_rows(f"{UNION}/ParcelAllSaleinfoBuildingInfo/MapServer/0", "ParcelClass IN ('510', '511')",
+                               ["objectid", "camano", "Address", "city", "NeighborhoodCode", "ParcelClass", "LivingArea",
+                                "AgeYear", "Acreage", "floornumber"], page=2000, oid="objectid"))
+    print(f"  {len(parcels):,} single-family parcels")
+    info = {}
+    for r in arcgis_rows(f"{UNION}/SaleInfo/MapServer/0", "1=1",
+                         ["OBJECTID_1", "CAMANO", "saleDate", "salePrice", "buildValue", "landValue", "isValidSale",
+                          "NumberofParcelsInSale", "typeOfSale"], page=2000, oid="OBJECTID_1"):
+        info[(r.get("CAMANO") or "").strip()] = r
+    print(f"  {len(info):,} parcels with values")
+    rows, sales, seen = [], {}, set()
+    for r in parcels:
+        p = (r.get("camano") or "").strip()
+        v = info.get(p)
+        if not p or p in seen or not v:
+            continue
+        seen.add(p)
+        value = data.num(v.get("buildValue")) + data.num(v.get("landValue"))
+        rows.append({"acct": p, "addr": re.sub(r"\s+", " ", r.get("Address") or "").strip(),
+                     "city": (r.get("city") or "").strip(), "nbhd": str(r.get("NeighborhoodCode") or "").strip(),
+                     "sqft": data.num(r.get("LivingArea")), "year": data.num(r.get("AgeYear")), "value": value,
+                     "style": str(r.get("floornumber") or ""), "lot": data.num(r.get("Acreage")) * 43560})
+        price, d = data.num(v.get("salePrice")), ms_date(v.get("saleDate"))
+        if str(v.get("isValidSale")) == "1" and (v.get("NumberofParcelsInSale") or 1) == 1 and price >= 20000 \
+                and in_window(d):
+            sales[p] = (price, d)
+    print(f"  {len(sales):,} valid sales in the window; year built sample "
+          f"{collections.Counter(int(r['year'] // 10 * 10) for r in rows).most_common(5)}")
+    write_rows("union-oh", rows, sales)
+    data.save_county_year("union-oh", C.VALUE_YEAR)
+
+
 LOADERS = {"franklin-oh": load_franklin, "hamilton-oh": load_hamilton, "summit-oh": load_summit,
            "cuyahoga-oh": load_cuyahoga, "delaware-oh": load_delaware, "fairfield-oh": load_fairfield,
-           "stark-oh": load_stark, "greene-oh": load_greene, "lorain-oh": load_lorain}
+           "stark-oh": load_stark, "greene-oh": load_greene, "lorain-oh": load_lorain,
+           "licking-oh": load_licking, "wayne-oh": load_wayne,
+           "clermont-oh": load_clermont, "union-oh": load_union}
