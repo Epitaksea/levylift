@@ -52,7 +52,7 @@
     <li>File Ohio form DTE 1 with the {{ county.board }} by <b>{{ st.deadline }}</b>. {% if fh.send %}{{ fh.send }}{% else %}{{ county.filing }}{% endif %}</li>
     <li>Bring your evidence to the hearing: recent sales, your own purchase price, or photos and repair quotes for problems the county doesn't know about.</li>
   </ol>
-  <p>Your ${{ C.PRICE }} packet fills in the DTE 1, lays out your evidence and gives you a hearing script.{% if C.REFUND_IF_DENIED %} {{ C.REFUND_TERMS }} {{ C.REFUND_HOW.format(email=C.CONTACT_EMAIL) }}{% endif %} <a href="/static/sample-packet.pdf">See a sample packet</a>. <a href="/guides/how-to-fill-out-dte-1">Or do it yourself: the DTE 1, line by line</a>.</p>
+  <p>Your ${{ C.PRICE }} packet fills in the DTE 1, lays out your evidence and gives you a hearing script.{% if C.REFUND_IF_DENIED %} {{ C.REFUND_HEADLINE }}: {{ C.REFUND_TERMS }} {{ C.REFUND_HOW.format(email=C.CONTACT_EMAIL) }}{% endif %} <a href="/static/sample-packet.pdf">See a sample packet</a>. <a href="/guides/how-to-fill-out-dte-1">Or do it yourself: the DTE 1, line by line</a>.</p>
 
   {{ faq("Questions " ~ city ~ " homeowners ask", [
     ("When is the property tax appeal deadline in " ~ city ~ "?",

@@ -85,7 +85,7 @@
         <div class="keep-row"><span>Levy Lift</span><div class="bar"><i style="width:{{ '%.1f'|format((800 - C.PRICE) / 8) }}%"></i></div><b>you keep ${{ 800 - C.PRICE }}</b></div>
         <div class="keep-row"><span>25% fee</span><div class="bar muted"><i style="width:75%"></i></div><b>you keep $600</b></div>
       </div>
-      {% if C.REFUND_IF_DENIED %}<p class="fine guarantee">{{ C.REFUND_TERMS }} {{ C.REFUND_HOW.format(email=C.CONTACT_EMAIL) }} <a href="/static/sample-packet.pdf">See a sample packet (PDF)</a>.</p>{% elif C.GUARANTEE %}<p class="fine guarantee">If we recommend not filing, you get your ${{ C.PRICE }} back. No one can promise the board will agree, so there's no refund if you file and lose.</p>{% endif %}
+      {% if C.REFUND_IF_DENIED %}<p class="fine guarantee"><b>{{ C.REFUND_HEADLINE }}.</b> {{ C.REFUND_TERMS }} {{ C.REFUND_HOW.format(email=C.CONTACT_EMAIL) }} <a href="/static/sample-packet.pdf">See a sample packet (PDF)</a>.</p>{% elif C.GUARANTEE %}<p class="fine guarantee">If we recommend not filing, you get your ${{ C.PRICE }} back. No one can promise the board will agree, so there's no refund if you file and lose.</p>{% endif %}
     </div>
   </div>
 </section>

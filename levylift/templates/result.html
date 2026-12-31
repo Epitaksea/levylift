@@ -171,7 +171,11 @@
         <p class="fine">{% if st.code == 'IL' %}With sales like these, an appeal is unlikely to win, and the Board of Review can raise a value as well as lower it, so we won't sell you a packet for it.{% else %}In Ohio the Board of Revision can raise a value as well as lower it. With sales like these, a complaint would more likely raise yours, so we won't sell you a packet for it.{% endif %} Errors in your property record, like wrong square footage, can still be worth raising with the {{ a.county.district }}.</p>
         {% if svg %}{{ svg|safe }}{% endif %}
         {% elif sales and tier == 'longshot' %}
-        {% if offer and offer.base > s.value * 1.05 %}
+        {% if repairs and repairs.requested %}
+        <span class="status good strong-case"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>Your repairs could make a case</span>
+        <p class="lead-strong">With {{ repairs.amount|usd }} of repairs, you could save up to {{ repairs.savings|usd }} a year.</p>
+        <p class="lead-sub">Recent sales put a home like yours in typical condition at about {{ offer.base|usd }}. Taking off the {{ repairs.amount|usd }} of repairs you entered, you'd ask the board for {{ repairs.requested|usd }}, below the county's {{ s.value|usd }}.{% if repairs.capped %} That's as far as we'd ask a board to go on repairs alone.{% endif %} Savings are if the board agrees in full; boards often allow part of a repair cost, and you'll need photos and written repair quotes to back it up.</p>
+        {% elif offer and offer.base > s.value * 1.05 %}
         <span class="status">Similar homes sold for more</span>
         <p class="lead-strong">Only big repairs could make a case here.</p>
         <p class="lead-sub">Similar homes nearby sold for about {{ offer.base|usd }}, {{ ((offer.base / s.value - 1) * 100)|round|int }}% more than the county's {{ s.value|usd }}, so your value already looks low for a home in typical condition. If yours needs a new roof, has water in the basement, foundation cracks or a failing furnace, the repairs would have to cover that gap first. Answer below and we'll tell you whether it's worth {{ 'an appeal' if st.code == 'IL' else 'filing' }}.</p>

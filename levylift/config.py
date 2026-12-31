@@ -222,8 +222,9 @@ TAX_OFFICES = {
 }
 
 # The refund promise, said the same way everywhere.
-REFUND_TERMS = ("You get a full refund if your packet tells you not to file, or if you file and the board's decision "
-                "doesn't lower your value at all.")
+REFUND_HEADLINE = "Money back if the board doesn't lower your value"
+REFUND_TERMS = ("If you file and the board's decision doesn't lower your value at all, you get a full refund. If your "
+                "packet tells you not to file, you get your money back too.")
 REFUND_HOW = ("To claim it, email {email} within 60 days of the board's decision letter and attach the letter (or just your "
               "receipt, if the packet said not to file). No questions asked.")
 

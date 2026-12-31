@@ -497,3 +497,11 @@ footer a { color: #D4DFDB; }
   .report-table th, .report-table td { padding: 7px 6px; }
 }
 .report-table tbody th { vertical-align: top; border-bottom: 1px solid #e6ebe9; }
+
+.rep-q { display: block; margin: 12px 0 8px; }
+.rep-q label { display: block; font-weight: 600; margin-bottom: 6px; }
+.rep-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 360px; }
+.rep-row .btn { flex: 0 0 auto; }
+.rep-dollar { font-weight: 600; }
+.rep-row input { flex: 1 1 120px; min-width: 0; width: 120px; padding: 10px 12px; font: inherit; border: 1px solid #c9d2ce; border-radius: 8px; }
+.rep-q .fine { display: block; margin-top: 6px; }
