@@ -75,34 +75,13 @@ def arcsearch(county):
                 say(f"  ** {it.get('title')} | {it.get('owner')} | {lu}\n     sale {s[:6]} size {z[:6]} | {len(names)} fields")
 
 
-def org(u, pat):
-    j = get(u + "?f=json")
-    names = [x["name"] for x in j.get("services", [])]
-    say(f"== {u}: {len(names)} services; matching: {[n for n in names if re.search(pat, n, re.I)]}")
-    for f in j.get("folders", []):
-        try:
-            jj = get(f"{u}/{f}?f=json")
-            say(f"   folder {f}: {[x['name'] for x in jj.get('services', [])]}")
-        except Exception as e:
-            say(f"   folder {f}: {e}")
-tryit("wayne org", lambda: org("https://services6.arcgis.com/WiOy9S7NUTWyXUe4/arcgis/rest/services", r"parcel|sale|cama|auditor|tax"))
-tryit("union org", lambda: org("https://www7.co.union.oh.us/unioncountyohio/rest/services", r"parcel|sale|dwell|cama|value"))
-tryit("trumbull ddti", lambda: service("https://webgis.co.trumbull.oh.us/gisserver/rest/services/Maps/DDTI/MapServer", maxl=4))
-tryit("licking sales", lambda: service("https://gis.lickingcounty.gov/server/rest/services/Auditor/Sales/MapServer", maxl=3))
-for name, u in [("portage ddti", "https://portageoh-auditor.ddti.net/site-links/realpropertydownloads/"),
-                ("erie ddti", "https://erieoh-auditor.ddti.net/site-links/realpropertydownloads/"),
-                ("trumbull ddti site", "https://trumbulloh-auditor.ddti.net/site-links/realpropertydownloads/"),
-                ("mahoning ddti", "https://mahoningoh-auditor.ddti.net/site-links/realpropertydownloads/"),
-                ("wood ddti", "https://woodoh-auditor.ddti.net/site-links/realpropertydownloads/"),
-                ("richland ddti", "https://richlandoh-auditor.ddti.net/site-links/realpropertydownloads/"),
-                ("wayne ddti", "https://wayneoh-auditor.ddti.net/site-links/realpropertydownloads/"),
-                ("geauga ddti", "https://geaugaoh-auditor.ddti.net/site-links/realpropertydownloads/")]:
-    def go(u=u, name=name):
-        html, url = get(u, raw=True, timeout=60)
-        html = html.decode("utf-8", "replace")
-        say(f"== {name} {url} {len(html)}")
-        for href, txt in re.findall(r'href="([^"]+)"[^>]*>([^<]{0,90})', html):
-            if re.search(r"\.(zip|csv|xlsx?|txt|mdb)|download", href + txt, re.I):
-                say(f"  {txt.strip()[:80]} -> {href[:220]}")
-    tryit(name, go)
+W = "https://services6.arcgis.com/WiOy9S7NUTWyXUe4/arcgis/rest/services"
+U = "https://www7.co.union.oh.us/unioncountyohio/rest/services"
+for name, url in [("wayne joined FY", W + "/Parcel_joined_FY/FeatureServer/0"), ("wayne dwelling", W + "/Parcel_Dwelling_Parcels/FeatureServer/0"),
+                  ("wayne parcels", W + "/WayneCo_Parcels/FeatureServer/0"), ("wayne parcel_joined", W + "/parcel_joined/FeatureServer/0"),
+                  ("union allsale", U + "/ParcelAllSaleinfoBuildingInfo/MapServer/0"), ("union nbhd", U + "/parcelOwnerAcreageNBHDpClass/MapServer/0"),
+                  ("union current", U + "/Hosted/Current_Tax_Year_Parcel/FeatureServer/0"), ("union dwelling", U + "/DwellingPublic/MapServer/0"),
+                  ("union saleinfo", U + "/SaleInfo/MapServer/0")]:
+    say(f"\n=== {name}")
+    tryit(name, lambda u=url: layer(u, n=2, where="1=1"))
 out.close()
