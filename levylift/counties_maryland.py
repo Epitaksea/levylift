@@ -73,6 +73,11 @@ SLUGS = {"Allegany": "allegany-md", "Anne Arundel": "anne-arundel-md", "Baltimor
          "Talbot": "talbot-md", "Washington": "washington-md", "Wicomico": "wicomico-md", "Worcester": "worcester-md"}
 
 
+# Held back: in a holdout test (predicting recent sale prices from the comparable sales, Dec 2026), these counties'
+# comparisons were off by more than 20% for the typical home, against 6-14% elsewhere. Too few similar sales.
+HOLD = {"allegany-md", "garrett-md", "somerset-md"}
+
+
 def rows():
     """All single-family and town house records with a living area, paged by account (keyset paging)."""
     select = ",".join(F.values())
@@ -201,7 +206,7 @@ def load_maryland():
     styles = collections.Counter()
     for r in rows():
         slug = SLUGS.get(r.get(F["county"]) or "")
-        if not slug:
+        if not slug or slug in HOLD:
             continue
         acct = r[F["acct"]]
         value = data.num(r.get(F["land"])) + data.num(r.get(F["impr"]))

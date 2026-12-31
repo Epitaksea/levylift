@@ -25,7 +25,7 @@ Key facts:
 
 - [Ohio](https://levylift.com/ohio): Cuyahoga, Delaware, Fairfield, Franklin, Greene, Hamilton, Lorain, Stark and Summit counties
 - [Illinois](https://levylift.com/illinois): Cook County (single-family homes)
-- [Maryland](https://levylift.com/maryland): all 23 counties and Baltimore City (single-family homes and town houses reassessed for 2027)
+- [Maryland](https://levylift.com/maryland): 20 counties and Baltimore City (single-family homes and town houses reassessed for 2027)
 - [Texas](https://levylift.com/texas): Collin, Dallas, Harris, Tarrant and Travis counties
 
 ## Ohio county guides
@@ -63,7 +63,6 @@ Key facts:
 
 ## Maryland county guides
 
-- [Allegany County](https://levylift.com/allegany-county-maryland)
 - [Anne Arundel County](https://levylift.com/anne-arundel-county-maryland)
 - [Baltimore City](https://levylift.com/baltimore-city-maryland)
 - [Baltimore County](https://levylift.com/baltimore-county-maryland)
@@ -74,14 +73,12 @@ Key facts:
 - [Charles County](https://levylift.com/charles-county-maryland)
 - [Dorchester County](https://levylift.com/dorchester-county-maryland)
 - [Frederick County](https://levylift.com/frederick-county-maryland)
-- [Garrett County](https://levylift.com/garrett-county-maryland)
 - [Harford County](https://levylift.com/harford-county-maryland)
 - [Howard County](https://levylift.com/howard-county-maryland)
 - [Kent County](https://levylift.com/kent-county-maryland)
 - [Montgomery County](https://levylift.com/montgomery-county-maryland)
 - [Prince George's County](https://levylift.com/prince-georges-county-maryland)
 - [Queen Anne's County](https://levylift.com/queen-annes-county-maryland)
-- [Somerset County](https://levylift.com/somerset-county-maryland)
 - [St. Mary's County](https://levylift.com/st-marys-county-maryland)
 - [Talbot County](https://levylift.com/talbot-county-maryland)
 - [Washington County](https://levylift.com/washington-county-maryland)

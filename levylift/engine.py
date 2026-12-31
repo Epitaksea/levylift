@@ -248,7 +248,7 @@ def analyze(pid, fix=None):
     fix = fix or {}
     c = connect()
     s = c.execute("select * from homes where id=?", (pid,)).fetchone()
-    if not s:
+    if not s or s["county"] not in COUNTIES:  # a county whose settings this code doesn't have
         return None
     s = dict(s)
     s["psf"] = s["value"] / s["sqft"]
