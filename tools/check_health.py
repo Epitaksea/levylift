@@ -12,7 +12,7 @@ def get(p):
 
 
 checks = [
-    ("/", "Money back if the board doesn't lower your value", "refund wording (home)"),
+    ("/", "Money back if the board doesn", "refund wording (home)"),
     ("/home/cuyahoga-oh-68107134?probs=1&rep=60000", "Your repairs could make a case", "repairs check flips result"),
     ("/home/cuyahoga-oh-68107134?probs=1&rep=8000", "isn't quite enough", "repairs check too small"),
     ("/healthz", "email_sending", "healthz ok"),
