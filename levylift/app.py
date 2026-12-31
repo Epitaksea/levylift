@@ -265,7 +265,7 @@ def start(slug=None):
         city = next((c for c in C.TARGET_CITIES if city_slug(c) == slug), None)
         if not city:
             return redirect(url_for("start", **request.args))
-    return render_template("start.html", city=city)
+    return render_template("start.html", city=city, sample=sample_packet())
 
 
 @app.get("/api/suggest")

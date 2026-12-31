@@ -10,6 +10,11 @@
 <section class="band-ink result-band">
   <div class="container">
     <p class="crumb"><a href="{{ url_for('home') }}">Check another address</a></p>
+    {% if C.GOOGLE_MAPS_KEY %}
+    {# Street View of the home. With return_error_code, Google answers 404 when it has no imagery there, and the photo
+       quietly goes away: the page then looks as it does without one. #}
+    <figure class="house-photo"><img src="https://maps.googleapis.com/maps/api/streetview?{{ {'size': '640x400', 'scale': '2', 'fov': '75', 'source': 'outdoor', 'return_error_code': 'true', 'location': s.address ~ ', ' ~ (s.city ~ ', ' if s.city) ~ st.code, 'key': C.GOOGLE_MAPS_KEY}|urlencode }}" width="320" height="200" alt="Street view of {{ a.label }}" loading="eager" referrerpolicy="strict-origin-when-cross-origin" onerror="this.parentNode.remove()"></figure>
+    {% endif %}
     <h1>{{ a.label }}</h1>
     <div class="stats">
       <div><span>{{ a.value_year or Y }} {{ st.value_label }}</span><b>{{ s.value|usd if a.status != 'unavailable' else '—' }}</b></div>

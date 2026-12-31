@@ -7,6 +7,9 @@ COMPANY = os.getenv("COMPANY_NAME", "Levy Lift")  # put your LLC's legal name he
 PRICE = 79  # USD, one-time, per property
 GUARANTEE = True  # refund on request when the packet recommends not filing (AppealDesk-style). Not tied to the appeal result.
 VALUE_YEAR = 2026  # the appraisal year of the data you loaded. Update when new values come out.
+# Google Street View Static API key for the home photo on result pages. Restrict it to levylift.com referrers and the
+# Street View Static API in Google Cloud. Empty: no photo.
+GOOGLE_MAPS_KEY = os.getenv("GOOGLE_MAPS_KEY", "")
 
 # Each state works differently. "open" turns packet sales on or off for the whole state: when it's off,
 # homes still get the free check, and flagged homes are offered an email alert instead of a packet.
