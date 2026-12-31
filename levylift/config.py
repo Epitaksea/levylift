@@ -76,7 +76,42 @@ STATES = {
             "Keep a copy of everything you submit and the written decision you receive.",
         ],
     },
+    "MD": {
+        "code": "MD", "name": "Maryland", "slug": "maryland",
+        "open": True,
+        "opens": "",
+        "method": "sales",        # compare with recent sales of similar homes (market value)
+        "value_label": "market value", "authority": "SDAT",
+        "board": "Supervisor of Assessments", "action": "appeal",
+        # Values for the tax year that starts July 1, 2027, set as of January 1, 2027.
+        "year": 2027, "lien": "2027-01-01", "sales_from": "2024-07-01", "sales_to": "2026-12-31",
+        "own_from": "2026-01-01",
+        # VERIFY: Group 3 notices are dated December 29, 2026; appeals are due 45 days from the notice date.
+        "deadline": "45 days from the date on your notice (February 12, 2027 for notices dated December 29, 2026)",
+        "deadline_short": "February 12, 2027",
+        "refund_headline": "Money back if SDAT doesn't lower your value",
+        "refund_terms": ("If you file and SDAT's final notice doesn't lower your value at all, you get a full refund. "
+                         "If your packet tells you not to file, you get your money back too."),
+        "refund_how": ("To claim it, email {email} within 60 days of SDAT's final notice and attach it (or just your "
+                       "receipt, if the packet said not to file). No questions asked."),
+        "season": {"months": [0, 1], "note": "Appeal window", "deadline_month": 1, "deadline_frac": 0.4,
+                   "deadline": "Deadline: 45 days from your notice"},
+        "steps": [
+            "Find the control number on your December 2026 Notice of Assessment.",
+            "File your appeal online at assessmentappeals.dat.maryland.gov with that control number (it's free), "
+            "or mail the appeal form that came with your notice to the {district}. Enter the requested value from "
+            "this packet as the value you think is right.",
+            "Choose a written appeal, or a phone, video or in-person hearing, and upload or attach this packet as "
+            "your evidence.",
+            "If you have a hearing, ask for the requested value and walk the assessor through the comparable sales. "
+            "Hearings usually take about 15 minutes.",
+            "Keep a copy of everything you submit and the final notice you receive. If you disagree with it, you "
+            "have 30 days to appeal to the Property Tax Assessment Appeals Board.",
+        ],
+    },
 }
+
+MD_NOTE = ("SDAT mailed new values for your area on December 29, 2026, and its public data doesn't have them yet.")
 
 # Counties Levy Lift knows about. A county only shows as covered once its data is loaded
 # (python data.py build <county>). tax_rate is a fallback when a home's own rate isn't in the data.
@@ -179,6 +214,33 @@ COUNTIES = {
                 "filing": "File online at cookcountyassessoril.gov during your township's window (free). Questions: "
                           "312-443-7550.",
                 "bor_url": "https://www.cookcountyboardofreview.com/"},
+    # Maryland: SDAT's statewide file (counties_maryland.py). Rates are 2026-27 county real property rates per
+    # $100 plus the state's $0.112, from SDAT's tax rate table; caps are each county's homestead credit cap.
+    # VERIFY each July.
+    "allegany-md": {"name": "Allegany County", "state": "MD", "city": "Cumberland", "district": "SDAT Allegany County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.01087, "md_county_rate": 0.00975, "md_cap": 0.04, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "anne-arundel-md": {"name": "Anne Arundel County", "state": "MD", "city": "Annapolis", "district": "SDAT Anne Arundel County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.0108, "md_county_rate": 0.00968, "md_cap": 0.02, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "baltimore-md": {"name": "Baltimore County", "state": "MD", "city": "Towson", "district": "SDAT Baltimore County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.01212, "md_county_rate": 0.011, "md_cap": 0.04, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "baltimore-city-md": {"name": "Baltimore City", "state": "MD", "city": "Baltimore", "district": "SDAT Baltimore City assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.0236, "md_county_rate": 0.02248, "md_cap": 0.04, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "calvert-md": {"name": "Calvert County", "state": "MD", "city": "Prince Frederick", "district": "SDAT Calvert County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.01079, "md_county_rate": 0.00967, "md_cap": 0.1, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "caroline-md": {"name": "Caroline County", "state": "MD", "city": "Denton", "district": "SDAT Caroline County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.01072, "md_county_rate": 0.0096, "md_cap": 0.05, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "carroll-md": {"name": "Carroll County", "state": "MD", "city": "Westminster", "district": "SDAT Carroll County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.0113, "md_county_rate": 0.01018, "md_cap": 0.05, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "cecil-md": {"name": "Cecil County", "state": "MD", "city": "Elkton", "district": "SDAT Cecil County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.010844, "md_county_rate": 0.009724, "md_cap": 0.04, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "charles-md": {"name": "Charles County", "state": "MD", "city": "La Plata", "district": "SDAT Charles County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.01253, "md_county_rate": 0.01141, "md_cap": 0.07, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "dorchester-md": {"name": "Dorchester County", "state": "MD", "city": "Cambridge", "district": "SDAT Dorchester County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.01142, "md_county_rate": 0.0103, "md_cap": 0.05, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "frederick-md": {"name": "Frederick County", "state": "MD", "city": "Frederick", "district": "SDAT Frederick County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.01222, "md_county_rate": 0.0111, "md_cap": 0.05, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "garrett-md": {"name": "Garrett County", "state": "MD", "city": "Oakland", "district": "SDAT Garrett County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.01112, "md_county_rate": 0.01, "md_cap": 0.02, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "harford-md": {"name": "Harford County", "state": "MD", "city": "Bel Air", "district": "SDAT Harford County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.010899, "md_county_rate": 0.009779, "md_cap": 0.05, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "howard-md": {"name": "Howard County", "state": "MD", "city": "Columbia", "district": "SDAT Howard County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.01156, "md_county_rate": 0.01044, "md_cap": 0.05, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "kent-md": {"name": "Kent County", "state": "MD", "city": "Chestertown", "district": "SDAT Kent County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.01134, "md_county_rate": 0.01022, "md_cap": 0.05, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "montgomery-md": {"name": "Montgomery County", "state": "MD", "city": "Rockville", "district": "SDAT Montgomery County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.007826, "md_county_rate": 0.006706, "md_cap": 0.1, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "prince-georges-md": {"name": "Prince George's County", "state": "MD", "city": "Upper Marlboro", "district": "SDAT Prince George's County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.01112, "md_county_rate": 0.01, "md_cap": 0.03, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "queen-annes-md": {"name": "Queen Anne's County", "state": "MD", "city": "Centreville", "district": "SDAT Queen Anne's County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.00912, "md_county_rate": 0.008, "md_cap": 0.05, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "st-marys-md": {"name": "St. Mary's County", "state": "MD", "city": "Leonardtown", "district": "SDAT St. Mary's County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.009598, "md_county_rate": 0.008478, "md_cap": 0.03, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "somerset-md": {"name": "Somerset County", "state": "MD", "city": "Princess Anne", "district": "SDAT Somerset County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.01112, "md_county_rate": 0.01, "md_cap": 0.1, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "talbot-md": {"name": "Talbot County", "state": "MD", "city": "Easton", "district": "SDAT Talbot County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.0093, "md_county_rate": 0.00818, "md_cap": 0.0, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "washington-md": {"name": "Washington County", "state": "MD", "city": "Hagerstown", "district": "SDAT Washington County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.0104, "md_county_rate": 0.00928, "md_cap": 0.05, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "wicomico-md": {"name": "Wicomico County", "state": "MD", "city": "Salisbury", "district": "SDAT Wicomico County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.008919, "md_county_rate": 0.007799, "md_cap": 0.05, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
+    "worcester-md": {"name": "Worcester County", "state": "MD", "city": "Snow Hill", "district": "SDAT Worcester County assessment office", "board": "Supervisor of Assessments", "tax_rate": 0.00927, "md_county_rate": 0.00815, "md_cap": 0.0, "nbhd_wide": 2, "bulk_year": 2024, "sales_kind": "arm's-length", "update_note": MD_NOTE},
 }
 # Cook County townships, by the first two digits of the Assessor's neighborhood code.
 COOK_TOWNSHIPS = {
@@ -232,11 +294,12 @@ for _slug, _c in COUNTIES.items():
     _c["slug"] = _slug
     _c.setdefault("state", "TX")
     _st = STATES[_c["state"]]
-    _base = _slug[:-3] if _slug.endswith(("-oh", "-il")) else _slug
-    _c["guide"] = f"{_base}-county" + ("" if _c["state"] == "TX" else f"-{_st['slug']}")
+    _base = _slug[:-3] if _slug.endswith(("-oh", "-il", "-md")) else _slug
+    _c["guide"] = (f"{_base}-{_st['slug']}" if _base.endswith("-city") else
+                   f"{_base}-county" + ("" if _c["state"] == "TX" else f"-{_st['slug']}"))
     _c.setdefault("board", "Appraisal Review Board")
     _c["steps"] = [s.format(district=_c["district"], board=_c["board"], filing=_c.get("filing", ""),
-                            year=VALUE_YEAR).strip() for s in _st["steps"]]
+                            year=_st.get("year", VALUE_YEAR)).strip() for s in _st["steps"]]
 
 # How each Ohio board takes a signed DTE 1, easiest way first. Checked on each county's site, Dec 2026;
 # re-check every January. "send" is the step-by-step guide's main instruction.
@@ -318,3 +381,13 @@ ALERT_EMAIL = os.getenv("ALERT_EMAIL", CONTACT_EMAIL)  # where "address not foun
 MISS_ALERTS_PER_DAY = 25  # at most this many alert emails a day (every miss is still saved)
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")  # opens /admin, the owner's order and signup lookup
 DEMO_MODE = os.getenv("DEMO_MODE") == "1"  # skips payment. Never turn on in production.
+
+# Each state's value year, value date and sales window. Ohio's and Cook County's are the constants above.
+for _st in STATES.values():
+    _st.setdefault("year", VALUE_YEAR)
+    _st.setdefault("lien", OH_LIEN_DATE)
+    _st.setdefault("sales_from", OH_SALES_FROM)
+    _st.setdefault("sales_to", OH_SALES_TO)
+    _st.setdefault("own_from", OH_OWN_SALE_FROM)
+MD_MIN_TOTAL = 300  # Maryland: flag only if a win saves at least this much over the three-year cycle
+MD_STATE_RATE = 0.00112  # the state's real property rate ($0.112 per $100); its homestead cap is 10%

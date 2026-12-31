@@ -39,6 +39,18 @@
 
   <h2>Where Ohio values run highest above sales</h2>
   <p>We compared 2026 values with recent sales for hundreds of thousands of Ohio homes. <a href="/reports/ohio-home-values-2026">See the city ranking</a>.</p>
+  {% elif st.code == 'MD' %}
+  <h1 style="font-size:clamp(32px,5vw,50px);max-width:20ch">How to appeal your new Maryland assessment</h1>
+  <p class="lede">SDAT mailed new values to about a third of Maryland's homes in late December {{ st.year - 1 }}. If you got one, you have 45 days from the date on your notice to appeal it, for free, online or by mail. Pick your county for the steps.</p>
+  <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off">
+    <label for="q">Your Maryland address</label>
+    <div class="search-row">
+      <input id="q" name="q" type="text" placeholder="Street address, city, MD" required minlength="3" role="combobox"
+             aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+      <button class="btn" type="submit">Check my home</button>
+    </div>
+    <ul id="suggest" class="suggest" role="listbox" aria-label="Matching addresses" hidden></ul>
+  </form>
   {% elif st.code == 'IL' %}
   <h1 style="font-size:clamp(32px,5vw,50px);max-width:18ch">{{ st.name }} {{ st.action }} guides by county</h1>
   <p class="lede">In Cook County, every homeowner can appeal their value once a year, first to the Assessor and then to the Board of Review. Appeals open township by township, about 30 days at a time.</p>

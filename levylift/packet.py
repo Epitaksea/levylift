@@ -226,9 +226,25 @@ def il_match_text(a):
             f"in sale prices.")
 
 
+def md_match_text(a):
+    wide = {"strict": "same subdivision or immediate neighborhood, within 20% of the living area, within 15 years "
+                      "of the age and the same type (detached or town house)",
+            "relaxed": "same subdivision or immediate neighborhood, within 25% of the living area and within 25 "
+                       "years of the age",
+            "wide": "same election district, within 25% of the living area, within 25 years of the age and the "
+                    "same type"}
+    st = a["state"]
+    return (f"Matched on: {wide.get(a.get('matched'), wide['relaxed'])}. Single-family homes and town houses only. "
+            f"Sales are those SDAT's records list as arm's-length transfers of improved property, $30,000 or more, "
+            f"from {nice_date(st['sales_from'])} to {nice_date(st['sales_to'])}. Each sale price is adjusted to the "
+            f"January 1, {st['year']} value date using the monthly change in sale prices.")
+
+
 def ohio_match_text(a):
     if a["state"]["code"] == "IL":
         return il_match_text(a)
+    if a["state"]["code"] == "MD":
+        return md_match_text(a)
     wide = {"strict": "same appraisal neighborhood, within 20% of the living area, within 15 years of the age "
                       "and the same style",
             "relaxed": "same appraisal neighborhood, within 25% of the living area and within 25 years of the age",
@@ -247,7 +263,7 @@ def size_sentence(a):
     s = a["subject"]
     if a.get("size_fix") != "smaller":
         return ""
-    return (f"The county's record lists {s['record']['sqft']:,.0f} square feet of living area, but the home has "
+    return (f"{'SDAT' if a['state']['code'] == 'MD' else 'The county'}'s record lists {s['record']['sqft']:,.0f} square feet of living area, but the home has "
             f"{s['sqft']:,.0f} square feet, as the attached floor plan, appraisal, listing or measurements show. ")
 
 
@@ -257,6 +273,22 @@ def ohio_statement(a):
 
 def _ohio_statement(a):
     s, county = a["subject"], a["county"]
+    if a["state"]["code"] == "MD":
+        yr = a["state"]["year"]
+        head = (f"I am appealing the market value as of January 1, {yr} on my Notice of Assessment for "
+                f"{esc(a['label'])}, SDAT account {esc(parcel_number(s) or '(see notice)')}. SDAT's notice sets "
+                f"the property's new market value at {money(s['value'])}. ")
+        if a["basis"] == "own_sale":
+            own = a["own_sale"]
+            body = (f"The property was bought in an arm's-length sale on {nice_date(own['date'])} for "
+                    f"{money(own['price'])}, close to the January 1, {yr} value date. The settlement statement is "
+                    f"attached. A recent arm's-length sale of the property itself is the best evidence of its value. ")
+            if a.get("median_psf") and not a.get("comps_against"):
+                body += (f"Recent sales of comparable homes nearby, listed in this packet, sold for a median of "
+                         f"${a['median_psf']:,.0f} per square foot, which supports this value. ")
+        else:
+            body = f"That is ${s['psf']:,.0f} per square foot of living area. In this packet, " + sales_math(a) + " "
+        return head + body + f"I request that the market value as of January 1, {yr} be set at {money(a['target'])}."
     if a["state"]["code"] == "IL":
         body = (f"That is ${s['psf']:,.0f} per square foot of living area. In this packet, " + sales_math(a) + " ")
         return (f"I am appealing the {VALUE_YEAR} assessment of {esc(a['label'])}, PIN "
@@ -459,8 +491,11 @@ def build_ohio(a, order_ref="", part="evidence"):
     own = a["basis"] == "own_sale"
     cond = a.get("mode") == "condition"
     il = a["state"]["code"] == "IL"
+    md = a["state"]["code"] == "MD"
+    yr = a.get("year") or VALUE_YEAR
     filed_with = (f"For the owner's overvaluation appeal to the {esc(county['district'])}, or to the "
                   f"{esc(county['board'])}." if il else
+                  f"For the owner's appeal of the Notice of Assessment to the {esc(county['district'])}." if md else
                   f"Attached to the owner's complaint (DTE 1) to the {esc(county['board'])}.")
     story = [
         P("Evidence of market value", S["title"]), Spacer(1, 4),
@@ -471,9 +506,11 @@ def build_ohio(a, order_ref="", part="evidence"):
     ]
     facts = [
         ["Property", a["label"]],
-        ["PIN" if il else "Parcel", parcel_number(s) or "On your tax bill (add it here)"],
-        ["Assessor" if il else "Board", county["district"] if il else county["board"]],
-        [f"{VALUE_YEAR} market value" if il else f"Tax year {VALUE_YEAR} market value",
+        ["PIN" if il else "SDAT account" if md else "Parcel", parcel_number(s) or "On your tax bill (add it here)"],
+        ["Assessor" if il else "Assessment office" if md else "Board",
+         county["district"] if il or md else county["board"]],
+        [f"{VALUE_YEAR} market value" if il else f"New market value (January 1, {yr})" if md
+         else f"Tax year {VALUE_YEAR} market value",
          f"{money(s['value'])}  (${s['psf']:,.0f} per sq ft)"
          + (f"; assessed value {money(s['value'] * 0.1)} x 10" if il else "")],
         ["Living area / year built", f"{s['sqft']:,.0f} sq ft / {s['year']:.0f}"],
@@ -487,9 +524,14 @@ def build_ohio(a, order_ref="", part="evidence"):
                       f"${a['target_psf']:,.0f} per sq ft (conservative: sales vary, "
                                       f"{a['above_target']} of {len(a['comps'])} higher)"])
     if a.get("size_fix") == "smaller":
-        facts.append(["Living area", f"{s['sqft']:,.0f} sq ft (county record {s['record']['sqft']:,.0f}). Attach "
+        facts.append(["Living area", f"{s['sqft']:,.0f} sq ft ({'SDAT' if md else 'county'} record {s['record']['sqft']:,.0f}). Attach "
                                      f"proof: floor plan, appraisal, past listing or measurements"])
-    if s.get("record"):
+    if s.get("record") and md:
+        fixed = a.get("fix") or {}
+        facts.append(["Source", ("New value from the owner's Notice of Assessment" if fixed.get("value") else
+                                 "SDAT's record") + (f"; living area corrected by the owner (SDAT record "
+                                                     f"{s['record']['sqft']:,.0f} sq ft)" if fixed.get("sqft") else "")])
+    elif s.get("record"):
         facts.append(["Source", f"Owner's correction (county record {money(s['record']['value'])}, "
                                 f"{s['record']['sqft']:,.0f} sq ft)"])
     if cond and a.get("target") and a.get("median_psf"):
@@ -521,9 +563,9 @@ def build_ohio(a, order_ref="", part="evidence"):
     if show_sales and not cond:
         story += [P("Where this home sits", S["h2"]),
                   P(f"Each dot is a recent sale of a comparable home, placed by its sale price per square foot "
-                    f"(adjusted to January 1, {VALUE_YEAR}). The county's value for this property is higher than "
+                    f"(adjusted to January 1, {yr}). {'SDAT' if md else 'The county'}'s value for this property is higher than "
                     f"{a['lower_count']} of the {len(a['comps'])} sales.", S["body"]),
-                  Spacer(1, 6), chart(a, med_label="Median sale", you_label="County value")]
+                  Spacer(1, 6), chart(a, med_label="Median sale", you_label="SDAT value" if md else "County value")]
 
     if show_sales:
         rows = [["", "Address", "Sq ft", "Built", "Sold", "Price", "Adj. price", "Per sq ft"]]
@@ -545,8 +587,8 @@ def build_ohio(a, order_ref="", part="evidence"):
             ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
         ]))
         story += [P("Comparable sales", S["h2"]),
-                  P(ohio_match_text(a) + " Closest matches first. The subject row shows the county's value, "
-                    "not a sale.", S["small"]),
+                  P(ohio_match_text(a) + " Closest matches first. The subject row shows "
+                    + ("SDAT's new value" if md else "the county's value") + ", not a sale.", S["small"]),
                   Spacer(1, 6), ct]
 
     if not cond:  # a condition complaint's summary is on its condition page, with the repair total
@@ -557,7 +599,8 @@ def build_ohio(a, order_ref="", part="evidence"):
         story += [KeepTogether([P("Summary", S["h2"]), Spacer(1, 4), box])]
 
     if not cond:  # (a condition packet's sales page says this in its matching note, and stays on one page)
-        source = "the Cook County Assessor's open data" if il else "the county auditor's public records"
+        source = ("the Cook County Assessor's open data" if il else "SDAT's public real property data on Maryland's open "
+                  "data portal" if md else "the county auditor's public records")
         story += [Spacer(1, 10), P(f"Sales and values are from {source}. Sale prices "
                                    "are adjusted to January 1 for market changes over time only.", S["small"])]
     doc.build(story, onFirstPage=_footer, onLaterPages=_footer)

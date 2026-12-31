@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% set cap = (county.md_cap * 100)|round|int %}
+{% block title %}How to appeal your {{ county.name }}, Maryland property assessment ({{ st.year }}) | Levy Lift{% endblock %}
+{% block desc %}A plain-English guide to appealing your {{ county.name }} home's new Maryland assessment yourself: the 45-day deadline, how to file with SDAT, how the phase-in and homestead credit affect your savings, and what evidence works.{% endblock %}
+{% block main %}
+<article class="prose">
+  <h1 style="font-size:clamp(32px,5vw,50px);max-width:18ch">How to appeal your {{ county.name }} assessment yourself</h1>
+  <p class="lede">Maryland's State Department of Assessments and Taxation (SDAT) sets your home's value once every three years. If you got a new Notice of Assessment in late December {{ st.year - 1 }}, you have 45 days from the date on it to appeal. It's free, and you don't need a lawyer.</p>
+
+  <div class="card strong" style="margin:28px 0">
+    <h2 style="margin-top:0;font-size:24px">Check your new value</h2>
+    <p class="fine">Compare your new value with recent sales of similar homes near you. Free, in 10 seconds.</p>
+    <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off" style="margin-bottom:0">
+      <label for="q">Your {{ county.name }} address</label>
+      <div class="search-row">
+        <input id="q" name="q" type="text" placeholder="Street address, {{ county.city }}, MD" required minlength="3" role="combobox"
+               aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+        <button class="btn" type="submit">Check my home</button>
+      </div>
+      <ul id="suggest" class="suggest" role="listbox" aria-label="Matching addresses" hidden></ul>
+    </form>
+  </div>
+
+  <h2>How your value works</h2>
+  <p>SDAT splits the state into three groups and reassesses one each year. The notices mailed in late December {{ st.year - 1 }} set new values as of January 1, {{ st.year }}, for the three tax years starting July 1, {{ st.year }}. The value on your notice is SDAT's estimate of what your home would have sold for on January 1.</p>
+  <p>If your value went up, the increase is phased in over three years, a third each year. If it went down, the lower value counts right away.</p>
+
+  <h2>When to file</h2>
+  <p>Within <b>45 days of the date on your notice</b>. For notices dated December 29, {{ st.year - 1 }}, that's {{ st.deadline_short }}. Late appeals are denied. If your home wasn't in this year's group, you'll get your next notice when its turn comes.</p>
+
+  <h2>How to file</h2>
+  <ol>
+    {% for step in county.steps %}<li>{{ step }}</li>{% endfor %}
+  </ol>
+
+  <h2>What helps</h2>
+  <ul>
+    <li>Sales of similar homes nearby, close to January 1, {{ st.year }}. This is the comparison Levy Lift builds.</li>
+    <li>Your closing statement, if you bought the home recently.</li>
+    <li>Photos and repair estimates for problems SDAT doesn't know about.</li>
+    <li>Errors in SDAT's record of your home, like the wrong living area.</li>
+  </ul>
+  <p>You can ask SDAT for its sales analysis for your area at no charge, which shows the sales it used.</p>
+
+  <h2>What it means for your bill</h2>
+  <p>{{ county.name }}'s {{ st.year - 1 }}-{{ (st.year % 100) }} real property tax rate is about ${{ '%.2f'|format(county.md_county_rate * 100) }} per $100 of value, plus the state's $0.112. Towns can add their own.</p>
+  <p>If the home is your principal residence and you have the Homestead Tax Credit, the value you're taxed on can't rise more than {{ cap }}% a year for {{ county.name }} taxes (10% for state tax), however much your value went up. That's good for your bill, but it also means a lower value may save you little if the credit already holds your taxable value well below it. The free check works this out for your home.</p>
+  <p>SDAT's Property Owner's Bill of Rights says a home's assessment won't be raised during the three-year cycle because of information from the appeal hearing.</p>
+
+  <p class="fine" style="margin-top:28px">This guide is general information, not legal or tax advice. Dates and rules change, so confirm them with the {{ county.district }} or SDAT (410-767-1184).</p>
+</article>
+{% endblock %}

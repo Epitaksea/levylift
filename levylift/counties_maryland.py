@@ -190,7 +190,7 @@ def load_maryland():
         city = (r.get(F["city"]) or "").strip() or (r.get(F["mdpcity"]) or "").strip()
         homes[slug].append((acct, address(r), city, neighborhood(r), data.num(r.get(F["sqft"])),
                             data.num(r.get(F["year"])), value, style_class(r), 1 if homestead else 0,
-                            "g3" if g3 else "", s, taxable, old))
+                            "g3" if g3 else (f"a{assd[:4]}" if assd[:4].isdigit() else ""), s, taxable, old))
     print("  top styles: " + "; ".join(f"{k} {n:,}" for k, n in styles.most_common(40)))
     year = 2027 if g3_dates["2027.01"] > g3_dates["2024.01"] else 2024
     print(f"  Group 3 date assessed: {dict(g3_dates)}; values year {year}")

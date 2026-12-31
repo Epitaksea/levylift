@@ -966,6 +966,8 @@ def guide(slug):
                                                  key=lambda n: -city_stats()[county["slug"]][n]["homes"]))
     if st["code"] == "IL":
         return render_template("guide_il.html", county=county, st=st)
+    if st["code"] == "MD":
+        return render_template("guide_md.html", county=county, st=st)
     return render_template("guide.html", county=county, st=st)
 
 
@@ -993,6 +995,7 @@ def robots():
 @app.get("/sitemap.xml")
 def sitemap():
     urls = (["/", "/ohio", "/texas", "/guides", "/reports/ohio-home-values-2026"] + [f"/guides/{g['slug']}" for g in guides.GUIDES]
+            + [f"/{st['slug']}" for st, _ in by_state() if st["slug"] not in ("ohio", "texas")]
             + [f"/{c['guide']}" for c in covered_counties()]
             + [f"/{c['guide']}/{city_slug(n)}" for c, n, _ in city_pages()]
             + [f"/{c['guide']}/why-did-my-value-go-up" for c in oh_counties() if c["slug"] in guides.VALUE_UP]
