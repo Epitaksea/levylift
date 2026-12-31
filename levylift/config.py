@@ -132,6 +132,8 @@ COUNTIES = {
     "denton": {"name": "Denton County", "district": "Denton Central Appraisal District", "tax_rate": 0.020},
     "fort-bend": {"name": "Fort Bend County", "district": "Fort Bend Central Appraisal District", "tax_rate": 0.022},
     "williamson": {"name": "Williamson County", "district": "Williamson Central Appraisal District", "tax_rate": 0.019},
+    "hays": {"name": "Hays County", "district": "Hays Central Appraisal District", "tax_rate": 0.020},
+    "galveston": {"name": "Galveston County", "district": "Galveston Central Appraisal District", "tax_rate": 0.022},
     # Ohio. Slugs end in -oh because Texas has a Franklin and a Hamilton County too.
     "franklin-oh": {"name": "Franklin County", "state": "OH", "city": "Columbus",
                     # The bulk files still carry tax-year 2025 values; the 2026 update (about +10% for homes) is
