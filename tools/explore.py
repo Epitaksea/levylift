@@ -75,13 +75,37 @@ def arcsearch(county):
                 say(f"  ** {it.get('title')} | {it.get('owner')} | {lu}\n     sale {s[:6]} size {z[:6]} | {len(names)} fields")
 
 
-W = "https://services6.arcgis.com/WiOy9S7NUTWyXUe4/arcgis/rest/services"
-U = "https://www7.co.union.oh.us/unioncountyohio/rest/services"
-for name, url in [("wayne joined FY", W + "/Parcel_joined_FY/FeatureServer/0"), ("wayne dwelling", W + "/Parcel_Dwelling_Parcels/FeatureServer/0"),
-                  ("wayne parcels", W + "/WayneCo_Parcels/FeatureServer/0"), ("wayne parcel_joined", W + "/parcel_joined/FeatureServer/0"),
-                  ("union allsale", U + "/ParcelAllSaleinfoBuildingInfo/MapServer/0"), ("union nbhd", U + "/parcelOwnerAcreageNBHDpClass/MapServer/0"),
-                  ("union current", U + "/Hosted/Current_Tax_Year_Parcel/FeatureServer/0"), ("union dwelling", U + "/DwellingPublic/MapServer/0"),
-                  ("union saleinfo", U + "/SaleInfo/MapServer/0")]:
-    say(f"\n=== {name}")
-    tryit(name, lambda u=url: layer(u, n=2, where="1=1"))
+SIZE2 = re.compile(r"liv|sfla|finish|sqft|sq_ft|squarefeet|square_feet|bldg_?sq|res_?area|floorarea|flrarea", re.I)
+def search(q, num=50):
+    res = get("https://www.arcgis.com/sharing/rest/search?" + urllib.parse.urlencode({"q": q, "num": num, "f": "json"}))
+    for it in res.get("results", []):
+        url = it.get("url")
+        if not url or "Feature" not in (it.get("type") or "") and "Map" not in (it.get("type") or ""):
+            continue
+        try:
+            svc = get(url + "?f=json", timeout=30)
+        except Exception:
+            continue
+        ls = (svc.get("layers") or []) + (svc.get("tables") or [])
+        if not ls and svc.get("fields"):
+            ls = [{"id": None}]
+        for l in ls[:6]:
+            lu = url if l["id"] is None else f"{url}/{l['id']}"
+            try:
+                info = get(lu + "?f=json", timeout=30)
+            except Exception:
+                continue
+            names = [f["name"] for f in info.get("fields") or []]
+            sz = [n for n in names if SIZE2.search(n)]
+            sl = [n for n in names if SALE.search(n)]
+            if sz and sl:
+                say(f"  ** {it.get('title')} | {it.get('owner')} | {lu} | size {sz[:4]} sale {sl[:4]} | {len(names)} fields")
+for q in ['owner:"rkaip@hullinc.com"', 'hullinc parcels Ohio', 'OH_ Parcels Auditor', '"County Auditor" Ohio parcels sales']:
+    say(f"\n=== search {q}")
+    tryit(q, lambda q=q: search(q))
+for county in ["Medina", "Portage", "Mahoning", "Warren", "Clermont", "Richland", "Geauga", "Wood", "Miami", "Ashtabula", "Ross",
+               "Muskingum", "Knox", "Pickaway", "Madison", "Marion", "Hancock", "Sandusky", "Huron", "Lake", "Erie", "Ottawa",
+               "Athens", "Tuscarawas", "Columbiana", "Washington", "Belmont", "Scioto", "Champaign", "Shelby", "Darke"]:
+    say(f"\n=== {county}")
+    tryit(county, lambda c=county: search(f'{c} County Ohio parcels', num=30))
 out.close()
