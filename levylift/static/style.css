@@ -263,6 +263,9 @@ label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 8px; }
 .buy-head .price { font-size: 46px; }
 .buy-head .fine { margin: 2px 0 0; }
 .buy .ticks { margin: 18px 0 20px; }
+.buy-pitch { margin: 12px 0 0; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.shield-line { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0; font-weight: 700; font-size: 16px; line-height: 1.35; }
+.shield-line svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--lift, #1E7A5A); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; margin-top: 1px; }
 .cond-rests { margin: 14px 0 0; font-size: 15px; line-height: 1.45; }
 .cond-math { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px; }
 .cond-math div { background: var(--paper); border-radius: 10px; padding: 12px 14px; }

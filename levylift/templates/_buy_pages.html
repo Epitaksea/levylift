@@ -1,0 +1,7 @@
+{# Real pages from the sample packet for Ohio homes; the drawing elsewhere (the sample is an Ohio packet). #}
+{% from "_art.html" import packet_thumb %}
+    {% if a.state.code == 'OH' %}
+    <a class="buy-pages" href="/static/sample-packet.pdf" title="See a sample packet (PDF)" aria-label="See a sample packet (PDF)">
+      <img src="/static/sample/guide-sm.jpg" alt="" width="84" height="109"><img src="/static/sample/form-sm.jpg" alt="" width="84" height="109"><img src="/static/sample/evidence-sm.jpg" alt="" width="84" height="109">
+    </a>
+    {% else %}{{ packet_thumb() }}{% endif %}
