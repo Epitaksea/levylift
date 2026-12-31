@@ -99,8 +99,29 @@ def peek(h, path):
                     say("   ", e)
     else:
         say("   ", b[:300])
-for h in ["realestate.warrencountyauditor.org", "realestate.montgomerycountyauditor.org", "www.richlandcountyauditor.org",
-          "columbianacountyauditor.org", "www.knoxcountyauditor.org", "senecacountyauditor.org", "auglaizecountyauditor.org",
-          "realestate.co.logan.oh.us", "realestate.eriecountyauditor.org", "hancockcountyauditor.org", "www.ashlandcountyauditor.org"]:
-    tryit(h, lambda h=h: peek(h, "/api/Document/Public%20RecordsSqlite.zip"))
+def links(u):
+    html, url = get(u, raw=True, timeout=60)
+    html = html.decode("utf-8", "replace")
+    found = sorted(set(re.findall(r'href="([^"]*(?:api/Document|additional|cama|download)[^"]*)"', html, re.I)))
+    say(f"== {url} {len(html)}: {found[:30]}")
+    return found
+for h in ["realestate.warrencountyauditor.org", "realestate.montgomerycountyauditor.org", "realestate.eriecountyauditor.org",
+          "hancockcountyauditor.org", "realestate.co.logan.oh.us"]:
+    def go(h=h):
+        found = links(f"https://{h}/")
+        for f in found:
+            if "api/Document" not in f and not f.startswith("http"):
+                try:
+                    links(f"https://{h}{f if f.startswith('/') else '/' + f}")
+                except Exception as e:
+                    say("  ", f, e)
+        for doc in ("PublicRecordsExcel.zip", "PublicRecordsXML.zip", "GISExtract.zip", "PublicRecordsExtract.zip"):
+            try:
+                req = urllib.request.Request(f"https://{h}/api/Document/{doc}", headers=UA)
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    b = r.read(4); n = r.headers.get("Content-Length")
+                say(f"   {doc}: starts {b!r} length {n}")
+            except Exception as e:
+                say(f"   {doc}: {e}")
+    tryit(h, go)
 out.close()
