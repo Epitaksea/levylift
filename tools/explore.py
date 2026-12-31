@@ -75,33 +75,32 @@ def arcsearch(county):
                 say(f"  ** {it.get('title')} | {it.get('owner')} | {lu}\n     sale {s[:6]} size {z[:6]} | {len(names)} fields")
 
 
-import concurrent.futures
-C88 = ["adams","allen","ashland","ashtabula","athens","auglaize","belmont","brown","butler","carroll","champaign","clark","clermont",
-       "clinton","columbiana","coshocton","crawford","cuyahoga","darke","defiance","delaware","erie","fairfield","fayette","franklin",
-       "fulton","gallia","geauga","greene","guernsey","hamilton","hancock","hardin","harrison","henry","highland","hocking","holmes",
-       "huron","jackson","jefferson","knox","lake","lawrence","licking","logan","lorain","lucas","madison","mahoning","marion","medina",
-       "meigs","mercer","miami","monroe","montgomery","morgan","morrow","muskingum","noble","ottawa","paulding","perry","pickaway",
-       "pike","portage","preble","putnam","richland","ross","sandusky","scioto","seneca","shelby","stark","summit","trumbull",
-       "tuscarawas","union","vanwert","vinton","warren","washington","wayne","williams","wood","wyandot"]
-def hosts(c):
-    return [f"realestate.{c}countyohio.gov", f"auditor.{c}countyohio.gov", f"property.co.{c}.oh.us", f"auditor.co.{c}.oh.us",
-            f"{c}countyauditor.gov", f"www.{c}countyauditor.gov", f"{c}countyauditor.org", f"www.{c}countyauditor.org",
-            f"realestate.{c}countyauditor.org", f"property.{c}countyohio.gov", f"{c}countyohioauditor.gov", f"auditor.{c}county.gov",
-            f"realestate.co.{c}.oh.us", f"{c}auditor.org"]
-def check(c, h):
-    out_ = []
-    for path in ("/api/Document/Public%20RecordsSqlite.zip", "/api/Document/PublicRecordsExcel.zip"):
-        try:
-            req = urllib.request.Request(f"https://{h}{path}", headers=UA, method="HEAD")
-            with urllib.request.urlopen(req, timeout=10) as r:
-                out_.append(f"{c} {h}{path} {r.status} {r.headers.get('Content-Length')} {r.headers.get('Last-Modified')}")
-        except Exception as e:
-            if "404" not in str(e) and "Name or service" not in str(e) and "nodename" not in str(e):
-                pass
-    return out_
-with concurrent.futures.ThreadPoolExecutor(24) as ex:
-    futs = [ex.submit(check, c, h) for c in C88 for h in hosts(c)]
-    for f in concurrent.futures.as_completed(futs):
-        for line in f.result():
-            say(line)
+def peek(h, path):
+    u = f"https://{h}{path}"
+    req = urllib.request.Request(u, headers=UA)
+    with urllib.request.urlopen(req, timeout=900) as r:
+        b = r.read()
+    say(f"== {u}: {len(b):,} bytes, starts {b[:4]!r}")
+    if b[:2] == b"PK":
+        z = zipfile.ZipFile(io.BytesIO(b))
+        say("   files:", [(i.filename, i.file_size, i.date_time[:3]) for i in z.infolist()][:20])
+        for i in z.infolist():
+            if i.filename.endswith(".db"):
+                import sqlite3, tempfile
+                tmp = tempfile.mktemp(suffix=".db")
+                open(tmp, "wb").write(z.read(i))
+                c = sqlite3.connect(tmp)
+                say("   tables:", [t for (t,) in c.execute("select name from sqlite_master where type='table'")][:40])
+                try:
+                    say("   tax year:", c.execute("select Current_Parcel_Tax_Year from County").fetchone())
+                    say("   newest transfer:", c.execute("select max(Date_Conveyed), count(*) from Parcel_Transfer").fetchone())
+                    say("   dwellings:", c.execute("select count(*) from Parcel_Dwelling").fetchone())
+                except Exception as e:
+                    say("   ", e)
+    else:
+        say("   ", b[:300])
+for h in ["realestate.warrencountyauditor.org", "realestate.montgomerycountyauditor.org", "www.richlandcountyauditor.org",
+          "columbianacountyauditor.org", "www.knoxcountyauditor.org", "senecacountyauditor.org", "auglaizecountyauditor.org",
+          "realestate.co.logan.oh.us", "realestate.eriecountyauditor.org", "hancockcountyauditor.org", "www.ashlandcountyauditor.org"]:
+    tryit(h, lambda h=h: peek(h, "/api/Document/Public%20RecordsSqlite.zip"))
 out.close()
