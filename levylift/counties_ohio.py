@@ -736,17 +736,57 @@ LORAIN = "https://loraincountyauditor.gov/api/Document/Public%20RecordsSqlite.zi
 def load_lorain():
     import shutil
     import sqlite3
-    county = "lorain-oh"
     zpath = fetch("lorain_sqlite", LORAIN)
     db = os.path.join(WORK, "lorain_extract.db")
     if not os.path.exists(db):
         with zipfile.ZipFile(zpath) as z, z.open("extract.db") as src, open(db, "wb") as dst:
             shutil.copyfileobj(src, dst, 1 << 20)
+    load_issg("lorain-oh", sqlite3.connect(db))
+
+
+# Logan County (Bellefontaine): the same auditor software as Lorain, published as one Excel file per table.
+LOGAN = "https://realestate.logancountyohio.gov/api/Document/PublicRecordsExcel.zip"
+ISSG_TABLES = {"County": None, "Parcel": None, "Parcel Appraisal": None, "Parcel Location": None,
+               "Parcel Dwelling": ["Property ID", "Tax Year", "Living Area", "Year Built", "Type"],
+               "Parcel Value": ["Property ID", "Tax Year", "Effective Rate"],
+               "Parcel Transfer": ["Property ID", "Consideration", "Date Conveyed", "Valid Sale", "Number Of Parcels",
+                                   "Land Only"]}
+
+
+def issg_excel_to_sqlite(zpath, db):
+    """Rebuild the auditor's tables from the Excel export into SQLite, with the SQLite export's column names
+    ('Property ID' -> Property_ID), so one loader reads both."""
+    import openpyxl
+    import sqlite3
     s = sqlite3.connect(db)
+    with zipfile.ZipFile(zpath) as z:
+        for table, keep in ISSG_TABLES.items():
+            wb = openpyxl.load_workbook(io.BytesIO(z.read(table + ".xlsx")), read_only=True)
+            rows = wb.active.iter_rows(values_only=True)
+            head = list(next(rows))
+            idx = [head.index(c) for c in keep] if keep else list(range(len(head)))
+            cols = [re.sub(r"\W+", "_", head[k]).strip("_") for k in idx]
+            name = table.replace(" ", "_")
+            s.execute(f"drop table if exists {name}")
+            s.execute(f"create table {name} ({', '.join(cols)})")
+            s.executemany(f"insert into {name} values ({','.join('?' * len(cols))})",
+                          ([r[k] for k in idx] for r in rows))
+            s.commit()
+            wb.close()
+    return s
+
+
+def load_logan():
+    zpath = fetch("logan_excel", LOGAN)
+    load_issg("logan-oh", issg_excel_to_sqlite(zpath, os.path.join(WORK, "logan_extract.db")))
+
+
+def load_issg(county, s):
+    """Counties on the ISSG auditor software (Lorain, Logan): the whole CAMA system as tables."""
     year = s.execute("select Current_Parcel_Tax_Year from County").fetchone()[0]
     appr = {pid: (luc, nbhd, (land or 0) + (impr or 0)) for pid, luc, nbhd, land, impr in s.execute(
         "select Property_ID, Land_Use_Code, Neighborhood, Total_Appraised_Land, Total_Appraised_Improvement "
-        "from Parcel_Appraisal where Tax_Year=? and Land_Use_Code in ('510', '511')", (year,))}
+        "from Parcel_Appraisal where Tax_Year=? and cast(Land_Use_Code as text) in ('510', '511')", (year,))}
     parcel = {pid: (num, acres) for pid, num, acres in s.execute(
         "select Property_ID, Parcel_Number, Acres from Parcel where Tax_Year=?", (year,)) if pid in appr}
     loc = {}
@@ -788,8 +828,10 @@ def load_lorain():
                      "year": dw[1] if dw else 0, "value": value, "style": dw[2] if dw else "",
                      "lot": data.num(parcel[pid][1]) * 43560, "taxes": value * 0.35 * eff / 1000 if eff else 0})
     write_rows(county, rows, sales)
-    # Lorain had no 2026 reappraisal or update, so its tax-year 2025 values carry into 2026 unchanged.
+    # Lorain and Logan had no 2026 reappraisal or update, so tax-year 2025 values carry into 2026 unchanged.
     data.save_county_year(county, max(int(year), C.VALUE_YEAR))
+
+
 
 
 # Licking County (Newark, Heath, Pataskala): the auditor's parcel layer, joined nightly with the CAMA system. Each
@@ -877,7 +919,9 @@ def load_wayne():
     print(f"  {len(sales):,} screened sales in the window; no city {sum(not r['city'] for r in rows):,}; "
           f"no neighborhood {sum(not r['nbhd'] for r in rows):,}")
     write_rows("wayne-oh", rows, sales)
-    data.save_county_year("wayne-oh", C.VALUE_YEAR)
+    # The layer still carries tax-year 2025 values: recent sales run about a third above them, the same gap as other
+    # counties' pre-reappraisal values (Dec 2026). The result page asks owners for the 2026 value on their notice.
+    data.save_county_year("wayne-oh", 2025)
 
 
 # Clermont County (Milford, Batavia, Union Township): the auditor's parcel layer, joined nightly with the appraisal
@@ -968,4 +1012,4 @@ LOADERS = {"franklin-oh": load_franklin, "hamilton-oh": load_hamilton, "summit-o
            "cuyahoga-oh": load_cuyahoga, "delaware-oh": load_delaware, "fairfield-oh": load_fairfield,
            "stark-oh": load_stark, "greene-oh": load_greene, "lorain-oh": load_lorain,
            "licking-oh": load_licking, "wayne-oh": load_wayne,
-           "clermont-oh": load_clermont, "union-oh": load_union}
+           "clermont-oh": load_clermont, "union-oh": load_union, "logan-oh": load_logan}

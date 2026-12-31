@@ -107,6 +107,10 @@ COUNTY_2026 = {
     "clermont-oh": {"what": "Clermont County completed its six-yearly full reappraisal for tax year 2026, so most homes have "
                             "a new value. The new values show up on the tax bills mailed in early 2027.",
                     "source": SCHEDULE},
+    "logan-oh": {"what": "Logan County had no reappraisal or update for tax year 2026, so most values carry over from "
+                         "2025. If you already filed a complaint since the last update, you can only file again if one of "
+                         "the exceptions applies.",
+                 "source": SCHEDULE},
     "union-oh": {"what": "Union County completed a full reappraisal for tax year 2025, so most tax-year 2026 values carry "
                          "over. If you already filed a complaint about the 2025 values, you can only file again if one of "
                          "the exceptions applies.",

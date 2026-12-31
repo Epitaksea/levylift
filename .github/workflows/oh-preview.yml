@@ -24,7 +24,7 @@ jobs:
         working-directory: levylift
         env:
           DB_PATH: ${{ github.workspace }}/oh.db
-        run: python data.py build licking-oh wayne-oh clermont-oh union-oh
+        run: python data.py build licking-oh wayne-oh clermont-oh union-oh logan-oh
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

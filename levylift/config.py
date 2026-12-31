@@ -214,6 +214,8 @@ COUNTIES = {
                              "Auditor's office, 20 S. Second St., Newark. Questions: 740-670-5040.",
                    "bor_url": "https://lickingcounty.gov/depts/auditor/"},
     "wayne-oh": {"name": "Wayne County", "state": "OH", "city": "Wooster",
+                 "update_note": "Wayne County reappraised every home for 2026, and its public data still shows "
+                                "2025 values until the new tax year starts.",
                  "district": "Wayne County Auditor", "board": "Wayne County Board of Revision",
                  "tax_rate": 0.015, "nbhd_wide": 3,
                  "filing": "Wayne County takes complaints at the Auditor's office, 428 W. Liberty St., Wooster, by mail "
@@ -232,6 +234,12 @@ COUNTIES = {
                  "filing": "Union County takes complaints by mail to the Auditor's office, Attn: Board of Revision, 233 W. "
                            "Sixth St., Marysville (postmarked by March 31, 2027), or in person. Questions: 937-645-3003.",
                  "bor_url": "https://www.unioncountyohio.gov/auditor-faq"},
+    "logan-oh": {"name": "Logan County", "state": "OH", "city": "Bellefontaine",
+                 "district": "Logan County Auditor", "board": "Logan County Board of Revision",
+                 "tax_rate": 0.015, "nbhd_wide": 3,
+                 "filing": "Logan County takes complaints at the Auditor's office, 100 S. Madriver St., Bellefontaine, by "
+                           "mail (postmarked by March 31, 2027) or in person. Questions: 937-599-7209.",
+                 "bor_url": "https://www.logancountyohio.gov/auditor.html"},
     "cook-il": {"name": "Cook County", "state": "IL", "city": "Chicago",
                 "district": "Cook County Assessor's Office", "board": "Cook County Board of Review",
                 "tax_rate": 0.021, "nbhd_wide": 2,
@@ -367,6 +375,9 @@ FILE_HOW = {
                             "SmartFile system, or mail it to Clermont County Auditor, Board of Revision, 101 E. Main St., "
                             "Batavia, OH 45103.",
                     "phone": "513-732-7150"},
+    "logan-oh": {"send": "Mail it to Logan County Auditor, Board of Revision, 100 S. Madriver St., Bellefontaine, OH 43311, "
+                         "or drop it off there.",
+                 "phone": "937-599-7209"},
     "union-oh": {"send": "Mail it to Union County Auditor's Office, Attn: Board of Revision, 233 W. Sixth St., Marysville, "
                          "OH 43040, or drop it off there.",
                  "phone": "937-645-3003"},
