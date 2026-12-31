@@ -75,20 +75,34 @@ def arcsearch(county):
                 say(f"  ** {it.get('title')} | {it.get('owner')} | {lu}\n     sale {s[:6]} size {z[:6]} | {len(names)} fields")
 
 
-for name, url in [("licking", "https://gis.lickingcounty.gov/server/rest/services/Auditor/Parcels/FeatureServer/0"),
-                  ("trumbull sales", "https://webgis.co.trumbull.oh.us/gisserver/rest/services/Maps/Sales/MapServer/0"),
-                  ("wayne parcel data", "https://services6.arcgis.com/WiOy9S7NUTWyXUe4/arcgis/rest/services/Parcel_Data/FeatureServer/0"),
-                  ("wayne ag (full)", "https://services6.arcgis.com/WiOy9S7NUTWyXUe4/arcgis/rest/services/Ag_Security_Areas_Wayne_County_Ohio/FeatureServer/0"),
-                  ("erie parcels", "https://arcgis.eriecounty.oh.gov/arcgisdev/rest/services/WMAS/Parcels/MapServer/0"),
-                  ("union sales", "https://www7.co.union.oh.us/unioncountyohio/rest/services/SaleInfoWebMecanterAdvance/MapServer/0"),
-                  ("union parcel", "https://www7.co.union.oh.us/unioncountyohio/rest/services/parcel/MapServer/0")]:
-    say(f"\n=== {name}")
-    tryit(name, lambda u=url: layer(u, n=2))
-for name, url in [("trumbull sales svc", "https://webgis.co.trumbull.oh.us/gisserver/rest/services/Maps/Sales/MapServer"),
-                  ("trumbull root", "https://webgis.co.trumbull.oh.us/gisserver/rest/services/Maps"),
-                  ("wayne org", "https://services6.arcgis.com/WiOy9S7NUTWyXUe4/arcgis/rest/services"),
-                  ("erie root", "https://arcgis.eriecounty.oh.gov/arcgisdev/rest/services/WMAS"),
-                  ("licking root", "https://gis.lickingcounty.gov/server/rest/services/Auditor"),
-                  ("union root", "https://www7.co.union.oh.us/unioncountyohio/rest/services")]:
-    tryit(name, lambda u=url, n=name: say(f"== {n}:", json.dumps({k: v for k, v in get(u + "?f=json").items() if k in ("services", "layers", "folders")})[:2500]))
+def org(u, pat):
+    j = get(u + "?f=json")
+    names = [x["name"] for x in j.get("services", [])]
+    say(f"== {u}: {len(names)} services; matching: {[n for n in names if re.search(pat, n, re.I)]}")
+    for f in j.get("folders", []):
+        try:
+            jj = get(f"{u}/{f}?f=json")
+            say(f"   folder {f}: {[x['name'] for x in jj.get('services', [])]}")
+        except Exception as e:
+            say(f"   folder {f}: {e}")
+tryit("wayne org", lambda: org("https://services6.arcgis.com/WiOy9S7NUTWyXUe4/arcgis/rest/services", r"parcel|sale|cama|auditor|tax"))
+tryit("union org", lambda: org("https://www7.co.union.oh.us/unioncountyohio/rest/services", r"parcel|sale|dwell|cama|value"))
+tryit("trumbull ddti", lambda: service("https://webgis.co.trumbull.oh.us/gisserver/rest/services/Maps/DDTI/MapServer", maxl=4))
+tryit("licking sales", lambda: service("https://gis.lickingcounty.gov/server/rest/services/Auditor/Sales/MapServer", maxl=3))
+for name, u in [("portage ddti", "https://portageoh-auditor.ddti.net/site-links/realpropertydownloads/"),
+                ("erie ddti", "https://erieoh-auditor.ddti.net/site-links/realpropertydownloads/"),
+                ("trumbull ddti site", "https://trumbulloh-auditor.ddti.net/site-links/realpropertydownloads/"),
+                ("mahoning ddti", "https://mahoningoh-auditor.ddti.net/site-links/realpropertydownloads/"),
+                ("wood ddti", "https://woodoh-auditor.ddti.net/site-links/realpropertydownloads/"),
+                ("richland ddti", "https://richlandoh-auditor.ddti.net/site-links/realpropertydownloads/"),
+                ("wayne ddti", "https://wayneoh-auditor.ddti.net/site-links/realpropertydownloads/"),
+                ("geauga ddti", "https://geaugaoh-auditor.ddti.net/site-links/realpropertydownloads/")]:
+    def go(u=u, name=name):
+        html, url = get(u, raw=True, timeout=60)
+        html = html.decode("utf-8", "replace")
+        say(f"== {name} {url} {len(html)}")
+        for href, txt in re.findall(r'href="([^"]+)"[^>]*>([^<]{0,90})', html):
+            if re.search(r"\.(zip|csv|xlsx?|txt|mdb)|download", href + txt, re.I):
+                say(f"  {txt.strip()[:80]} -> {href[:220]}")
+    tryit(name, go)
 out.close()
