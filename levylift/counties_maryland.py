@@ -178,6 +178,16 @@ def taxable_2026(v21, v24, cap, since):
     return round(taxable, -2)
 
 
+def home_taxable(r, slug, v24, cap):
+    """The county assessment a Group 3 homestead owner is taxed on now (tax year 2026-27), estimated: see
+    taxable_2026. v24 is the January 2024 value (the current one until SDAT loads the 2027 values, the base value
+    after). The January 2021 value is in the file only while its base cycle is 2021."""
+    since = int((r.get(F["homdate"]) or "0")[:4] or 0)
+    base = data.num(r.get(F["base_land"])) + data.num(r.get(F["base_impr"]))
+    v21 = base if (r.get(F["base_assd"]) or "")[:4] == "2021" and base else v24 / (1 + G3_2024[slug])
+    return taxable_2026(v21, v24, cap, since)
+
+
 def neighborhood(r):
     """District, then a map area about 1.5 km across, then the subdivision where SDAT records one (otherwise a
     map cell about 500 m across). Some counties file whole districts under one catch-all subdivision code, so the
@@ -203,6 +213,7 @@ def load_maryland():
     sales = collections.defaultdict(dict)
     g3_values = collections.defaultdict(dict)
     g3_dates = collections.Counter()
+    county_dates = collections.defaultdict(collections.Counter)
     styles = collections.Counter()
     for r in rows():
         slug = SLUGS.get(r.get(F["county"]) or "")
@@ -216,6 +227,7 @@ def load_maryland():
         old = (data.num(r.get(F["base_land"])) + data.num(r.get(F["base_impr"]))) if assd == "2027.01" else value
         if g3:
             g3_dates[assd] += 1
+            county_dates[slug][assd] += 1
         styles[(r.get(F["lu"]), (r.get(F["style"]) or "")[:40])] += 1
         s = sale(r)
         if s:
@@ -223,29 +235,23 @@ def load_maryland():
         if g3 and old:
             g3_values[slug][acct] = old
         homestead = (r.get(F["hom"]) or "").strip().upper() == "A"
-        # The county assessment a homestead owner is taxed on now (tax year 2026-27): estimated, see taxable_2026.
-        taxable = old
-        if homestead and g3 and assd == "2024.01":
-            since = int((r.get(F["homdate"]) or "0")[:4] or 0)
-            base = data.num(r.get(F["base_land"])) + data.num(r.get(F["base_impr"]))
-            v21 = base if (r.get(F["base_assd"]) or "")[:4] == "2021" else value / (1 + G3_2024[slug])
-            taxable = taxable_2026(v21, value, C.COUNTIES[slug]["md_cap"], since)
+        taxable = home_taxable(r, slug, old, C.COUNTIES[slug]["md_cap"]) if homestead and g3 else old
         city = (r.get(F["city"]) or "").strip() or (r.get(F["mdpcity"]) or "").strip()
         homes[slug].append((acct, address(r), city, neighborhood(r), data.num(r.get(F["sqft"])),
                             data.num(r.get(F["year"])), value, style_class(r), 1 if homestead else 0,
                             "g3" if g3 else (f"a{assd[:4]}" if assd[:4].isdigit() else ""), s, taxable, old))
     print("  top styles: " + "; ".join(f"{k} {n:,}" for k, n in styles.most_common(40)))
-    year = 2027 if g3_dates["2027.01"] > g3_dates["2024.01"] else 2024
-    print(f"  Group 3 date assessed: {dict(g3_dates)}; values year {year}")
-    # Statewide index for counties too small for a monthly index of their own
+    print(f"  Group 3 date assessed: {dict(g3_dates)}")
+    # Statewide monthly index
     all_sales = {(k, a): v for k, d in sales.items() for a, v in d.items()}
     all_values = {(k, a): v for k, d in g3_values.items() for a, v in d.items()}
     statewide = time_index(all_sales, all_values)
     print(f"  statewide index: {len(statewide)} months: " + ", ".join(f"{m} {f:.3f}" for m, f in sorted(statewide.items())))
     for slug, recs in sorted(homes.items()):
-        index = time_index(sales[slug], g3_values[slug])
-        if len(index) < 18:
-            index = statewide
+        # One statewide index for every county: a county's own index leans on its newest, partly recorded months
+        # (the value date is past the end of the data), which shifted whole counties by 3-7% in testing.
+        index = statewide
+        year = 2027 if county_dates[slug]["2027.01"] > county_dates[slug]["2024.01"] else 2024
         cls = collections.Counter(h[7] for h in recs)
         print(f"  {slug}: {len(recs):,} homes, {sum(h[9] == 'g3' for h in recs):,} in Group 3, {len(sales[slug]):,} "
               f"arm's-length sales since {SALES_FROM}; index months {len(index)}; {dict(cls)}; "

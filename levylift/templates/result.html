@@ -59,7 +59,8 @@
       <div class="panel">
         <span class="status">Not your reassessment year</span>
         <p class="lead-strong">Your home isn't up for a new value this year.</p>
-        <p class="fine">Maryland sets each home's value once every three years. Only homes that got a new Notice of Assessment in late December 2026 can appeal now, and SDAT's records show yours wasn't one of them{% if ay %}: its current value was set as of January 1, {{ ay }}{% endif %}.{% if ay %} Your next notice should come in December {{ ay + 2 }}, with 45 days to appeal.{% endif %} If you did get a December 2026 notice for this home, call the {{ a.county.district }}.</p>
+        <p class="fine">Maryland sets each home's value once every three years, and SDAT's records show yours wasn't reassessed this time{% if ay %}: its current value was set as of January 1, {{ ay }}{% endif %}. Our check covers the homes that got a new Notice of Assessment in late December {{ Y - 1 }}, so we won't sell you a packet for this one.{% if ay %} Your next notice should come in December {{ ay + 2 }}, with 45 days to appeal.{% endif %}</p>
+        <p class="fine">You still have options. In the years between notices, SDAT takes a petition for review, due by the first working day after January 1 ({{ C.MD_PETITION_DUE }}). If you bought the home between January 1 and June 30, you can also appeal after the purchase. See <a href="https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx" rel="noopener">SDAT's appeal page</a>. If you did get a December {{ Y - 1 }} notice for this home, call the {{ a.county.district }}.</p>
       </div>
       <aside class="panel">
         <h2>Want a reminder?</h2>
@@ -71,7 +72,7 @@
       <div class="panel">
         <span class="status warn">Enter your new value</span>
         <p class="lead-strong">Your new value came in the mail on December 29. Enter it at the top of the page to check it.</p>
-        {% if a.md_hint %}<p class="lead-sub">Similar homes near you sold for about <b>{{ a.target|usd }}</b>, adjusted to January 1, {{ Y }}. If the Total New Market Value on your notice is more than about <b>{{ a.md_hint|usd }}</b>, you likely have a case.</p>{% endif %}
+        {% if a.md_hint %}<p class="lead-sub">Similar homes near you sold for about <b>{{ a.target|usd }}</b>, adjusted to January 1, {{ Y }}. If the Total New Market Value on your notice is more than about <b>{{ a.md_hint|usd }}</b>, it's worth checking.</p>{% endif %}
         <p class="fine">SDAT's public data still shows your old value, {{ s.value|usd }}, set as of January 1, {{ a.value_year }}. Comparing that with today's sales wouldn't tell you anything, so we wait for your new one. You have 45 days from the date on your notice to appeal.</p>
       </div>
       <aside class="panel">

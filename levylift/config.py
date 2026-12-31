@@ -387,4 +387,5 @@ for _st in STATES.values():
     _st.setdefault("sales_to", OH_SALES_TO)
     _st.setdefault("own_from", OH_OWN_SALE_FROM)
 MD_MIN_TOTAL = 300  # Maryland: flag only if a win saves at least this much over the three-year cycle
+MD_PETITION_DUE = "January 4, 2027"  # VERIFY: the first working day after January 1, for a petition for review
 MD_STATE_RATE = 0.00112  # the state's real property rate ($0.112 per $100); its homestead cap is 10%

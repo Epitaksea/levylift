@@ -401,6 +401,10 @@ expect(_mds(300000, 390000, 350000, 200000, 1) == [10.0, 30.0, 40.0],
 import counties_maryland as _cm  # noqa: E402
 expect(_cm.taxable_2026(300000, 377000, 0.04, 2009) == 337500 and _cm.taxable_2026(300000, 377000, 0.10, 2009) == 377000,
        "MD: last cycle replayed under the homestead cap")
+_r27 = {_cm.F["homdate"]: "2009.01.20", _cm.F["base_land"]: "100000", _cm.F["base_impr"]: "400000",
+        _cm.F["base_assd"]: "2024.01"}
+expect(_cm.home_taxable(_r27, "baltimore-md", 500000, 0.04) == _cm.taxable_2026(500000 / 1.233, 500000, 0.04, 2009) < 500000,
+       "MD: homestead estimate still works once SDAT's file carries the 2027 values")
 expect(_mds(400000, 380000, 340000, 400000, 0) == [480.0] * 3, "MD: a decrease counts right away")
 expect(_en.place_hint("12 Main St, Towson, MD 21204")[0] == "MD" and _en.place_hint("12 Main St, Towson, Maryland")[0] == "MD",
        "MD: ZIP code and state name read as Maryland")
