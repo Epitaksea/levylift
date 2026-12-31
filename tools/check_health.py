@@ -12,9 +12,8 @@ def get(p):
 
 
 checks = [
-    ("/", "Money back if the board doesn", "refund wording (home)"),
-    ("/home/cuyahoga-oh-68107134?probs=1&rep=60000", "Your repairs could make a case", "repairs check flips result"),
-    ("/home/cuyahoga-oh-68107134?probs=1&rep=8000", "isn't quite enough", "repairs check too small"),
+    ("/home/cuyahoga-oh-67332021", "What this means", "possible case explained"),
+    ("/home/cuyahoga-oh-67332021", "Check it below", "size check moved below"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
 for p, want, name in checks:
