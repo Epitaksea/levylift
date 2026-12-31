@@ -12,9 +12,9 @@ def get(p):
 
 
 checks = [
-    ("/guides/levy-lift-vs-appealdesk", "Levy Lift vs AppealDesk for Ohio property tax appeals", "comparison page"),
-    ("/llms.txt", "levy-lift-vs-appealdesk", "llms.txt"),
-    ("/sitemap.xml", "levy-lift-vs-appealdesk", "sitemap has comparison"),
+    ("/", "Money back if the board doesn't lower your value", "refund wording (home)"),
+    ("/home/cuyahoga-oh-68107134?probs=1&rep=60000", "Your repairs could make a case", "repairs check flips result"),
+    ("/home/cuyahoga-oh-68107134?probs=1&rep=8000", "isn't quite enough", "repairs check too small"),
     ("/healthz", "email_sending", "healthz ok"),
 ]
 for p, want, name in checks:
