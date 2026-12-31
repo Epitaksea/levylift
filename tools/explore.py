@@ -16,6 +16,6 @@ if u:
     b = get(u)
     text = zipfile.ZipFile(io.BytesIO(b)).read(zipfile.ZipFile(io.BytesIO(b)).namelist()[0]).decode() if u.endswith(".zip") else b.decode()
     for row in csv.reader(io.StringIO(text)):
-        if len(row) > 6 and row[6] == "County" and row[2].endswith("Ohio,United States"):
+        if len(row) > 5 and row[5] == "County" and row[2].endswith("Ohio,United States"):
             print(row, file=out)
 out.close()
