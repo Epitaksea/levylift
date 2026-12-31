@@ -45,11 +45,11 @@ def place_hint(q):
         state = STATE_NAMES[alpha[-1]]
     elif alpha and alpha[-1] in US_STATES and len(alpha) >= 1 and (len(parts) > 2 or len(alpha) > 1 or
                                                                   re.search(r"\d{5}", tail)):
-        state = alpha[-1] if alpha[-1] in ("OH", "TX", "IL") else "other"
+        state = alpha[-1] if alpha[-1] in ("OH", "TX", "IL", "MD") else "other"
     city = None
     if len(parts) > 1:
         c = re.sub(r"\b\d{5}(-\d{4})?\b", "", parts[1].upper())
-        c = re.sub(r"\s+(OH|TX|OHIO|TEXAS)\s*$", "", c).strip()
+        c = re.sub(r"\s+(OH|TX|OHIO|TEXAS|MD|MARYLAND)\s*$", "", c).strip()
         if c and not (c in US_STATES or c in STATE_NAMES):
             city = norm(c)
     return state, city

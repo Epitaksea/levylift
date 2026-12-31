@@ -385,4 +385,22 @@ data._years.clear()
 expect(data.county_year("summit-oh") == 2025, "a county's data year is saved with its data")
 c.execute("delete from county_years where county='summit-oh'"); c.commit(); data._years.clear()
 
+# Maryland: phase-in and homestead cap
+import engine as _en  # noqa: E402
+_bc = config.COUNTIES["baltimore-md"]
+
+
+def _mds(old, new, target, taxable, hs):
+    return _en.md_savings({"subject": {"lot": old, "value": new, "assessed": taxable, "hs": hs}, "county": _bc,
+                           "target": target})
+
+
+expect(_mds(300000, 390000, 350000, 300000, 0) == [160.0, 320.0, 480.0], "MD: an increase phases in over three years")
+expect(_mds(300000, 390000, 350000, 200000, 1) == [0.0, 0.0, 0.0], "MD: a homestead credit far below the value means no savings")
+expect(_mds(400000, 380000, 340000, 400000, 0) == [480.0] * 3, "MD: a decrease counts right away")
+expect(_en.place_hint("12 Main St, Towson, MD 21204")[0] == "MD" and _en.place_hint("12 Main St, Towson, Maryland")[0] == "MD",
+       "MD: ZIP code and state name read as Maryland")
+expect(config.COUNTIES["baltimore-city-md"]["guide"] == "baltimore-city-maryland"
+       and config.COUNTIES["prince-georges-md"]["guide"] == "prince-georges-county-maryland", "MD: guide slugs")
+
 print("ALL PASSED on", store.counts()["backend"])
