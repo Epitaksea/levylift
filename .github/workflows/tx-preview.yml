@@ -6,7 +6,7 @@ on:
     inputs:
       loaders:
         description: "Loaders to build"
-        default: "williamson"
+        default: "fort-bend"
   push:
     branches: [texas-more]
     paths: [levylift/counties.py, .github/workflows/tx-preview.yml]
@@ -29,7 +29,7 @@ jobs:
         env:
           DB_PATH: ${{ github.workspace }}/tx.db
           PYTHONUNBUFFERED: "1"
-        run: python data.py build ${{ github.event.inputs.loaders || 'williamson' }}
+        run: python data.py build ${{ github.event.inputs.loaders || 'fort-bend' }}
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

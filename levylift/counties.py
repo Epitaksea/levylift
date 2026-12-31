@@ -15,6 +15,7 @@ import os
 import re
 import sys
 import tempfile
+import urllib.request
 import zipfile
 
 import data
@@ -391,6 +392,68 @@ def load_williamson():
                                 ",".join(sorted(codes)), ",".join((r.get("taxingunitlist") or "").split(","))))
 
 
+# Fort Bend (FBCAD): a monthly "Property Data Export" zip on the district's site, holding one zip per table
+# (property, land, segments...). The link changes each month, so read the newest one off the downloads page.
+FBCAD_PAGE = "https://www.fbcad.org/certified-and-supplements-reports/"
+
+
+def fbcad_latest():
+    req = urllib.request.Request(FBCAD_PAGE, headers={"User-Agent": "Mozilla/5.0"})
+    html = urllib.request.urlopen(req, timeout=120).read().decode("utf-8", "replace")
+    links = [l for l in set(re.findall(r'href="([^"]+\.zip)"', html))
+             if re.search(r"property-?data", l, re.I) and "/uploads/" in l]
+    # Newest by upload folder (yyyy/mm), then by name.
+    links.sort(key=lambda l: (re.search(r"/uploads/(\d{4}/\d{2})/", l).group(1), l))
+    if not links:
+        raise RuntimeError("no Property Data Export link on the FBCAD downloads page")
+    return links[-1]
+
+
+def load_fort_bend():
+    url = fbcad_latest()
+    print(f"  {url}")
+    z = fetch_zip("fort-bend", url)
+
+    def table(word):
+        name = next(n for n in z.namelist() if word in n and n.endswith(".zip"))
+        inner = zipfile.ZipFile(io.BytesIO(z.read(name)))
+        f = io.TextIOWrapper(inner.open(inner.namelist()[0]), encoding="utf-8-sig", errors="replace", newline="")
+        return csv.DictReader(f)
+
+    print("  reading land (single-family lots)")
+    lots = collections.Counter()
+    for r in table("Land Data"):
+        if (r.get("StateCode") or "").strip() == "A1":
+            lots[r["PropertyID"]] += data.num(r.get("SquareFeet"))
+    print(f"  {len(lots):,} single-family lots")
+    print("  reading building segments")
+    built = {}
+    for r in table("Segment Data"):
+        pid = r["PropertyID"]
+        if pid in lots and r.get("Type") == "MA" and pid not in built:
+            built[pid] = (data.num(r.get("ActYrBuilt")), (r.get("Class") or "").strip())
+    print("  reading property values")
+    with data.CountyWriter("fort-bend") as w:
+        for r in table("Property Data"):
+            pid = r["PropertyID"]
+            if pid not in lots or r.get("RecordType") != "1":
+                continue
+            sqft = data.num(r.get("SquareFootage"))
+            addr = " ".join(x.strip() for x in (r.get("SitusStreetNumber"), r.get("SitusPreDirectional"),
+                                                 r.get("SitusStreetName"), r.get("SitusStreetSuffix"),
+                                                 r.get("SitusPostDirectional")) if x and x.strip())
+            if not sqft or not street_ok(addr):
+                w.add(None)
+                continue
+            value, assessed = data.num(r.get("MarketValue")), data.num(r.get("AssessedValue"))
+            yr, cls = built.get(pid, (0, ""))
+            # The export has no exemption table; a capped value (assessed below market) means a homestead.
+            hs = 1 if assessed and value and assessed < value * 0.999 else 0
+            w.add(data.home_row(pid, addr, r.get("SitusCity"), r.get("NbhdCode"), sqft, yr, value, cls, 0,
+                                lots[pid], assessed, hs, "HS" if hs else "",
+                                ",".join(x.strip() for x in (r.get("TaxingUnitList") or "").split(",") if x.strip())))
+
+
 LOADERS = {
     "collin": lambda: data.fetch("collin"),
     "harris": load_harris,
@@ -398,6 +461,7 @@ LOADERS = {
     "travis": lambda: load_pacs("travis"),
     "tarrant": lambda: load_pacs("tarrant"),
     "williamson": load_williamson,
+    "fort-bend": load_fort_bend,
 }
 
 from counties_ohio import LOADERS as OHIO_LOADERS  # noqa: E402
