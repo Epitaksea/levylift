@@ -1,0 +1,39 @@
+name: Texas preview data
+# Builds only the named new Texas counties into a separate database and publishes it as the "tx-preview" release
+# file for local checks. Doesn't touch data-latest.
+on:
+  workflow_dispatch:
+    inputs:
+      loaders:
+        description: "Loaders to build"
+        default: "williamson"
+  push:
+    branches: [texas-more]
+    paths: [levylift/counties.py, .github/workflows/tx-preview.yml]
+permissions:
+  contents: write
+concurrency:
+  group: tx-preview
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install openpyxl pypdf
+      - name: Build
+        working-directory: levylift
+        env:
+          DB_PATH: ${{ github.workspace }}/tx.db
+          PYTHONUNBUFFERED: "1"
+        run: python data.py build ${{ github.event.inputs.loaders || 'williamson' }}
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gzip -6 -c tx.db > tx.db.gz && ls -lh tx.db tx.db.gz
+          gh release view tx-preview >/dev/null 2>&1 || gh release create tx-preview --title "Texas preview data" --notes "Preview only." --latest=false --prerelease
+          gh release upload tx-preview tx.db.gz --clobber
