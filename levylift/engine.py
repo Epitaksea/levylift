@@ -63,7 +63,8 @@ _cities = None
 ZIP3 = {"collin": "750", "dallas": "750 751 752 753", "harris": "770 772 773 774 775", "tarrant": "760 761",
         "travis": "786 787", "franklin-oh": "430 432", "hamilton-oh": "450 452", "summit-oh": "440 442 443",
         "cuyahoga-oh": "440 441", "delaware-oh": "430 433", "fairfield-oh": "430 431", "stark-oh": "446 447", "cook-il": "600 601 602 603 604 605 606 607 608",
-        "greene-oh": "453", "lorain-oh": "440"}
+        "greene-oh": "453", "lorain-oh": "440", "licking-oh": "430 431", "wayne-oh": "446 442",
+        "clermont-oh": "451 452", "union-oh": "430 433", "logan-oh": "433 430 453"}
 
 
 def covered_city(state, city, zipcode=None):
