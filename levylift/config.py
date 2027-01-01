@@ -137,7 +137,6 @@ COUNTIES = {
     "cameron": {"name": "Cameron County", "district": "Cameron Appraisal District", "tax_rate": 0.023},
     "kaufman": {"name": "Kaufman County", "district": "Kaufman Central Appraisal District", "tax_rate": 0.022},
     "jefferson": {"name": "Jefferson County", "district": "Jefferson Central Appraisal District", "tax_rate": 0.024},
-    "smith": {"name": "Smith County", "district": "Smith County Appraisal District", "tax_rate": 0.019},
     "ector": {"name": "Ector County", "district": "Ector County Appraisal District", "tax_rate": 0.021},
     # Ohio. Slugs end in -oh because Texas has a Franklin and a Hamilton County too.
     "franklin-oh": {"name": "Franklin County", "state": "OH", "city": "Columbus",

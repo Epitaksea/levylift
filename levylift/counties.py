@@ -567,6 +567,8 @@ def city_from_units(names):
     return ""
 
 
+# Held back (not in LOADERS): the roll has no construction-quality class, so comparisons mix quality levels and about
+# a fifth of homesteads came out "value looks high" (10-16% elsewhere). Add it once there's a quality field to match.
 # Smith (Tyler): a certified "Real Property Appraisal Roll" CSV, one row per property with heated area, year built,
 # neighborhood, market/assessed values and each taxing unit's tax, plus a second CSV of exemptions.
 def load_smith():
@@ -651,7 +653,6 @@ LOADERS = {
     "cameron": lambda: load_pacs("cameron"),
     "kaufman": lambda: load_pacs("kaufman"),
     "jefferson": lambda: load_pacs("jefferson"),
-    "smith": load_smith,
     "ector": load_ector,
 }
 

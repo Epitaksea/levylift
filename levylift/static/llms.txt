@@ -26,7 +26,7 @@ Key facts:
 - [Ohio](https://levylift.com/ohio): Clermont, Cuyahoga, Delaware, Fairfield, Franklin, Greene, Hamilton, Licking, Logan, Lorain, Stark, Summit, Union and Wayne counties
 - [Illinois](https://levylift.com/illinois): Cook County (single-family homes)
 - [Maryland](https://levylift.com/maryland): 20 counties and Baltimore City (single-family homes and town houses reassessed for 2027)
-- [Texas](https://levylift.com/texas): Cameron, Collin, Dallas, Fort Bend, Galveston, Harris, Hays, Jefferson, Kaufman, Tarrant, Travis and Williamson counties
+- [Texas](https://levylift.com/texas): Cameron, Collin, Dallas, Ector, Fort Bend, Galveston, Harris, Hays, Jefferson, Kaufman, Tarrant, Travis and Williamson counties
 
 ## Ohio county guides
 
@@ -98,6 +98,7 @@ Key facts:
 - [Cameron County](https://levylift.com/cameron-county)
 - [Collin County](https://levylift.com/collin-county)
 - [Dallas County](https://levylift.com/dallas-county)
+- [Ector County](https://levylift.com/ector-county)
 - [Fort Bend County](https://levylift.com/fort-bend-county)
 - [Galveston County](https://levylift.com/galveston-county)
 - [Harris County](https://levylift.com/harris-county)

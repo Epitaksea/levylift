@@ -20,6 +20,7 @@ checks = [
     ("/home/cook-il-29024250260000", "Get my appeal packet", "fair-value buy box button (Cook)"),
     ("/home/fairfield-oh-0090187200", "or the packet says not to file, we refund", "strong-case buy box wording"),
     ("/home/franklin-oh-530-229937-00", "Get my appeal packet", "possible-case buy box button"),
+    ("/ector-county", "Ector", "Ector guide page"),
     ("/cameron-county", "Cameron", "Cameron guide page"),
     ("/kaufman-county", "Kaufman", "Kaufman guide page"),
     ("/jefferson-county", "Jefferson", "Jefferson guide page"),
