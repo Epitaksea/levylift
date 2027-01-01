@@ -1,14 +1,18 @@
-"""Texas open data portal: appraisal datasets for Tarrant, Denton, Bexar and others. Output: probe/explore.txt"""
-import json, os, urllib.parse, urllib.request
+"""Google Ads geo target ids: Maryland, and Allegany, Garrett, Somerset counties. Output: probe/explore.txt"""
+import csv, io, os, re, urllib.request, zipfile
 os.makedirs("probe", exist_ok=True)
 out = open("probe/explore.txt", "w")
-def p(*a): print(*a, file=out, flush=True)
-for q in ["appraisal", "tarrant appraisal", "denton appraisal", "bexar appraisal", "cad appraisal data"]:
-    for dom in ("data.texas.gov", "data.austintexas.gov"):
-        try:
-            u = f"https://api.us.socrata.com/api/catalog/v1?domains={dom}&limit=20&q=" + urllib.parse.quote(q)
-            d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read())
-            for r in d["results"]:
-                x = r["resource"]; p(dom, "|", q, "|", x["id"], "|", x["name"], "|", x.get("data_updated_at", "")[:10])
-        except Exception as e: p("err", dom, q, e)
+UA = {"User-Agent": "Mozilla/5.0"}
+def get(u):
+    with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300) as r:
+        return r.read()
+html = get("https://developers.google.com/google-ads/api/data/geotargets").decode("utf-8", "replace")
+links = sorted(set(re.findall(r'href="([^"]*geotargets[^"]*\.(?:csv|zip))"', html)))
+u = links[-1]
+if u.startswith("/"): u = "https://developers.google.com" + u
+b = get(u)
+text = zipfile.ZipFile(io.BytesIO(b)).read(zipfile.ZipFile(io.BytesIO(b)).namelist()[0]).decode() if u.endswith(".zip") else b.decode()
+for row in csv.reader(io.StringIO(text)):
+    if len(row) > 5 and ((row[5] == "State" and row[1] == "Maryland") or (row[5] == "County" and row[2].endswith("Maryland,United States"))):
+        print(row, file=out)
 out.close()
