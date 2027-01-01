@@ -1,4 +1,4 @@
-"""After real packet pages in the buy box (plus the photo and NW capitals).
+"""After the new Texas counties and the refreshed data (plus earlier checks).
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -20,6 +20,11 @@ checks = [
     ("/home/cook-il-29024250260000", "Get my appeal packet", "fair-value buy box button (Cook)"),
     ("/home/fairfield-oh-0090187200", "or the packet says not to file, we refund", "strong-case buy box wording"),
     ("/home/franklin-oh-530-229937-00", "Get my appeal packet", "possible-case buy box button"),
+    ("/williamson-county", "Williamson", "Williamson guide page"),
+    ("/fort-bend-county", "Fort Bend", "Fort Bend guide page"),
+    ("/galveston-county", "Galveston", "Galveston guide page"),
+    ("/hays-county", "Hays", "Hays guide page"),
+    ("/home/williamson-367884", "Great Path", "Williamson home result"),
     ("/static/brand/levy-lift-logo-1200.png", "PNG", "square logo for ads"),
     ("/", "levy-lift-logo-1200.png", "logo in page metadata"),
     ("/static/style.css", "shield-line", "refund line styles"),
