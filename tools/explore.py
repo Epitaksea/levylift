@@ -1,19 +1,14 @@
-"""Hays export: members, headers, and state-code counts in the land table. Output: probe/explore.txt"""
-import collections, csv, io, os, urllib.request, zipfile
+"""Texas open data portal: appraisal datasets for Tarrant, Denton, Bexar and others. Output: probe/explore.txt"""
+import json, os, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
 out = open("probe/explore.txt", "w")
 def p(*a): print(*a, file=out, flush=True)
-u = "https://hayscad.com/wp-content/uploads/2026/12/2026-Property-Data-Export-file-12-17-2026.zip"
-z = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 (LevyLift data loader)"}), timeout=600).read()))
-p(z.namelist())
-for n in z.namelist():
-    if n.endswith("/"): continue
-    raw = z.read(n)
-    if n.lower().endswith(".zip"):
-        iz = zipfile.ZipFile(io.BytesIO(raw)); m = iz.namelist()[0]; raw = iz.read(m); n = n + " -> " + m
-    text = raw.decode("utf-8-sig", "replace")
-    lines = text.splitlines()
-    p("==", n, len(lines)); p("  |", lines[0][:600]); p("  |", lines[1][:600] if len(lines) > 1 else "")
-    if "land" in n.lower():
-        r = csv.DictReader(io.StringIO(text)); c = collections.Counter(x.get("StateCode") for x in r); p("  state codes:", c.most_common(12))
+for q in ["appraisal", "tarrant appraisal", "denton appraisal", "bexar appraisal", "cad appraisal data"]:
+    for dom in ("data.texas.gov", "data.austintexas.gov"):
+        try:
+            u = f"https://api.us.socrata.com/api/catalog/v1?domains={dom}&limit=20&q=" + urllib.parse.quote(q)
+            d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read())
+            for r in d["results"]:
+                x = r["resource"]; p(dom, "|", q, "|", x["id"], "|", x["name"], "|", x.get("data_updated_at", "")[:10])
+        except Exception as e: p("err", dom, q, e)
 out.close()
