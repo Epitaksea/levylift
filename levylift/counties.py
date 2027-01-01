@@ -543,6 +543,101 @@ def load_orion(county):
                                 ",".join(x.strip() for x in (r.get("TaxingUnitList") or "").split(",") if x.strip())))
 
 
+def newest_or(pages, pattern, fallback):
+    """newest_link over a few candidate pages; the saved link if none of them lists a match."""
+    for page in pages:
+        try:
+            return newest_link(page, pattern)
+        except Exception:
+            continue
+    return fallback
+
+
+def city_from_units(names):
+    """The home's town from its taxing units ("CITY OF TYLER" -> Tyler, else "WHITEHOUSE ISD" -> Whitehouse): these
+    rolls only carry the owner's mailing city."""
+    names = [re.sub(r"^\d+-", "", (n or "").strip().upper()) for n in names if n]
+    for n in names:
+        if n.startswith("CITY OF "):
+            return n[8:].title()
+    for n in names:
+        m = re.match(r"(.+?)\s+(I\s?S\s?D|C\s?I\s?S\s?D)\b", n)
+        if m and "COUNTY" not in m.group(1):
+            return m.group(1).title()
+    return ""
+
+
+# Smith (Tyler): a certified "Real Property Appraisal Roll" CSV, one row per property with heated area, year built,
+# neighborhood, market/assessed values and each taxing unit's tax, plus a second CSV of exemptions.
+def load_smith():
+    url = newest_or(["https://www.smithcad.org/", "https://www.smithcad.org/data/"],
+                    r"real_property_(certifi?l?ed|preliminary)_appraisalroll",
+                    "https://www.smithcad.org/data/2026/2026_Real_Property_Certifled_AppraisalRoll_cd.zip")
+    print(f"  {url}")
+    z = fetch_zip("smith", url)
+    ex = collections.defaultdict(set)
+    for r in csv.DictReader(io.TextIOWrapper(z.open(member(z, "Extract2.csv")), encoding="latin-1")):
+        code = (r.get("EXEMPT CD") or "").upper()
+        for tag, hit in (("HS", code.startswith("HS")), ("OV65", code.startswith("O65")), ("DP", code.startswith("DIS"))):
+            if hit:
+                ex[r["ACCOUNT"].strip()].add(tag)
+    with data.CountyWriter("smith") as w:
+        for r in csv.DictReader(io.TextIOWrapper(z.open(member(z, "Extract1.csv")), encoding="latin-1")):
+            if r.get("IMPROVEMENT TYPE") != "RESIDENCE" or not (r.get("USE CODE") or "").startswith("A"):
+                continue
+            sqft, value = data.num(r.get("HEATED AREA")), data.num(r.get("MKT VAL"))
+            addr = " ".join(x.strip() for x in (r.get("STREET_NUMBER"), r.get("STREET_DIRECTION"), r.get("STREET_NAME"),
+                                                 r.get("STREET_SUFFIX")) if x and x.strip() and x.strip() not in ("0", "NULL"))
+            if not sqft or not value or not street_ok(addr):
+                w.add(None)
+                continue
+            acct = r["ACCOUNT NUM"].strip()
+            codes = ex.get(acct, set())
+            # Each home's own tax bill over its market value: the roll lists every taxing unit's tax.
+            tax = sum(data.num(r.get(f"D{i}_TAX")) for i in range(1, 26))
+            city = city_from_units(r.get(f"D{i}") for i in range(1, 26))
+            w.add(data.home_row(acct, addr, city, r.get("NEIGHBORHOOD"), sqft,
+                                data.num(r.get("YEAR_BUILT")), value, "", 0, data.num(r.get("ACREAGE")) * 43560,
+                                data.num(r.get("ASSESSED VALUE")) or value, 1 if "HS" in codes else 0,
+                                ",".join(sorted(codes)), "", rate=(tax / value) if tax and value else None))
+
+
+# Ector: a certified real property appraisal roll as one Excel sheet (an improvement per row, so a home with two
+# buildings appears twice; keep its largest).
+def load_ector():
+    import openpyxl
+    url = newest_or(["https://www.ectorcad.org/", "https://www.ectorcad.org/datafiles/"],
+                    r"_(certified|preliminary)_(re|real_property)_appraisal_roll",
+                    "https://www.ectorcad.org/datafiles/2026_CERTIFIED_RE_APPRAISAL_ROLL-7222026_1.zip")
+    print(f"  {url}")
+    z = fetch_zip("ector", url)
+    ws = openpyxl.load_workbook(io.BytesIO(z.read(member(z, ".xlsx"))), read_only=True).worksheets[0]
+    it = ws.iter_rows(values_only=True)
+    hdr = [str(h) for h in next(it)]
+    best = {}
+    for v in it:
+        r = dict(zip(hdr, v))
+        if r.get("PROPERTY_CLASSIFICATION_CODE") != "A1" or not str(r.get("IMPROVEMENT_TYPE") or "").startswith("RESIDENCE"):
+            continue
+        area = data.num(r.get("IMPROVEMENT_AREA"))
+        if area and area > data.num((best.get(r["ACCOUNT_NUMBER"]) or {}).get("IMPROVEMENT_AREA")):
+            best[r["ACCOUNT_NUMBER"]] = r
+    with data.CountyWriter("ector") as w:
+        for acct, r in best.items():
+            addr = " ".join(str(x).strip() for x in (r.get("STREET_NUMBER"), r.get("STREET_DIRECTION"), r.get("STREET_NAME"),
+                                                      r.get("STREET_SUFFIX")) if x and str(x).strip())
+            value = data.num(r.get("TOTAL_VALUE"))
+            if not value or not street_ok(addr):
+                w.add(None)
+                continue
+            hs = 1 if (r.get("EXEMPTION") or "") == "HS" else 0
+            # The sheet has two CITY columns (mailing city, then the city taxing unit); the second one wins here.
+            city = city_from_units([r.get("CITY") or "", r.get("SCHOOL")])
+            w.add(data.home_row(acct, addr, city, r.get("NEIGHBORHOOD"), data.num(r.get("IMPROVEMENT_AREA")),
+                                data.num(r.get("YEAR_BUILT")), value, str(r.get("IMPROVEMENT_CODE") or ""), 0,
+                                data.num(r.get("ACREAGE")) * 43560, value, hs, "HS" if hs else ""))
+
+
 LOADERS = {
     "collin": lambda: data.fetch("collin"),
     "harris": load_harris,
@@ -556,6 +651,8 @@ LOADERS = {
     "cameron": lambda: load_pacs("cameron"),
     "kaufman": lambda: load_pacs("kaufman"),
     "jefferson": lambda: load_pacs("jefferson"),
+    "smith": load_smith,
+    "ector": load_ector,
 }
 
 from counties_ohio import LOADERS as OHIO_LOADERS  # noqa: E402
