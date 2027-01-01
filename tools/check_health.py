@@ -3,7 +3,7 @@ Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
 lines = []
-time.sleep(600)  # let the new deploy go live first
+time.sleep(5)  # site already deployed
 
 
 def get(p):
@@ -61,7 +61,8 @@ try:
                 lines.append(f"street view: {r.status} {r.headers.get('Content-Type')} {len(body)} bytes")
         except urllib.error.HTTPError as e:
             lines.append(f"street view: HTTP {e.code} {e.read()[:300].decode(errors='ignore')}")
-        req = urllib.request.Request(H.unescape(m.group(1)), headers={"Referer": "https://example.com/"})
+        # A different size makes this a fresh request, so Google's cached copy of the first one can't answer it.
+        req = urllib.request.Request(H.unescape(m.group(1)).replace("size=640x250", "size=320x200"), headers={"Referer": "https://example.com/"})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 lines.append(f"street view from another site: {r.status} (key is NOT referrer-restricted)")
