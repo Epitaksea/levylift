@@ -134,6 +134,9 @@ COUNTIES = {
     "williamson": {"name": "Williamson County", "district": "Williamson Central Appraisal District", "tax_rate": 0.019},
     "hays": {"name": "Hays County", "district": "Hays Central Appraisal District", "tax_rate": 0.020},
     "galveston": {"name": "Galveston County", "district": "Galveston Central Appraisal District", "tax_rate": 0.022},
+    "cameron": {"name": "Cameron County", "district": "Cameron Appraisal District", "tax_rate": 0.023},
+    "kaufman": {"name": "Kaufman County", "district": "Kaufman Central Appraisal District", "tax_rate": 0.022},
+    "jefferson": {"name": "Jefferson County", "district": "Jefferson Central Appraisal District", "tax_rate": 0.024},
     # Ohio. Slugs end in -oh because Texas has a Franklin and a Hamilton County too.
     "franklin-oh": {"name": "Franklin County", "state": "OH", "city": "Columbus",
                     # The bulk files still carry tax-year 2025 values; the 2026 update (about +10% for homes) is

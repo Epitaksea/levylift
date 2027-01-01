@@ -6,9 +6,9 @@ on:
     inputs:
       loaders:
         description: "Loaders to build"
-        default: "hays fort-bend"
+        default: "cameron kaufman jefferson"
   push:
-    branches: [texas-more]
+    branches: [texas-more, texas-tier2]
     paths: [levylift/counties.py, .github/workflows/tx-preview.yml]
 permissions:
   contents: write
@@ -29,7 +29,7 @@ jobs:
         env:
           DB_PATH: ${{ github.workspace }}/tx.db
           PYTHONUNBUFFERED: "1"
-        run: python data.py build ${{ github.event.inputs.loaders || 'hays fort-bend' }}
+        run: python data.py build ${{ github.event.inputs.loaders || 'cameron kaufman jefferson' }}
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

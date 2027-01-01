@@ -282,6 +282,18 @@ PACS_COUNTIES = {
                "pattern": r"(certified|preliminary)(%20|[ _-])appraisal(%20|[ _-])export",
                "states": {"A1"},
                "living": {"1ST", "2ND", "3RD", "4TH", "1/2", "RSBLW", "FBSMT"}},
+    "cameron": {"page": "https://www.cameroncad.org/Pages/Data",
+                "pattern": r"(certified|preliminary)-appraisal-export-\d+\.zip$",
+                "states": {"A", "A1"},
+                "living": {"MA", "MAA", "MA2"}},
+    "kaufman": {"page": "https://kaufman-cad.org/public-info/",
+                "pattern": r"/20\d\d-(certified-export-files|preliminary-full-roll-export)\.zip$",
+                "states": {"A1"},
+                "living": {"LA", "STR2", "ADNA"}},
+    "jefferson": {"page": "https://jcad.org/data-download/",
+                  "pattern": r"/(supl_grp_20\d\d_\d+_public|certified-20\d\d_0_public)\.zip$",
+                  "states": {"A1"},
+                  "living": {"HSE", "SEC", "LIVAREA"}},
     "galveston": {"page": "https://galvestoncad.org/current-and-historical-supplement-roll-export-data/",
                   "pattern": r"/20\d\d_as_of_supp\d+_[^/]*export[^/]*owner[^/]*\.zip$",
                   "states": {"A1"},
@@ -536,6 +548,9 @@ LOADERS = {
     "fort-bend": lambda: load_orion("fort-bend"),
     "hays": lambda: load_orion("hays"),
     "galveston": lambda: load_pacs("galveston"),
+    "cameron": lambda: load_pacs("cameron"),
+    "kaufman": lambda: load_pacs("kaufman"),
+    "jefferson": lambda: load_pacs("jefferson"),
 }
 
 from counties_ohio import LOADERS as OHIO_LOADERS  # noqa: E402
