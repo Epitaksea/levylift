@@ -137,6 +137,7 @@ COUNTIES = {
     "cameron": {"name": "Cameron County", "district": "Cameron Appraisal District", "tax_rate": 0.023},
     "kaufman": {"name": "Kaufman County", "district": "Kaufman Central Appraisal District", "tax_rate": 0.022},
     "jefferson": {"name": "Jefferson County", "district": "Jefferson Central Appraisal District", "tax_rate": 0.024},
+    "ector": {"name": "Ector County", "district": "Ector County Appraisal District", "tax_rate": 0.021},
     # Ohio. Slugs end in -oh because Texas has a Franklin and a Hamilton County too.
     "franklin-oh": {"name": "Franklin County", "state": "OH", "city": "Columbus",
                     # The bulk files still carry tax-year 2025 values; the 2026 update (about +10% for homes) is
