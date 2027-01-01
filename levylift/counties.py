@@ -285,7 +285,8 @@ PACS_COUNTIES = {
     "cameron": {"page": "https://www.cameroncad.org/Pages/Data",
                 "pattern": r"(certified|preliminary)-appraisal-export-\d+\.zip$",
                 "states": {"A", "A1"},
-                "living": {"MA", "MAA", "MA2"}},
+                "living": {"MA", "MAA", "MA2"},
+                "hood_len": 4},  # 6-digit subdivision codes, some with class letters; the first 4 digits group nearby ones
     "kaufman": {"page": "https://kaufman-cad.org/public-info/",
                 "pattern": r"/20\d\d-(certified-export-files|preliminary-full-roll-export)\.zip$",
                 "states": {"A1"},
@@ -293,7 +294,8 @@ PACS_COUNTIES = {
     "jefferson": {"page": "https://jcad.org/data-download/",
                   "pattern": r"/(supl_grp_20\d\d_\d+_public|certified-20\d\d_0_public)\.zip$",
                   "states": {"A1"},
-                  "living": {"HSE", "SEC", "LIVAREA"}},
+                  "living": {"HSE", "SEC", "LIVAREA"},
+                  "hood_len": 6},  # 6-digit neighborhood plus a 3-digit quality tier
     "galveston": {"page": "https://galvestoncad.org/current-and-historical-supplement-roll-export-data/",
                   "pattern": r"/20\d\d_as_of_supp\d+_[^/]*export[^/]*owner[^/]*\.zip$",
                   "states": {"A1"},
@@ -368,7 +370,10 @@ def load_pacs(county):
                 continue
             exempt = [code for code, key in (("HS", "hs"), ("OV65", "ov65"), ("OV65", "ov65s"), ("DP", "dp"),
                                              ("DVHS", "dvhs"), ("EX", "ex")) if f[key] == "T"]
-            w.add(data.home_row(pid, addr, f["city"], f["hood"], i[0], i[1], data.num(f["appraised"]), i[2],
+            # Some districts' neighborhood codes are so fine (a handful of homes each) that few homes have enough
+            # neighbors to compare; "hood_len" keeps only the broader leading part of the code.
+            hood = f["hood"][:cfg["hood_len"]] if cfg.get("hood_len") else f["hood"]
+            w.add(data.home_row(pid, addr, f["city"], hood, i[0], i[1], data.num(f["appraised"]), i[2],
                                 i[4], lots.get(pid, 0), data.num(f["assessed"]), 1 if "HS" in exempt else 0,
                                 ",".join(sorted(set(exempt))), ",".join(f["entities"].split())))
 
