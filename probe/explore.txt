@@ -1,0 +1,15 @@
+smith rows 144373
+ use [('A00', 66041), ('C00', 18289), ('E00', 13432), ('A60', 9938), ('F10', 5420), ('D25', 4941), ('M10', 4634), ('O01', 3177), ('XV', 2767), ('D87', 2641), ('B20', 2105), ('D20', 2069), ('C30', 1715), ('D21', 1376), ('D84', 943), ('D22', 795), ('D86', 775), ('D69', 775), ('OPR', 452), ('D88', 205)]
+ imp type [('RESIDENCE', 74552), ('', 45509), ('MOBILE HOME', 13207), ('COMMERCIAL', 6556), ('OBY', 2733), ('NO MAIN IMPROVEMENT', 1706), ('PREFABRICATED STEEL BUILDING', 62), ('PREFABRICATED STEEL BUILDING - RES', 11), ('F-FR UT FRAME UTILITY BUILDING', 7), ('CANOPY, ROOF/SLAB', 4), ('F-DET FRAME GARAGE', 4), ('F-CARPT CARPORT', 3), ('MISC BLDG', 3), ('FOUR SIDE OPEN MTL POLE BLDG', 2), ('F-STORAGE BLDG WOOD', 2)]
+ nbhd groups 676 heated>0 93860
+ exempt codes [('HS', 55460), ('O65LOC', 55276), ('O65', 24849), ('HSLOC', 23656), ('DIS', 1483), ('DISLOC', 1106), ('HS2', 75), ('HST-CITY', 48), ('HS2LOC', 28), ('ABT-CNTY', 5), ('ABT-COLL', 4), ('ABT-CITY', 3)]
+ector rows 93599
+ class [('A1', 42282), ('C1', 12719), ('A4', 8230), ('F1', 6549), ('M1', 6437), ('A9', 5137), ('A2', 3335), ('D1', 2473), ('C4', 1507), ('XV', 1307), ('A7', 588), ('E', 540), ('A6', 483), ('J3', 463), ('B2', 357)]
+ imp type [('RESIDENCE', 34860), (None, 24267), ('MOBILE HOME', 14978), ('RESIDENCE - COOKIE CUTTER', 7445), ('STORAGE', 1725), ('MULTI FAM RES', 1362), ('OFFICE', 1354), ('COVER', 1215), ('WAREHOUSE', 1047), ('DET GARAGE', 915), ('MACH SHOP', 695), ('APARTMENT', 441)]
+ imp code [(None, 24267), ('FR4M', 11684), ('BR6MC', 7445), ('BR5M', 5947), ('BR4M', 5782), ('FR3M', 2957), ('1E4M', 2898), ('BR6M', 2503), ('1S6M', 2391), ('2S8M', 2043), ('1S4M', 1529), ('FR2M', 1527)]
+ exemption [(None, 58552), ('HS', 33721), ('TOT', 1326)]
+ A1 with area 42123 nbhds 677 dup accounts 173
+midland props 544321 ptdimp [('', 474807), ('A1', 49646), ('F1', 6064), ('M3', 5929), ('A2', 2832), ('A4', 1274), ('A3', 967), ('E1', 687), ('F2', 500), ('B2', 406), ('B3', 356), ('A5', 200)] hscode [('', 507534), ('H', 25065), ('S', 10617), ('DVH', 514), ('D', 506), ('F', 28)]
+ main-area codes ['ADDN', 'BLDG', 'CAFE', 'CHUR', 'COMP', 'DOCK', 'GAPT', 'LIBR', 'MA2', 'MA3', 'MH', 'MHP', 'MHS', 'OFC', 'RES', 'RES2', 'RESP', 'ROOM', 'RVS', 'STAL', 'STGP', 'STOR', 'UPST', 'WHSE']
+ bld codes [('RES', 53710), ('GAR', 42159), ('STG', 30114), ('OP', 25922), ('CP', 15777), ('COMM', 11222), ('MH', 9134), ('SHOP', 7920), ('ADDN', 7811), ('CNPY', 5464), ('UPST', 4604), ('POOL', 4400), ('PKLT', 3969), ('OFC', 2476), ('PATIO', 1895)]
+ sample situs ['COUNTY RD 00089 ~ 12801 ~ E', 'COUNTY RD 01140 ~ 5401 ~ S', 'COUNTY RD 01140 ~ 5407 ~ S', 'COUNTY RD 00140 ~ 4700 ~ E', 'COUNTY RD 00140 ~ 4008 ~ E']
