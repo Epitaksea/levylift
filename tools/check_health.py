@@ -3,7 +3,7 @@ Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
 lines = []
-time.sleep(5)  # site already deployed
+time.sleep(600)  # let the new deploy go live first
 
 
 def get(p):
@@ -20,6 +20,9 @@ checks = [
     ("/home/cook-il-29024250260000", "Get my appeal packet", "fair-value buy box button (Cook)"),
     ("/home/fairfield-oh-0090187200", "or the packet says not to file, we refund", "strong-case buy box wording"),
     ("/home/franklin-oh-530-229937-00", "Get my appeal packet", "possible-case buy box button"),
+    ("/cameron-county", "Cameron", "Cameron guide page"),
+    ("/kaufman-county", "Kaufman", "Kaufman guide page"),
+    ("/jefferson-county", "Jefferson", "Jefferson guide page"),
     ("/williamson-county", "Williamson", "Williamson guide page"),
     ("/fort-bend-county", "Fort Bend", "Fort Bend guide page"),
     ("/galveston-county", "Galveston", "Galveston guide page"),
