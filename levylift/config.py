@@ -292,7 +292,7 @@ COOK_TOWNSHIPS = {
     "75": "Rogers Park", "76": "South Chicago", "77": "West Chicago",
 }
 # Board of Review filing windows for the 2026 tax year (open, close; None = not announced). From the Board's
-# 2026 opening announcements, checked Dec 13, 2026. Townships not listed haven't opened yet. UPDATE as groups open.
+# 2026 opening announcements, checked Jan 1, 2027. Townships not listed haven't opened yet. UPDATE as groups open.
 COOK_BOR_WINDOWS = {}
 for _names, _open, _close in [
     ("Evanston|New Trier|Norwood Park|Oak Park|River Forest|Riverside|Rogers Park", "2026-08-03", None),
@@ -300,6 +300,7 @@ for _names, _open, _close in [
     ("Lyons|Northfield|Stickney|West Chicago", "2026-10-08", "2026-11-06"),
     ("Barrington|Bremen|Calumet|Hyde Park|Lemont", "2026-11-09", "2026-12-08"),
     ("Lake|Leyden|Proviso|Wheeling|Worth", "2026-12-01", "2026-12-30"),
+    ("Jefferson|Orland|Palatine|Schaumburg|Thornton", "2026-12-28", "2027-01-26"),
 ]:
     for _n in _names.split("|"):
         COOK_BOR_WINDOWS[_n] = (_open, _close)
