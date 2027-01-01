@@ -1,4 +1,4 @@
-"""After the new Texas counties and the refreshed data (plus earlier checks).
+"""After Cameron, Kaufman, Jefferson and Ector (plus earlier checks).
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
