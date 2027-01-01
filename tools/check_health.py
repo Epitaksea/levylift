@@ -20,6 +20,8 @@ checks = [
     ("/home/cook-il-29024250260000", "Get my appeal packet", "fair-value buy box button (Cook)"),
     ("/home/fairfield-oh-0090187200", "or the packet says not to file, we refund", "strong-case buy box wording"),
     ("/home/franklin-oh-530-229937-00", "Get my appeal packet", "possible-case buy box button"),
+    ("/static/brand/levy-lift-logo-1200.png", "PNG", "square logo for ads"),
+    ("/", "levy-lift-logo-1200.png", "logo in page metadata"),
     ("/static/style.css", "shield-line", "refund line styles"),
     ("/static/style.css", "buy-pages", "buy box page styles"),
     ("/home/fairfield-oh-0090187200", "buy-pages", "real pages in Ohio buy box"),
