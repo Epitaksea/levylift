@@ -1,40 +1,40 @@
-"""Texas next tier: for each district site, is it reachable from here, and which downloadable exports does it link?
-Follows up to three 'data/download/export' pages per site. Output: probe/explore.txt"""
-import os, re, urllib.parse, urllib.request
+"""Texas next tier: list members of each candidate export and the first line of each text member, so I can tell the
+format (PACS fixed width, Orion CSV, something else). Output: probe/explore.txt"""
+import io, os, urllib.request, zipfile
 os.makedirs("probe", exist_ok=True)
 out = open("probe/explore.txt", "w")
 def p(*a): print(*a, file=out, flush=True)
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"}
-SITES = {"el-paso": "https://www.epcad.org/", "brazoria": "https://brazoriacad.org/", "bell": "https://bellcad.org/",
-         "nueces": "https://www.nuecescad.net/", "lubbock": "https://www.lubbockcad.org/", "cameron": "https://www.cameroncad.org/",
-         "webb": "https://www.webbcad.org/", "comal": "https://www.comalad.org/", "guadalupe": "https://www.guadalupead.org/",
-         "ellis": "https://www.elliscad.com/", "johnson": "https://www.johnsoncad.com/", "kaufman": "https://www.kaufman-cad.org/",
-         "rockwall": "https://www.rockwallcad.com/", "parker": "https://www.parkercad.org/", "smith": "https://www.smithcad.org/",
-         "mclennan": "https://www.mclennancad.org/", "jefferson": "https://www.jcad.org/", "midland": "https://www.midcad.org/",
-         "ector": "https://www.ectorcad.org/", "brazos": "https://www.brazoscad.org/", "montgomery": "https://mcad-tx.org/",
-         "denton": "https://www.dentoncad.com/", "hidalgo": "https://www.hidalgoad.org/"}
-def get(u):
-    r = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=45)
-    return r.read().decode("utf-8", "replace"), r.geturl()
-FILE = re.compile(r"\.(zip|csv|txt|xlsx?|gdb|7z)(\?|$)", re.I)
-for k, u in SITES.items():
-    try:
-        h, final = get(u)
-    except Exception as e:
-        p(f"== {k}: ERR {str(e)[:80]}"); continue
-    blocked = len(h) < 4000 and re.search(r"(challenge|captcha|just a moment|cf-|access denied)", h, re.I)
-    links = {urllib.parse.urljoin(final, l) for l in re.findall(r'href="([^"#]+)"', h)}
-    files = {l for l in links if FILE.search(l)}
-    pages = [l for l in links if re.search(r"(data|download|export|gis|open-?records|public-?info)", l, re.I)
-             and not FILE.search(l) and urllib.parse.urlparse(l).netloc.endswith(urllib.parse.urlparse(final).netloc.split("www.")[-1])][:3]
-    for pg in pages:
+FILES = {
+ "cameron": "https://www.cameroncad.org/cad/exports/certified/2026/cameron-2026-certified-appraisal-export-20260723.zip",
+ "johnson": "https://johnsoncad.com/wp-content/uploads/2026/10/2026-Supplemental-Data.zip",
+ "kaufman": "https://kaufman-cad.org/wp-content/uploads/2026/07/2026-Certified-Export-Files.zip",
+ "jefferson": "https://jcad.org/wp-content/uploads/2026/12/SUPL_GRP_2026_13_PUBLIC.zip",
+ "smith": "https://www.smithcad.org/data/2026/2026_Real_Property_Certifled_AppraisalRoll_cd.zip",
+ "midland": "https://midcad.org/wp-content/uploads/2026/08/2026-MIDLAND-CERTIFIED-WEB-3.zip",
+ "ector": "https://www.ectorcad.org/datafiles/2026_CERTIFIED_RE_APPRAISAL_ROLL-7222026_1.zip",
+ "brazoria": "https://brazoriacad.org/wp-content/uploads/2026/11/ProTax_November_2026.zip",
+ "brazos": "https://brazoscad.org/wp-content/uploads/2025/08/2025-CERTIFIED-EXPORT.zip",
+}
+def show(z, prefix=""):
+    for n in z.namelist()[:25]:
+        if n.endswith("/"): continue
+        info = z.getinfo(n)
+        line = ""
+        if n.lower().endswith(".zip"):
+            p(f"  {prefix}{n} {info.file_size:,} (nested)")
+            try: show(zipfile.ZipFile(io.BytesIO(z.read(n))), prefix + "  ")
+            except Exception as e: p("   nested err", e)
+            continue
         try:
-            h2, f2 = get(pg)
-            files |= {urllib.parse.urljoin(f2, l) for l in re.findall(r'href="([^"#]+)"', h2) if FILE.search(l)}
-        except Exception:
-            pass
-    keep = sorted(l for l in files if re.search(r"(202[4-7]|export|appraisal|data|roll|prop)", l, re.I))
-    p(f"== {k}: {final} {len(h)}b{' BLOCKED?' if blocked else ''} pages={len(pages)} files={len(keep)}")
-    for l in keep[-12:]:
-        p("    ", l[:170])
+            with z.open(n) as f: line = f.read(400).decode("latin-1", "replace").splitlines()[0][:300]
+        except Exception: pass
+        p(f"  {prefix}{n} {info.file_size:,} | {line}")
+for k, u in FILES.items():
+    try:
+        b = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=900).read()
+        p(f"== {k} {len(b)/1e6:.0f} MB")
+        show(zipfile.ZipFile(io.BytesIO(b)))
+    except Exception as e:
+        p(f"== {k} ERR {str(e)[:100]}")
 out.close()
