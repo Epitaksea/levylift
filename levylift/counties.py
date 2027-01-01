@@ -472,7 +472,8 @@ def load_orion(county):
     print("  reading improvements (single-family homes)")
     homes = set()
     for r in table("improvement"):
-        if (r.get("StateCode") or "").strip().upper().startswith("A1"):
+        code = (r.get("StateCode") or "").strip().upper()
+        if code.startswith("A1") or code == "A":  # Hays codes single-family homes plain "A"
             homes.add(r["PropertyID"])
     print(f"  {len(homes):,} single-family homes")
     lots = collections.Counter()
