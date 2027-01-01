@@ -485,7 +485,15 @@ def load_orion(county):
     for r in table("owner"):
         if r["PropertyID"] in homes:
             ex = {x.strip().upper() for x in re.split(r"[,; ]+", r.get("ExemptionList") or "") if x.strip()}
-            exempt[r["PropertyID"]] = sorted({c for c in ("HS", "OV65", "DP", "DVHS") if any(x.startswith(c) for x in ex)})
+            codes = {c for c in ("HS", "DP", "DVHS") if any(x.startswith(c) for x in ex)}
+            if any(x.startswith("OV") or "65" in x for x in ex):
+                codes.add("OV65")
+            exempt[r["PropertyID"]] = sorted(codes)
+    # Some districts blank the exemption column in their public ("redacted") export. Then a capped value (assessed
+    # below market) is the only sign of a homestead.
+    has_exemptions = any(exempt.values())
+    if not has_exemptions:
+        print("  no exemptions in the owner table; inferring homesteads from capped values")
     print("  reading building segments")
     built = {}
     for r in table("segment"):
@@ -507,7 +515,12 @@ def load_orion(county):
                 continue
             value, assessed = data.num(r.get("MarketValue")), data.num(r.get("AssessedValue"))
             yr, cls = built.get(pid, (0, ""))
+            if cls.upper().startswith("MH"):  # a manufactured home on a residential lot
+                w.add(None)
+                continue
             codes = exempt.get(pid, [])
+            if not has_exemptions and assessed and value and assessed < value * 0.999:
+                codes = ["HS"]
             w.add(data.home_row(pid, addr, r.get("SitusCity"), r.get("NbhdCode"), sqft, yr, value, cls, 0,
                                 lots.get(pid, 0), assessed, 1 if "HS" in codes else 0, ",".join(codes),
                                 ",".join(x.strip() for x in (r.get("TaxingUnitList") or "").split(",") if x.strip())))
