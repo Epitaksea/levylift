@@ -1,11 +1,12 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% from "_faq.html" import faq %}
 {% block title %}{{ city ~ ' homeowners: ' if city }}Could your property taxes be lower? | Levy Lift{% endblock %}
 {% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
 {% block page %}
 <section class="start band-ink" aria-labelledby="start-title">
   <div class="container start-inner">
-    <p class="pill">{{ city ~ ' homeowners' if city else focus.name ~ ' homeowners' }}{% if focus.code == 'OH' %}: filing is open until {{ focus.deadline }}{% endif %}</p>
-    <h1 id="start-title">Could your property taxes be lower?</h1>
+    {% set pst = area_state or focus %}
+    <p class="pill">{{ city ~ ' homeowners' if city else (area.pill if area else focus.name ~ ' homeowners') }}{% if pst.code == 'OH' %}: filing is open until {{ pst.deadline }}{% elif pst.code == 'MD' %}: appeal within 45 days of your notice{% elif pst.code == 'IL' %}: appeals open township by township{% endif %}</p>
+    <h1 id="start-title">{{ area.h1 if area and area.h1 else 'Could your property taxes be lower?' }}</h1>
     <p class="lede">Type your address. We check your {{ C.VALUE_YEAR }} value against what similar homes near you actually sold for. Free, in 10 seconds.</p>
     <form class="search" action="{{ url_for('check') }}" role="search" autocomplete="off">
       <label for="q" class="sr-only">Your home address</label>
@@ -19,9 +20,16 @@
     <ul class="start-points">
       <li><b>Free check.</b> No email needed.</li>
       <li><b>${{ C.PRICE }} flat to appeal.</b> You keep 100% of what you save.</li>
-      {% if C.REFUND_IF_DENIED %}<li><b>{{ C.REFUND_HEADLINE }}.</b> {{ C.REFUND_TERMS }}</li>{% endif %}
+      {% if C.REFUND_IF_DENIED %}<li><b>{{ pst.refund_headline or C.REFUND_HEADLINE }}.</b> {{ pst.refund_terms or C.REFUND_TERMS }}</li>{% endif %}
     </ul>
   </div>
 </section>
 {% include "_inside.html" %}
+{% if faq_items %}
+<section class="band-white" aria-label="Common questions">
+  <div class="container prose">
+    {{ faq("Questions homeowners ask", faq_items) }}
+  </div>
+</section>
+{% endif %}
 {% endblock %}

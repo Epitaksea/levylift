@@ -17,6 +17,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 import chart
 import condition
 import guides
+import start_areas
 import mailer
 import dte1
 import config as C
@@ -265,7 +266,22 @@ def start(slug=None):
         city = next((c for c in C.TARGET_CITIES if city_slug(c) == slug), None)
         if not city:
             return redirect(url_for("start", **request.args))
-    return render_template("start.html", city=city, sample=sample_packet())
+    area_key = request.args.get("area", "").lower()
+    area = start_areas.AREAS.get(area_key)
+    faq_items = None
+    if area:
+        faq_items = []
+        for q, a in area["faq"]:
+            if a is None:  # Cook's live township list
+                now_open = cook_open_now()
+                if not now_open:
+                    continue
+                a = " ".join(f"{', '.join(n)} {'township is' if len(n) == 1 else 'townships are'} open until "
+                             f"{nice_date(c)}." for c, n in now_open) + " Other townships open later in the year."
+            faq_items.append((q, a))
+    ohio = not area or area["state"] == "OH"
+    return render_template("start.html", city=city, sample=sample_packet() if ohio else None, area=area,
+                           area_state=C.STATES[area["state"]] if area else None, faq_items=faq_items)
 
 
 @app.get("/api/suggest")
