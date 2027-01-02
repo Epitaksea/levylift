@@ -1,4 +1,4 @@
-"""After Cameron, Kaufman, Jefferson and Ector (plus earlier checks).
+"""After ad-matching landing pages and the About page (plus earlier checks).
 Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
@@ -12,6 +12,13 @@ def get(p):
 
 
 checks = [
+    ("/cook-county-illinois", "Is your Cook County property tax too high?", "Cook page opening"),
+    ("/cook-county-illinois", "Open now at the Cook County Board of Review", "Cook open townships line"),
+    ("/maryland", "Is your new Maryland assessment too high?", "Maryland page opening"),
+    ("/maryland", "February 12", "Maryland deadline line"),
+    ("/about", "About Levy Lift", "About page"),
+    ("/", "/about", "About link in footer"),
+    ("/sitemap.xml", "/about", "About in sitemap"),
     ("/start", "Everything in your $79 packet", "free check page packet section"),
     ("/", "Everything in your $79 packet", "homepage packet section"),
     ("/home/fairfield-oh-0090187200", "Coonpath Rd NW", "NW capitals on result page"),

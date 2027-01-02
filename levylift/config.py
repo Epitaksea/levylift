@@ -306,7 +306,7 @@ for _names, _open, _close in [
         COOK_BOR_WINDOWS[_n] = (_open, _close)
 # Shown as "Updated ..." on county and city pages: change it when their facts are reviewed.
 PAGES_UPDATED = "December 2026"
-SITE_UPDATED = "2026-12-27"  # the sitemap's lastmod: change it when pages change
+SITE_UPDATED = "2027-01-02"  # the sitemap's lastmod: change it when pages change
 
 # Who collects each county's property tax, from the offices' own pages (checked Dec 26, 2026). "last" = the
 # first-half due date in 2026; "rule" = a standing schedule the office publishes. UPDATE each January.
