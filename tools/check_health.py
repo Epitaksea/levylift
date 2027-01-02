@@ -3,7 +3,7 @@ Output: probe/health.txt"""
 import os, time, urllib.error, urllib.parse, urllib.request
 os.makedirs("probe", exist_ok=True)
 lines = []
-time.sleep(600)  # let the new deploy go live first
+time.sleep(480)  # let the new deploy go live first
 
 
 def get(p):
@@ -12,6 +12,10 @@ def get(p):
 
 
 checks = [
+    ("/start?area=cuyahoga", "How do I appeal my Cuyahoga County property tax?", "start variant: Cuyahoga questions"),
+    ("/start?area=maryland", "Is your new Maryland assessment too high?", "start variant: Maryland headline"),
+    ("/start?area=cook", "Which townships can appeal to the Board of Review right now?", "start variant: Cook open townships"),
+    ("/start", "Could your property taxes be lower?", "plain /start unchanged"),
     ("/cook-county-illinois", "Is your Cook County property tax too high?", "Cook page opening"),
     ("/cook-county-illinois", "Open now at the Cook County Board of Review", "Cook open townships line"),
     ("/maryland", "Is your new Maryland assessment too high?", "Maryland page opening"),
