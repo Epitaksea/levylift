@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}About Levy Lift | Flat-fee property tax appeal packets{% endblock %}
+{% block desc %}Levy Lift is an independent company that checks a home's property tax value against recent sales and sells a $79 ready-to-file appeal packet. Not affiliated with any county or state.{% endblock %}
+{% block main %}
+<article class="prose">
+  <h1 style="font-size:clamp(30px,4.6vw,44px)">About Levy Lift</h1>
+  <p class="lede">Levy Lift helps homeowners find out whether their property tax value is too high, and gives them what they need to appeal it without spending hours on research.</p>
+
+  <h2>What we do</h2>
+  <p>You type your address and we compare your home's value for property tax with what similar homes near you actually sold for, using public county and appraisal-district records. The check is free and doesn't need an email.</p>
+  <p>If your value looks too high, you can buy a one-time ${{ C.PRICE }} packet for that property: your comparable sales, the value to ask for, a statement for your hearing or review, and step-by-step filing instructions for your county. You file it yourself, which is free in every area we cover. We don't take a percentage of any savings.</p>
+
+  <h2>Our refund</h2>
+  <p>If you file and the board or assessor doesn't lower your value, or your packet tells you not to file, you get your money back. See the <a href="{{ url_for('terms') }}">terms</a> for how to claim it.</p>
+
+  <h2>Who we are</h2>
+  <p>Levy Lift is an independent company{% if C.COMPANY != 'Levy Lift' %}, operated by {{ C.COMPANY }}{% endif %}. We are not a government agency, and we aren't affiliated with any county auditor, assessor, appraisal district, Board of Revision, Board of Review or state tax department. We aren't lawyers, and our packets aren't legal or tax advice.</p>
+
+  <h2>Contact</h2>
+  <p>Email <a href="mailto:{{ C.CONTACT_EMAIL }}">{{ C.CONTACT_EMAIL }}</a>.</p>
+
+  <p style="margin-top:28px"><a class="btn" href="/start">Check my home free</a></p>
+</article>
+{% endblock %}
