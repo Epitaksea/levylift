@@ -970,6 +970,26 @@ def faq_item(pair):
     return {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": text}}
 
 
+def cook_open_now(today=None):
+    """Cook townships open at the Board of Review today, grouped by closing date: [(close_date, [names])]."""
+    today = today or datetime.now().strftime("%Y-%m-%d")
+    groups = {}
+    for name, (opens, closes) in C.COOK_BOR_WINDOWS.items():
+        if opens and opens <= today and (closes is None or today <= closes):
+            groups.setdefault(closes, []).append(name)
+    return sorted((k, sorted(v)) for k, v in groups.items() if k)
+
+
+def nice_date(iso):
+    d = datetime.strptime(iso, "%Y-%m-%d")
+    return f"{d.strftime('%B')} {d.day}, {d.year}"
+
+
+@app.get("/about")
+def about():
+    return render_template("about.html")
+
+
 @app.get("/<slug>")
 def guide(slug):
     county = next((c for c in covered_counties() if c["guide"] == slug), None)
@@ -982,7 +1002,7 @@ def guide(slug):
                                city_links=sorted(city_stats().get(county["slug"], {}),
                                                  key=lambda n: -city_stats()[county["slug"]][n]["homes"]))
     if st["code"] == "IL":
-        return render_template("guide_il.html", county=county, st=st)
+        return render_template("guide_il.html", county=county, st=st, open_now=cook_open_now(), nice_date=nice_date)
     if st["code"] == "MD":
         return render_template("guide_md.html", county=county, st=st)
     return render_template("guide.html", county=county, st=st)
@@ -1011,7 +1031,7 @@ def robots():
 
 @app.get("/sitemap.xml")
 def sitemap():
-    urls = (["/", "/ohio", "/texas", "/guides", "/reports/ohio-home-values-2026"] + [f"/guides/{g['slug']}" for g in guides.GUIDES]
+    urls = (["/", "/about", "/ohio", "/texas", "/guides", "/reports/ohio-home-values-2026"] + [f"/guides/{g['slug']}" for g in guides.GUIDES]
             + [f"/{st['slug']}" for st, _ in by_state() if st["slug"] not in ("ohio", "texas")]
             + [f"/{c['guide']}" for c in covered_counties()]
             + [f"/{c['guide']}/{city_slug(n)}" for c, n, _ in city_pages()]
