@@ -9,10 +9,10 @@ _OH_COMMON = [
      "You file a complaint about your home's value (the DTE 1 form) with your county Board of Revision by "
      f"{OH_DEADLINE}. Filing is free and you don't need a lawyer. The board holds a short hearing and decides."),
     ("Why did my property taxes go up?",
-     "Usually because the county auditor raised your home's value in a reappraisal or update, or because voters "
+     "Usually because the county raised your home's value in a reappraisal or update, or because voters "
      "passed a new levy. You can challenge the value. You can't appeal a levy."),
     ("Can I lower my property taxes by appealing?",
-     "If the board agrees your home is worth less than the auditor says, your taxable value goes down and so does "
+     "If the board agrees your home is worth less than the county says, your taxable value goes down and so does "
      "your bill. The free check tells you whether recent sales of similar homes support a lower value."),
     ("Can my property value go up if I appeal?",
      "Yes, the board can raise a value as well as lower it. That's why the free check also tells you when not to file."),
